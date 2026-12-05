@@ -1,0 +1,36 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Centre {
+  id          String   @id @default(cuid())
+  nom         String
+  codi        String   @unique
+  cursActiu   String   @default("26/27")
+  hasGestion  Boolean  @default(true)
+  hasHorarios Boolean  @default(false)
+  usuaris     Usuari[]
+  createdAt   DateTime @default(now())
+}
+
+model Usuari {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  nom       String
+  password  String
+  rol       String   @default("DOCENT") // ADMIN_CENTRE, CAP_ESTUDIS, DOCENT
+  centreId  String
+  centre    Centre   @relation(fields: [centreId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
