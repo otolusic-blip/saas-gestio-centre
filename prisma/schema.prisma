@@ -22,12 +22,21 @@ enum NivellDocent {
 }
 
 model Centre {
-  id          String            @id @default(cuid())
-  nom         String
-  codi        String            @unique
-  cursActiu   String            @default("26/27")
-  hasGestion  Boolean           @default(true)
-  hasHorarios Boolean           @default(false)
+id            String   @id @default(cuid())
+  nom           String
+  codi          String   @unique
+  cursActiu     String   @default("2026-2027")
+
+  // 1. Grans mòduls contractats / actius al centre
+  hasGestio     Boolean  @default(true)
+  hasDrive      Boolean  @default(false)
+  hasHoraris    Boolean  @default(false)
+
+  // 2. Sub-opcions configurables per l'administració del centre
+  opcionsGestio Json     @default("{\"llistes\":true,\"assistencia\":true,\"avaluacio\":true}")
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
 
   usuaris     Usuari[]
   docents     Docent[]
@@ -35,8 +44,6 @@ model Centre {
   grups       Grup[]
   materies    Materia[]
   equips      EquipInformatic[]
-
-  createdAt   DateTime          @default(now())
 }
 
 // 1. TAULA MARE D'AUTENTICACIÓ I PERMISOS

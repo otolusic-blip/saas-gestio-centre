@@ -1,5 +1,5 @@
 "use client";
-
+import { ConfigModulsPanel, CentreConfigProps } from "./ConfigModulsPanel";
 import { useState, useTransition } from "react";
 import {
   crearUsuariAdminAction,
@@ -32,12 +32,7 @@ export interface UsuariAdminItem {
 }
 
 interface Props {
-  centre: {
-    nom: string;
-    cursActiu: string;
-    hasGestion: boolean;
-    hasHorarios: boolean;
-  };
+  centre: CentreConfigProps;
   usuaris: UsuariAdminItem[];
   grups: { id: string; nom: string }[];
   alumnes: { id: string; nom: string; primerCognom: string; grupNom?: string }[];
@@ -718,7 +713,8 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
       {/* MÒDUL 3: GESTIÓ DE CENTRE                                         */}
       {/* ================================================================= */}
       {modulActiu === "centre" && (
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-2xl">
+        <div className="space-y-6">
+        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
           <h2 className="text-lg font-bold text-slate-900">Paràmetres Generals del Centre</h2>
           <p className="text-sm text-slate-500 mt-1 mb-5">
             Configura el nom oficial, el curs lectiu actiu i els mòduls contractats.
@@ -748,14 +744,7 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
             </div>
 
             <div className="pt-2 space-y-2">
-              <label className="flex items-center gap-2.5 text-sm font-medium text-slate-700 cursor-pointer">
-                <input type="checkbox" name="hasGestion" defaultChecked={centre.hasGestion} />
-                <span>Mòdul de Gestió Acadèmica i Projectes actiu</span>
-              </label>
-              <label className="flex items-center gap-2.5 text-sm font-medium text-slate-700 cursor-pointer">
-                <input type="checkbox" name="hasHorarios" defaultChecked={centre.hasHorarios} />
-                <span>Mòdul de Gestió d&apos;Horaris i Guàrdies actiu</span>
-              </label>
+              
             </div>
 
             <button
@@ -767,6 +756,10 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
             </button>
           </form>
         </div>
+        <div className="space-y-6">
+          <ConfigModulsPanel centre={centre} />
+          </div>
+          </div>
       )}
     </div>
   );

@@ -72,10 +72,22 @@ export default async function AdministracioPage() {
   return (
     <AdminClient
       centre={{
+        id: centre.id,
         nom: centre.nom,
+        codi: centre.codi,
         cursActiu: centre.cursActiu,
-        hasGestion: centre.hasGestion,
-        hasHorarios: centre.hasHorarios,
+        hasGestio: centre.hasGestio,
+        hasDrive: centre.hasDrive,
+        hasHoraris: centre.hasHoraris,
+        opcionsGestio:
+          centre.opcionsGestio && typeof centre.opcionsGestio === "object"
+            ? {
+                llistes: true,
+                assistencia: true,
+                avaluacio: true,
+                ...(centre.opcionsGestio as Record<string, boolean>),
+              }
+            : { llistes: true, assistencia: true, avaluacio: true },
       }}
       usuaris={usuaris}
       grups={grupsDb}

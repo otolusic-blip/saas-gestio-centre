@@ -285,3 +285,44 @@ export async function desarConfigCentreAction(formData: FormData) {
     return { success: false, error: msg };
   }
 }
+export interface OpcionsGestio {
+  llistes: boolean;
+  assistencia: boolean;
+  avaluacio: boolean;
+}
+
+export async function desarConfigModulsAction(data: {
+  hasGestio: boolean;
+  hasDrive: boolean;
+  hasHoraris: boolean;
+  opcionsGestio: OpcionsGestio;
+}) {
+  const session = await auth();
+  if (!session?.user?.centreId) {
+    return { error: "Sessió no vàlida." };
+  }
+
+  // Només perfils d'administració o direcció poden modificar l'estructura del centre
+  if (session.user.rol !== "ADMIN" && session.user.rol !== "DIRECCIO") {
+    return { error: "No tens permisos per modificar els mòduls del centre." };
+  }
+
+  try {
+    await prisma.centre.update({
+      where: { id: session.user.centreId },
+      data: {
+        hasGestio: data.hasGestio,
+        hasDrive: data.hasDrive,
+        hasHoraris: data.hasHoraris,
+        opcionsGestio: data.opcionsGestio as any,
+      },
+    });
+
+    // Força la recàrrega de AppShell i de totes les vistes del centre
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (error) {
+    console.error("Error desant configuració de mòduls:", error);
+    return { error: "No s'ha pogut desar la configuració a la base de dades." };
+  }
+}
