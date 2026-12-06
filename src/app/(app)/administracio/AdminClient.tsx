@@ -1,0 +1,773 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import {
+  crearUsuariAdminAction,
+  actualitzarUsuariAdminAction,
+  desarConfigCentreAction,
+} from "./actions";
+
+export interface UsuariAdminItem {
+  id: string;
+  nom: string;
+  email: string;
+  actiu: boolean;
+  tipus: "SUPERADMIN" | "DOCENT" | "FAMILIA" | "ALUMNE";
+  nivellDocent: "DOCENT" | "TUTOR" | "COORDINADOR" | "ADMINISTRADOR" | null;
+  fitxaDocent?: {
+    codiDocent: string | null;
+    rolNom: string | null;
+    steamVals: string | null;
+    equips: { numeroSace: string }[];
+  } | null;
+  fitxaAlumne?: {
+    codiAlumne: string | null;
+    grupId: string | null;
+    desdoblament: string | null;
+    idCarpeta: string | null;
+    eva: string | null;
+    equips: { numeroSace: string }[];
+  } | null;
+  fills?: { id: string; nom: string; primerCognom: string }[];
+}
+
+interface Props {
+  centre: {
+    nom: string;
+    cursActiu: string;
+    hasGestion: boolean;
+    hasHorarios: boolean;
+  };
+  usuaris: UsuariAdminItem[];
+  grups: { id: string; nom: string }[];
+  alumnes: { id: string; nom: string; primerCognom: string; grupNom?: string }[];
+}
+
+const ROLS_PER_NIVELL: Record<string, string[]> = {
+  DOCENT: ["Professor/a", "Especialista", "Suport"],
+  TUTOR: ["Tutor/a de Grup", "Orientador/a"],
+  COORDINADOR: ["Coordinador/a Pedagògic", "Cap de Departament", "Coordinador/a Digital"],
+  ADMINISTRADOR: ["Director/a", "Cap d'Estudis", "Secretari/a", "Administrador/a TIC"],
+};
+
+export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) {
+  const [modulActiu, setModulActiu] = useState<"usuaris" | "carpetes" | "centre">("usuaris");
+  const [tabUsuaris, setTabUsuaris] = useState<"afegir" | "modificar">("afegir");
+  const [tipusNou, setTipusNou] = useState<"DOCENT" | "ALUMNE" | "FAMILIA">("DOCENT");
+  const [nivellNou, setNivellNou] = useState<string>("DOCENT");
+  const [cerca, setCerca] = useState("");
+  const [usuariEditant, setUsuariEditant] = useState<UsuariAdminItem | null>(null);
+  const [feedback, setFeedback] = useState<{ tipus: "ok" | "err"; text: string } | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const usuarisFiltrats = usuaris.filter((u) => {
+    const q = cerca.toLowerCase().trim();
+    if (!q) return true;
+    const saceDoc = u.fitxaDocent?.equips[0]?.numeroSace || "";
+    const saceAlu = u.fitxaAlumne?.equips[0]?.numeroSace || "";
+    return (
+      u.nom.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      saceDoc.toLowerCase().includes(q) ||
+      saceAlu.toLowerCase().includes(q)
+    );
+  });
+
+  function handleCrear(formData: FormData) {
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await crearUsuariAdminAction(formData);
+      if (res.success) {
+        setFeedback({ tipus: "ok", text: "Usuari creat correctament a Neon!" });
+        const form = document.getElementById("formCrearUsuari") as HTMLFormElement | null;
+        form?.reset();
+      } else {
+        setFeedback({ tipus: "err", text: res.error || "Error creant l'usuari" });
+      }
+    });
+  }
+
+  function handleActualitzar(formData: FormData) {
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await actualitzarUsuariAdminAction(formData);
+      if (res.success) {
+        setFeedback({ tipus: "ok", text: "Canvis desats correctament!" });
+        setUsuariEditant(null);
+      } else {
+        setFeedback({ tipus: "err", text: res.error || "Error desant canvis" });
+      }
+    });
+  }
+
+  function handleGuardarCentre(formData: FormData) {
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await desarConfigCentreAction(formData);
+      if (res.success) {
+        setFeedback({ tipus: "ok", text: "Configuració del centre actualitzada!" });
+      } else {
+        setFeedback({ tipus: "err", text: res.error || "Error desant configuració" });
+      }
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* 1. TARGETES DE SELECCIÓ DE MÒDUL */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <button
+          type="button"
+          onClick={() => { setModulActiu("usuaris"); setFeedback(null); }}
+          className={`bg-white p-4 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-3.5 shadow-sm border-l-4 ${
+            modulActiu === "usuaris" ? "border-l-blue-600 ring-1 ring-blue-100" : "border-l-slate-300 opacity-80 hover:opacity-100"
+          }`}
+        >
+          <div className="w-11 h-11 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xl shrink-0">
+            👥
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900 text-sm">Gestió d&apos;Usuaris</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Altes, modificacions i permisos</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => { setModulActiu("carpetes"); setFeedback(null); }}
+          className={`bg-white p-4 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-3.5 shadow-sm border-l-4 ${
+            modulActiu === "carpetes" ? "border-l-emerald-600 ring-1 ring-emerald-100" : "border-l-slate-300 opacity-80 hover:opacity-100"
+          }`}
+        >
+          <div className="w-11 h-11 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
+            🗂️
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900 text-sm">Carpetes i Matrícula</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Grups, matèries i estructura</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => { setModulActiu("centre"); setFeedback(null); }}
+          className={`bg-white p-4 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-3.5 shadow-sm border-l-4 ${
+            modulActiu === "centre" ? "border-l-purple-600 ring-1 ring-purple-100" : "border-l-slate-300 opacity-80 hover:opacity-100"
+          }`}
+        >
+          <div className="w-11 h-11 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-xl shrink-0">
+            🏛️
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900 text-sm">Gestió de Centre</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Paràmetres i mòduls actius</p>
+          </div>
+        </button>
+      </div>
+
+      {/* MISSATGE GLOBAL DE RESULTAT */}
+      {feedback && (
+        <div
+          className={`p-3.5 rounded-lg text-sm font-medium border ${
+            feedback.tipus === "ok"
+              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+              : "bg-red-50 text-red-800 border-red-200"
+          }`}
+        >
+          {feedback.tipus === "ok" ? "✅ " : "⚠️ "}
+          {feedback.text}
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* MÒDUL 1: GESTIÓ D'USUARIS                                         */}
+      {/* ================================================================= */}
+      {modulActiu === "usuaris" && (
+        <div className="space-y-4">
+          <div className="flex gap-2 border-b border-slate-200 pb-2">
+            <button
+              type="button"
+              onClick={() => { setTabUsuaris("afegir"); setUsuariEditant(null); setFeedback(null); }}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                tabUsuaris === "afegir"
+                  ? "bg-blue-600 text-white"
+                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              ➕ Afegir Usuari
+            </button>
+            <button
+              type="button"
+              onClick={() => { setTabUsuaris("modificar"); setFeedback(null); }}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                tabUsuaris === "modificar"
+                  ? "bg-blue-600 text-white"
+                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              ✏️ Modificar Usuari ({usuaris.length})
+            </button>
+          </div>
+
+          {/* PESTANYA 1: AFEGIR USUARI */}
+          {tabUsuaris === "afegir" && (
+            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900">Afegir Nou Usuari al Centre</h2>
+              <p className="text-sm text-slate-500 mt-1 mb-6">
+                Selecciona el perfil de l&apos;usuari per desplegar els seus camps específics a la base de dades.
+              </p>
+
+              <form id="formCrearUsuari" action={handleCrear} className="space-y-6">
+                <div className="grid grid-cols-3 gap-3 max-w-lg">
+                  {(["DOCENT", "ALUMNE", "FAMILIA"] as const).map((t) => (
+                    <label
+                      key={t}
+                      className={`p-3 rounded-lg border text-center text-sm font-semibold cursor-pointer transition-all ${
+                        tipusNou === t
+                          ? "bg-blue-50 border-blue-600 text-blue-700"
+                          : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="tipus"
+                        value={t}
+                        checked={tipusNou === t}
+                        onChange={() => setTipusNou(t)}
+                        className="sr-only"
+                      />
+                      {t === "DOCENT" && "👨‍🏫 Docent"}
+                      {t === "ALUMNE" && "🎒 Alumne/a"}
+                      {t === "FAMILIA" && "👨‍👩‍👧‍👦 Família"}
+                    </label>
+                  ))}
+                </div>
+
+                {/* DADES COMUNES */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Nom *</label>
+                    <input
+                      type="text"
+                      name="nom"
+                      required
+                      placeholder="Ex: Clara"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Primer Cognom *</label>
+                    <input
+                      type="text"
+                      name="primerCognom"
+                      required
+                      placeholder="Ex: Pons"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Segon Cognom</label>
+                    <input
+                      type="text"
+                      name="segonCognom"
+                      placeholder="Ex: Valls"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Correu Electrònic *</label>
+                    <input
+                      type="email"
+                      name="email"
+                      required
+                      placeholder="usuari@centre.cat"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Contrasenya d&apos;accés *</label>
+                    <input
+                      type="text"
+                      name="password"
+                      required
+                      defaultValue="centre2026"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  {tipusNou !== "FAMILIA" && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Codi Equip SACE</label>
+                      <input
+                        type="text"
+                        name="sace"
+                        placeholder="Ex: SACE-987654"
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* CAMPS ESPECÍFICS DE DOCENT */}
+                {tipusNou === "DOCENT" && (
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">ID_Docent</label>
+                      <input
+                        type="text"
+                        name="codiDocent"
+                        placeholder="Ex: DOC-014"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Nivell de Permisos *</label>
+                      <select
+                        name="nivellDocent"
+                        value={nivellNou}
+                        onChange={(e) => setNivellNou(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      >
+                        <option value="DOCENT">Nivell 1: Docent</option>
+                        <option value="TUTOR">Nivell 2: Tutor / Orientació</option>
+                        <option value="COORDINADOR">Nivell 3: Coordinació</option>
+                        <option value="ADMINISTRADOR">Nivell 4: Direcció / Admin</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Càrrec / Rol_Nom</label>
+                      <select
+                        name="rolNom"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      >
+                        {(ROLS_PER_NIVELL[nivellNou] || []).map((r) => (
+                          <option key={r} value={r}>{r}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Adscripció STEAM / VALS</label>
+                      <select
+                        name="steamVals"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      >
+                        <option value="Cap">Cap</option>
+                        <option value="STEAM">STEAM</option>
+                        <option value="VALS">VALS</option>
+                        <option value="Ambdós">Ambdós (STEAM i VALS)</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {/* CAMPS ESPECÍFICS D'ALUMNE */}
+                {tipusNou === "ALUMNE" && (
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">ID_Alumne (RALC)</label>
+                      <input
+                        type="text"
+                        name="codiAlumne"
+                        placeholder="Ex: 1029384756"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Curs / Grup Classe</label>
+                      <select
+                        name="grupId"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      >
+                        <option value="">-- Sense grup assignat --</option>
+                        {grups.map((g) => (
+                          <option key={g.id} value={g.id}>{g.nom}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Desdoblament</label>
+                      <input
+                        type="text"
+                        name="desdoblament"
+                        placeholder="Ex: Desdoblament A"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">ID_carpeta (Drive)</label>
+                      <input
+                        type="text"
+                        name="idCarpeta"
+                        placeholder="ID carpeta Google Drive"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">EVA</label>
+                      <input
+                        type="text"
+                        name="eva"
+                        placeholder="Entorn Virtual / Observacions"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* CAMPS ESPECÍFICS DE FAMÍLIA */}
+                {tipusNou === "FAMILIA" && (
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Assignar Fills/es Matriculats al Centre:
+                    </label>
+                    {alumnes.length === 0 ? (
+                      <p className="text-xs text-slate-500">Encara no hi ha alumnes donats d&apos;alta al centre.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-44 overflow-y-auto p-2 bg-white rounded-lg border border-slate-200">
+                        {alumnes.map((a) => (
+                          <label key={a.id} className="flex items-center gap-2 text-xs p-1.5 hover:bg-slate-50 rounded cursor-pointer">
+                            <input type="checkbox" name="fillsIds" value={a.id} />
+                            <span>
+                              {a.primerCognom}, {a.nom} {a.grupNom ? `(${a.grupNom})` : ""}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {isPending ? "Desant a Neon..." : "💾 Desar i Crear Usuari"}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* PESTANYA 2: MODIFICAR USUARI */}
+          {tabUsuaris === "modificar" && (
+            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-5">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Modificar Usuari Existent</h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  Cerca per nom, cognom, correu o número SACE per editar un compte.
+                </p>
+              </div>
+
+              <input
+                type="text"
+                value={cerca}
+                onChange={(e) => setCerca(e.target.value)}
+                placeholder="Cerca per nom, correu o SACE..."
+                className="w-full max-w-md rounded-lg border border-slate-300 px-3.5 py-2 text-sm"
+              />
+
+              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Nom</th>
+                      <th className="px-4 py-3">Correu</th>
+                      <th className="px-4 py-3">Tipus / Nivell</th>
+                      <th className="px-4 py-3">SACE / Detall</th>
+                      <th className="px-4 py-3">Estat</th>
+                      <th className="px-4 py-3 text-right">Acció</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {usuarisFiltrats.map((u) => {
+                      const sace =
+                        u.fitxaDocent?.equips[0]?.numeroSace ||
+                        u.fitxaAlumne?.equips[0]?.numeroSace ||
+                        "—";
+                      return (
+                        <tr key={u.id} className="hover:bg-slate-50">
+                          <td className="px-4 py-3 font-medium text-slate-900">{u.nom}</td>
+                          <td className="px-4 py-3 text-slate-600">{u.email}</td>
+                          <td className="px-4 py-3">
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700">
+                              {u.tipus} {u.nivellDocent ? `· ${u.nivellDocent}` : ""}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-slate-600">
+                            SACE: <strong>{sace}</strong>
+                            {u.tipus === "FAMILIA" && u.fills && (
+                              <span className="ml-2 text-slate-500">({u.fills.length} fills)</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`text-xs font-semibold px-2 py-0.5 rounded ${
+                                u.actiu ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
+                              }`}
+                            >
+                              {u.actiu ? "ACTIU" : "INACTIU"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setUsuariEditant(u)}
+                              className="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded-lg cursor-pointer"
+                            >
+                              Editar
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* FORMULARI D'EDICIÓ DESPLEGAT */}
+              {usuariEditant && (
+                <form
+                  action={handleActualitzar}
+                  className="p-5 bg-slate-50 rounded-xl border-2 border-dashed border-blue-300 space-y-4"
+                >
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-bold text-slate-900">
+                      Editant: <span className="text-blue-600">{usuariEditant.nom}</span> ({usuariEditant.tipus})
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setUsuariEditant(null)}
+                      className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+                    >
+                      ✕ Tancar
+                    </button>
+                  </div>
+
+                  <input type="hidden" name="id" value={usuariEditant.id} />
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Nom complet *</label>
+                      <input
+                        type="text"
+                        name="nom"
+                        defaultValue={usuariEditant.nom}
+                        required
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Correu *</label>
+                      <input
+                        type="email"
+                        name="email"
+                        defaultValue={usuariEditant.email}
+                        required
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Nova contrasenya (opcional)</label>
+                      <input
+                        type="text"
+                        name="password"
+                        placeholder="Deixar buit per mantenir"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Estat del compte</label>
+                      <select
+                        name="actiu"
+                        defaultValue={usuariEditant.actiu ? "true" : "false"}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      >
+                        <option value="true">ACTIU</option>
+                        <option value="false">INACTIU</option>
+                      </select>
+                    </div>
+
+                    {usuariEditant.tipus !== "FAMILIA" && (
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">Codi Equip SACE</label>
+                        <input
+                          type="text"
+                          name="sace"
+                          defaultValue={
+                            usuariEditant.fitxaDocent?.equips[0]?.numeroSace ||
+                            usuariEditant.fitxaAlumne?.equips[0]?.numeroSace ||
+                            ""
+                          }
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        />
+                      </div>
+                    )}
+
+                    {usuariEditant.tipus === "DOCENT" && (
+                      <>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">Nivell de Permisos</label>
+                          <select
+                            name="nivellDocent"
+                            defaultValue={usuariEditant.nivellDocent || "DOCENT"}
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                          >
+                            <option value="DOCENT">Docent</option>
+                            <option value="TUTOR">Tutor / Orientació</option>
+                            <option value="COORDINADOR">Coordinació</option>
+                            <option value="ADMINISTRADOR">Direcció / Administració</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">Rol_Nom</label>
+                          <input
+                            type="text"
+                            name="rolNom"
+                            defaultValue={usuariEditant.fitxaDocent?.rolNom || ""}
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">STEAM / VALS</label>
+                          <select
+                            name="steamVals"
+                            defaultValue={usuariEditant.fitxaDocent?.steamVals || "Cap"}
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                          >
+                            <option value="Cap">Cap</option>
+                            <option value="STEAM">STEAM</option>
+                            <option value="VALS">VALS</option>
+                            <option value="Ambdós">Ambdós</option>
+                          </select>
+                        </div>
+                      </>
+                    )}
+
+                    {usuariEditant.tipus === "ALUMNE" && (
+                      <>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">Grup Classe</label>
+                          <select
+                            name="grupId"
+                            defaultValue={usuariEditant.fitxaAlumne?.grupId || ""}
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                          >
+                            <option value="">-- Sense grup --</option>
+                            {grups.map((g) => (
+                              <option key={g.id} value={g.id}>{g.nom}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">Desdoblament</label>
+                          <input
+                            type="text"
+                            name="desdoblament"
+                            defaultValue={usuariEditant.fitxaAlumne?.desdoblament || ""}
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">ID_carpeta</label>
+                          <input
+                            type="text"
+                            name="idCarpeta"
+                            defaultValue={usuariEditant.fitxaAlumne?.idCarpeta || ""}
+                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                          />
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="flex gap-3 pt-2">
+                    <button
+                      type="submit"
+                      disabled={isPending}
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer"
+                    >
+                      {isPending ? "Desant..." : "💾 Desar Canvis"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUsuariEditant(null)}
+                      className="bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer"
+                    >
+                      Cancel·lar
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* MÒDUL 2: CARPETES I MATRÍCULA                                     */}
+      {/* ================================================================= */}
+      {modulActiu === "carpetes" && (
+        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+          <h2 className="text-lg font-bold text-slate-900">Carpetes i Matrícula</h2>
+          <p className="text-sm text-slate-500 mt-1">
+            Aquí connectarem la gestió de Grups, Tutories i el catàleg de Matèries oficials amb Prisma.
+          </p>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* MÒDUL 3: GESTIÓ DE CENTRE                                         */}
+      {/* ================================================================= */}
+      {modulActiu === "centre" && (
+        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-2xl">
+          <h2 className="text-lg font-bold text-slate-900">Paràmetres Generals del Centre</h2>
+          <p className="text-sm text-slate-500 mt-1 mb-5">
+            Configura el nom oficial, el curs lectiu actiu i els mòduls contractats.
+          </p>
+
+          <form action={handleGuardarCentre} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Nom del Centre *</label>
+              <input
+                type="text"
+                name="nomCentre"
+                defaultValue={centre.nom}
+                required
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Any Lectiu Actiu *</label>
+              <input
+                type="text"
+                name="cursActiu"
+                defaultValue={centre.cursActiu}
+                required
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="pt-2 space-y-2">
+              <label className="flex items-center gap-2.5 text-sm font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" name="hasGestion" defaultChecked={centre.hasGestion} />
+                <span>Mòdul de Gestió Acadèmica i Projectes actiu</span>
+              </label>
+              <label className="flex items-center gap-2.5 text-sm font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" name="hasHorarios" defaultChecked={centre.hasHorarios} />
+                <span>Mòdul de Gestió d&apos;Horaris i Guàrdies actiu</span>
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isPending}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold cursor-pointer"
+            >
+              {isPending ? "Desant..." : "💾 Desar Configuració"}
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

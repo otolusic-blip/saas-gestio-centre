@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -13,24 +7,179 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Centre {
-  id          String   @id @default(cuid())
-  nom         String
-  codi        String   @unique
-  cursActiu   String   @default("26/27")
-  hasGestion  Boolean  @default(true)
-  hasHorarios Boolean  @default(false)
-  usuaris     Usuari[]
-  createdAt   DateTime @default(now())
+enum TipusUsuari {
+  SUPERADMIN
+  DOCENT
+  FAMILIA
+  ALUMNE
 }
 
+enum NivellDocent {
+  DOCENT
+  TUTOR
+  COORDINADOR
+  ADMINISTRADOR
+}
+
+model Centre {
+  id          String            @id @default(cuid())
+  nom         String
+  codi        String            @unique
+  cursActiu   String            @default("26/27")
+  hasGestion  Boolean           @default(true)
+  hasHorarios Boolean           @default(false)
+
+  usuaris     Usuari[]
+  docents     Docent[]
+  alumnes     Alumne[]
+  grups       Grup[]
+  materies    Materia[]
+  equips      EquipInformatic[]
+
+  createdAt   DateTime          @default(now())
+}
+
+// 1. TAULA MARE D'AUTENTICACIÓ I PERMISOS
 model Usuari {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  nom          String
+  password     String?
+  actiu        Boolean       @default(true) // Equival a "Estat" (Actiu/Inactiu)
+
+  tipus        TipusUsuari   @default(DOCENT)
+  nivellDocent NivellDocent? // Equival a "Nivell_Permisos"
+
+  centreId     String
+  centre       Centre        @relation(fields: [centreId], references: [id], onDelete: Cascade)
+
+  // Extensions específiques 1:1
+  fitxaDocent  Docent?
+  fitxaAlumne  Alumne?
+
+  // Per a usuaris FAMILIA: llista de fills vinculats
+  fills        Alumne[]      @relation("FamiliaAlumnes")
+
+  createdAt    DateTime      @default(now()) // Equival a "Data_Alta"
+  updatedAt    DateTime      @default(now()) @updatedAt
+}
+
+// 2. TAULA DE DOCENTS (amb totes les capçaleres del teu full de Docents)
+model Docent {
+  id             String            @id @default(cuid())
+  codiDocent     String?           // "ID_Docent" del teu sistema actual
+  nom            String
+  cognoms        String
+  rolNom         String?           // "Rol_Nom" (ex: "Cap d'Estudis", "Tutor 1r ESO A")
+  steamVals      String?           // "STEAM/VALS"
+  infoInici      String?           // "Info_inici"
+  dataAlta       DateTime          @default(now()) // "Data_Alta"
+
+  usuariId       String            @unique
+  usuari         Usuari            @relation(fields: [usuariId], references: [id], onDelete: Cascade)
+
+  centreId       String
+  centre         Centre            @relation(fields: [centreId], references: [id], onDelete: Cascade)
+
+  // Grup del qual és tutor/a
+  grupTutoritzat Grup?             @relation("TutorGrup")
+
+  // Matèries que imparteix
+  materies       Materia[]         @relation("DocentMateries")
+
+  // Equip(s) SACE assignats
+  equips         EquipInformatic[]
+
+  @@unique([centreId, codiDocent])
+}
+
+// 3. TAULA D'ALUMNES (amb totes les capçaleres del teu full d'Alumnes)
+model Alumne {
+  id              String            @id @default(cuid())
+  codiAlumne      String?           // "ID_Alumne" (RALC o codi intern)
+  nom             String            // "Nom"
+  primerCognom    String            // "Primer_Cognom"
+  segonCognom     String?           // "Segon_Cognom"
+  nomLlista       String?           // "Nom Llista" (ex: "Cognom1 Cognom2, Nom")
+  desdoblament    String?           // "Desdoblament"
+  idCarpeta       String?           // "ID_carpeta" (Google Drive)
+  eva             String?           // "EVA"
+  estat           String            @default("ACTIU") // "Estat"
+  dataAlta        DateTime          @default(now()) // "Data_Alta"
+
+  // Guardem també els correus de família en text per facilitar la importació des de Sheets/CSV
+  mailsFamiliaRaw String?           // "Mails Familia"
+
+  centreId        String
+  centre          Centre            @relation(fields: [centreId], references: [id], onDelete: Cascade)
+
+  // Compte d'accés propi de l'alumne ("Email")
+  usuariId        String?           @unique
+  usuari          Usuari?           @relation(fields: [usuariId], references: [id], onDelete: SetNull)
+
+  // "Curs" i "Tutor" (enllaçat a través del Grup)
+  grupId          String?
+  grup            Grup?             @relation(fields: [grupId], references: [id], onDelete: SetNull)
+
+  // Comptes d'usuari de les famílies vinculades
+  families        Usuari[]          @relation("FamiliaAlumnes")
+
+  // "Matrícula" (assignatures matriculades)
+  materies        Materia[]         @relation("AlumneMateries")
+
+  // "SACE" (equip informàtic assignat)
+  equips          EquipInformatic[]
+
+  @@unique([centreId, codiAlumne])
+}
+
+// 4. GRUPS CLASSE ("Curs" + "Tutor")
+model Grup {
   id        String   @id @default(cuid())
-  email     String   @unique
-  nom       String
-  password  String
-  rol       String   @default("DOCENT") // ADMIN_CENTRE, CAP_ESTUDIS, DOCENT
+  nom       String   // Ex: "1r ESO A", "2n ESO B"
+  nivell    String?  // Ex: "1r ESO"
   centreId  String
   centre    Centre   @relation(fields: [centreId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+
+  tutorId   String?  @unique
+  tutor     Docent?  @relation("TutorGrup", fields: [tutorId], references: [id], onDelete: SetNull)
+
+  alumnes   Alumne[]
+
+  @@unique([centreId, nom])
+}
+
+// 5. MATÈRIES ("Matrícula")
+model Materia {
+  id        String   @id @default(cuid())
+  codi      String   // Ex: "MAT", "ANG", "TEC"
+  nom       String
+  centreId  String
+  centre    Centre   @relation(fields: [centreId], references: [id], onDelete: Cascade)
+
+  alumnes   Alumne[] @relation("AlumneMateries")
+  docents   Docent[] @relation("DocentMateries")
+
+  @@unique([centreId, codi])
+}
+
+// 6. INVENTARI D'EQUIPS SACE ("SACE")
+model EquipInformatic {
+  id         String   @id @default(cuid())
+  numeroSace String   // Codi SACE de l'equip
+  model      String?
+  estat      String   @default("ASSIGNAT")
+
+  centreId   String
+  centre     Centre   @relation(fields: [centreId], references: [id], onDelete: Cascade)
+
+  alumneId   String?
+  alumne     Alumne?  @relation(fields: [alumneId], references: [id], onDelete: SetNull)
+
+  docentId   String?
+  docent     Docent?  @relation(fields: [docentId], references: [id], onDelete: SetNull)
+
+  createdAt  DateTime @default(now())
+
+  @@unique([centreId, numeroSace])
 }

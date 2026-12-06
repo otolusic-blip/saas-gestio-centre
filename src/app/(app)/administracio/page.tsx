@@ -1,0 +1,85 @@
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
+import { redirect } from "next/navigation";
+import AdminClient, { UsuariAdminItem } from "./AdminClient";
+
+export default async function AdministracioPage() {
+  const session = await auth();
+  const user = session?.user as Record<string, unknown> | undefined;
+
+  if (!user) redirect("/login");
+
+  const tipus = String(user.tipus || "");
+  const nivell = String(user.nivellDocent || "");
+  const esAdmin =
+    tipus === "SUPERADMIN" ||
+    (tipus === "DOCENT" && nivell === "ADMINISTRADOR");
+
+  if (!esAdmin) {
+    redirect("/inici");
+  }
+
+  const centreId = String(user.centreId);
+
+  const [centre, usuarisDb, grupsDb, alumnesDb] = await Promise.all([
+    prisma.centre.findUnique({ where: { id: centreId } }),
+    prisma.usuari.findMany({
+      where: { centreId },
+      orderBy: { createdAt: "desc" },
+      include: {
+        fitxaDocent: {
+          include: { equips: { select: { numeroSace: true } } },
+        },
+        fitxaAlumne: {
+          include: { equips: { select: { numeroSace: true } } },
+        },
+        fills: { select: { id: true, nom: true, primerCognom: true } },
+      },
+    }),
+    prisma.grup.findMany({
+      where: { centreId },
+      orderBy: { nom: "asc" },
+      select: { id: true, nom: true },
+    }),
+    prisma.alumne.findMany({
+      where: { centreId },
+      orderBy: [{ primerCognom: "asc" }, { nom: "asc" }],
+      include: { grup: { select: { nom: true } } },
+    }),
+  ]);
+
+  if (!centre) redirect("/inici");
+
+  const usuaris: UsuariAdminItem[] = usuarisDb.map((u) => ({
+    id: u.id,
+    nom: u.nom,
+    email: u.email,
+    actiu: u.actiu,
+    tipus: u.tipus,
+    nivellDocent: u.nivellDocent,
+    fitxaDocent: u.fitxaDocent,
+    fitxaAlumne: u.fitxaAlumne,
+    fills: u.fills,
+  }));
+
+  const alumnes = alumnesDb.map((a) => ({
+    id: a.id,
+    nom: a.nom,
+    primerCognom: a.primerCognom,
+    grupNom: a.grup?.nom,
+  }));
+
+  return (
+    <AdminClient
+      centre={{
+        nom: centre.nom,
+        cursActiu: centre.cursActiu,
+        hasGestion: centre.hasGestion,
+        hasHorarios: centre.hasHorarios,
+      }}
+      usuaris={usuaris}
+      grups={grupsDb}
+      alumnes={alumnes}
+    />
+  );
+}

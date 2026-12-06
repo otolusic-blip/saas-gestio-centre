@@ -1,57 +1,34 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma";
+import { signIn } from "@/auth";
+import { AuthError } from "next-auth";
 
 export async function POST(request: Request) {
   try {
     const { email, password } = await request.json();
 
-    const usuari = await prisma.usuari.findUnique({
-      where: { email: email.toLowerCase().trim() },
-      include: { centre: true },
-    });
-
-    if (!usuari) {
+    if (!email || !password) {
       return NextResponse.json(
-        { error: "Aquest correu no està registrat a cap centre." },
-        { status: 401 }
+        { error: "Cal introduir el correu i la contrasenya." },
+        { status: 400 }
       );
     }
 
-    const contrasenyaCorrecta = await bcrypt.compare(password, usuari.password);
-    if (!contrasenyaCorrecta) {
+    await signIn("credentials", {
+      email: String(email).toLowerCase().trim(),
+      password: String(password),
+      redirect: false,
+    });
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    if (error instanceof AuthError) {
       return NextResponse.json(
-        { error: "Contrasenya incorrecta." },
+        { error: "Correu o contrasenya incorrectes." },
         { status: 401 }
       );
     }
-
-    const sessio = {
-      userId: usuari.id,
-      nom: usuari.nom,
-      email: usuari.email,
-      rol: usuari.rol,
-      centreId: usuari.centre.id,
-      centreNom: usuari.centre.nom,
-      cursActiu: usuari.centre.cursActiu,
-      hasGestion: usuari.centre.hasGestion,
-      hasHorarios: usuari.centre.hasHorarios,
-    };
-
-    const resposta = NextResponse.json({ ok: true, sessio });
-    resposta.cookies.set("sessio_centre", JSON.stringify(sessio), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 dies
-    });
-
-    return resposta;
-  } catch (err) {
-    console.error("Error a /api/login:", err);
     return NextResponse.json(
-      { error: "Error de connexió amb la base de dades." },
+      { error: "Error intern iniciant sessió." },
       { status: 500 }
     );
   }
