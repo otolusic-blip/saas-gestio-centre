@@ -27,6 +27,7 @@ export default async function AdministracioPage() {
       where: { centreId },
       orderBy: { createdAt: "desc" },
       include: {
+        compte: { select: { email: true } },
         fitxaDocent: {
           include: { equips: { select: { numeroSace: true } } },
         },
@@ -53,7 +54,7 @@ export default async function AdministracioPage() {
   const usuaris: UsuariAdminItem[] = usuarisDb.map((u) => ({
     id: u.id,
     nom: u.nom,
-    email: u.email,
+    email: u.compte.email,
     actiu: u.actiu,
     tipus: u.tipus,
     nivellDocent: u.nivellDocent,

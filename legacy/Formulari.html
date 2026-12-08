@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desiderates horàries</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-gray-100 font-sans text-gray-800 min-h-screen">
+    <div class="max-w-4xl mx-auto p-4">
+      <div id="contingut"><p class="text-gray-500 animate-pulse py-10 text-center">Carregant el formulari...</p></div>
+    </div>
+
+    <script>
+      // El servidor posa aquí el testimoni personal del docent
+      const TOKEN = window.__TOKEN__ || '%%TOKEN%%';
+      // Ha de coincidir amb VERSIO de Dades_Code.gs
+      const VERSIO_FORM = '2026-10-28-familia-2';
+
+      const CARD = 'bg-white rounded-xl shadow p-4 mb-4';
+      const INP = 'border border-gray-300 rounded-lg px-2 py-1.5 text-sm bg-white';
+      const BTN1 = 'px-4 py-2 rounded-lg text-sm font-semibold bg-blue-700 text-white hover:bg-blue-800';
+      const DIES = ['Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Divendres'];
+      const hhmm = m => ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
+      const $ = id => document.getElementById(id);
+
+      function h(tag, props, ...kids) {
+        const e = document.createElement(tag);
+        let valor;
+        for (const [k, v] of Object.entries(props || {})) {
+          if (v == null || v === false) continue;
+          if (k === 'class') e.className = v;
+          else if (k === 'value') valor = v;
+          else if (k === 'checked') e.checked = true;
+          else if (k === 'disabled') e.disabled = true;
+          else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+          else e.setAttribute(k, v === true ? '' : v);
+        }
+        kids.flat(Infinity).forEach(c => { if (c == null || c === false) return; e.append(c instanceof Node ? c : document.createTextNode(String(c))); });
+        if (valor !== undefined) e.value = valor;
+        return e;
+      }
+
+      function api(nom, ...args) {
+        return new Promise((ok, ko) => {
+          if (typeof google === 'undefined' || !google.script || !google.script.run) return ko(new Error("Aquesta pàgina s'ha d'obrir des de l'enllaç que has rebut per correu."));
+          google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[nom](...args);
+        });
+      }
+
+      // Estat de la quadrícula: clau "dia|inici" -> 'evitar' | 'preferir'
+      let D = null;
+      const grid = {};
+      const diesLliures = new Set();
+      let nDiesLliures = '';
+      let maxDia = '', maxSeguides = '', senseForats = false, motiu = '', comentaris = '', tutoria = '', preferits = new Set(), evitar = new Set();
+
+      const diesDe = r => (r.Dies && r.Dies.length) ? r.Dies : (r.Dia ? [r.Dia] : []);
+      // Una restricció pot cobrir diversos dies i un tram horari: marca totes les franges que hi caben
+      function marcaRang(r) {
+        const estat = r.Tipus === 'Evitar franja' ? 'evitar' : 'preferir';
+        diesDe(r).forEach(d => (D.franges || []).filter(f => f.Dia === d && f.Inici_min >= r.Inici_min && f.Fi_min <= r.Fi_min).forEach(f => { grid[d + '|' + f.Inici_min] = estat; }));
+      }
+      function descDies(d) {
+        if (!d.length) return '';
+        const n = DIES.map(x => x.toLowerCase());
+        if (d.length === 5) return 'tots els dies';
+        if (d.length === 1) return 'el ' + n[d[0] - 1];
+        if (d.length >= 3 && d[d.length - 1] - d[0] === d.length - 1) return 'de ' + n[d[0] - 1] + ' a ' + n[d[d.length - 1] - 1];
+        return n.filter((_, i) => d.includes(i + 1)).join(', ').replace(/, ([^,]*)$/, ' i $1');
+      }
+      // Un clic a una capçalera marca tota la fila o tota la columna (evitar -> preferir -> buit)
+      function ciclaGrup(keys) {
+        if (D.tancat || !keys.length) return;
+        const ara = grid[keys[0]] || '';
+        const nou = ara === '' ? 'evitar' : (ara === 'evitar' ? 'preferir' : '');
+        keys.forEach(k => { if (nou) grid[k] = nou; else delete grid[k]; });
+        pinta();
+      }
+      // Rectangles de la quadrícula -> el mínim de restriccions: franges seguides i mateix tram per a diversos dies = una sola fila
+      function filesCompactes(motiuText) {
+        const rows = [];
+        ['evitar', 'preferir'].forEach(estat => {
+          const perDia = {};
+          Object.keys(grid).filter(k => grid[k] === estat).forEach(k => {
+            const [dia, ini] = k.split('|').map(Number);
+            const f = D.franges.find(x => x.Dia === dia && x.Inici_min === ini);
+            if (f) (perDia[dia] = perDia[dia] || []).push({ ini: f.Inici_min, fi: f.Fi_min });
+          });
+          const perRang = {};
+          Object.keys(perDia).forEach(dia => {
+            let cur = null; const rangs = [];
+            perDia[dia].sort((a, b) => a.ini - b.ini).forEach(c => { if (cur && c.ini <= cur.fi) cur.fi = Math.max(cur.fi, c.fi); else { cur = { ini: c.ini, fi: c.fi }; rangs.push(cur); } });
+            rangs.forEach(r => { const k = r.ini + '-' + r.fi; (perRang[k] = perRang[k] || { ini: r.ini, fi: r.fi, dies: [] }).dies.push(Number(dia)); });
+          });
+          Object.keys(perRang).forEach(k => { const r = perRang[k]; rows.push({ Tipus: estat === 'evitar' ? 'Evitar franja' : 'Preferir franja', Dies: r.dies.sort(), Inici: hhmm(r.ini), Fi: hhmm(r.fi), Descripcio: motiuText }); });
+        });
+        return rows;
+      }
+
+      function carregaResposta() {
+        (D.propostes || []).forEach(r => {
+          if (r.Tipus === 'Evitar franja' || r.Tipus === 'Preferir franja') marcaRang(r);
+          else if (r.Tipus === 'Dia lliure') diesLliures.add(r.Dia);
+          else if (r.Tipus === 'Màxim hores al dia') maxDia = r.Valor;
+          else if (r.Tipus === 'Màxim hores seguides') maxSeguides = r.Valor;
+          else if (r.Tipus === 'Sense forats') senseForats = true;
+          if (r.Descripcio && !motiu && r.Tipus !== 'Nota') motiu = r.Descripcio;
+        });
+        comentaris = D.resposta.Comentaris || '';
+        tutoria = D.resposta.Tutoria || '';
+        preferits = new Set(D.resposta.Nivells_preferits || []);
+        evitar = new Set(D.resposta.Nivells_evitar || []);
+      }
+
+      function textValidada(r) {
+        const dia = descDies(diesDe(r));
+        const franja = r.Inici_min !== '' ? ' ' + hhmm(r.Inici_min) + '–' + hhmm(r.Fi_min) : '';
+        const base = { 'Evitar franja': 'Evitar ' + dia + franja, 'Preferir franja': 'Preferir ' + dia + franja, 'Dia lliure': dia ? 'Dia lliure: ' + dia.replace(/^el /, '') : (r.Valor + (Number(r.Valor) === 1 ? ' dia lliure' : ' dies lliures') + ' (el motor tria quins)'),
+          'Màxim hores al dia': 'Màxim ' + r.Valor + ' h al dia', 'Màxim hores seguides': 'Màxim ' + r.Valor + ' h seguides', 'Sense forats': 'Horari sense forats', 'Nota': r.Descripcio }[r.Tipus] || r.Tipus;
+        return base + (r.Nivell ? ' · ' + r.Nivell : '');
+      }
+
+      function checks(llista, conjunt, altre) {
+        return h('div', { class: 'flex flex-wrap gap-2' }, llista.map(n => {
+          const ck = h('input', { type: 'checkbox', checked: conjunt.has(n.Codi) });
+          ck.addEventListener('change', () => { if (ck.checked) { conjunt.add(n.Codi); altre.delete(n.Codi); } else conjunt.delete(n.Codi); pinta(); });
+          return h('label', { class: 'inline-flex items-center gap-1 border rounded-lg px-2 py-1 text-sm ' + (conjunt.has(n.Codi) ? 'bg-blue-50 border-blue-300' : '') }, ck, n.Nom);
+        }));
+      }
+
+      function pinta() {
+        const c = $('contingut');
+        const scroll = window.scrollY;
+        c.innerHTML = '';
+        c.append(h('h1', { class: 'text-2xl font-extrabold text-blue-900 mb-1' }, 'Desiderates per a l\'horari'),
+          h('p', { class: 'text-sm text-gray-600 mb-4' }, 'Hola ', h('b', {}, D.docent.Nom || D.docent.Codi), '. Aquest formulari té tres parts. Pots tornar-hi i canviar les respostes fins que el cap d\'estudis el tanqui.'));
+        if (D.tancat) c.append(h('div', { class: 'p-3 mb-4 rounded-lg bg-amber-50 border border-amber-300 text-sm text-amber-900' }, '🔒 Aquest formulari ja està tancat. Si vols canviar alguna cosa, contacta amb el cap d\'estudis.'));
+
+        // ---- 1. Nivell i tutoria
+        c.append(h('div', { class: CARD },
+          h('h2', { class: 'font-bold' }, '1 · Nivell i tutoria'),
+          h('p', { class: 'text-xs text-gray-500 mb-3' }, "Informatiu: el cap d'estudis ho tindrà present en repartir els docents, però no el fa servir l'optimitzador de l'horari."),
+          h('div', { class: 'text-sm font-semibold mb-1' }, 'Nivells on voldria fer classe'), checks(D.nivells, preferits, evitar),
+          h('div', { class: 'text-sm font-semibold mt-3 mb-1' }, 'Nivells que preferiria evitar'), checks(D.nivells, evitar, preferits),
+          h('div', { class: 'text-sm font-semibold mt-3 mb-1' }, 'Tutoria'),
+          h('div', { class: 'flex flex-wrap gap-3' }, ['', 'Vull ser tutor/a', 'Puc ser tutor/a', 'Preferiria no ser tutor/a'].map(o => {
+            const r = h('input', { type: 'radio', name: 'tutoria', checked: tutoria === o });
+            r.addEventListener('change', () => { tutoria = o; });
+            return h('label', { class: 'inline-flex items-center gap-1 text-sm' }, r, o || 'Sense preferència');
+          }))));
+
+        // ---- 2. Desiderates horàries
+        const franges = D.franges || [];
+        const files = [], vistes = {};
+        franges.forEach(f => { const k = f.Inici_min + '-' + f.Fi_min; if (!vistes[k]) { vistes[k] = true; files.push({ ini: f.Inici_min, fi: f.Fi_min }); } });
+        files.sort((a, b) => a.ini - b.ini);
+        const existeix = (dia, ini) => franges.some(f => f.Dia === dia && f.Inici_min === ini);
+        const taula = h('table', { class: 'text-sm border-collapse' },
+          h('thead', {}, h('tr', {}, h('th', { class: 'p-1' }), DIES.map((d, i) => h('th', { class: 'p-1 text-xs text-gray-500' },
+            h('button', { class: 'underline hover:text-blue-700', title: 'Marcar tot el ' + d.toLowerCase(), 'aria-label': 'Tot el ' + d.toLowerCase(), disabled: D.tancat,
+              onclick: () => ciclaGrup(franges.filter(x => x.Dia === i + 1).map(x => (i + 1) + '|' + x.Inici_min)) }, d.slice(0, 3)))))),
+          h('tbody', {}, files.map(f => h('tr', {}, h('td', { class: 'pr-2 text-xs text-gray-500 whitespace-nowrap' },
+            h('button', { class: 'underline hover:text-blue-700', title: 'Marcar aquesta franja tots els dies', 'aria-label': 'Tota la franja ' + hhmm(f.ini) + '-' + hhmm(f.fi), disabled: D.tancat,
+              onclick: () => ciclaGrup([1, 2, 3, 4, 5].filter(dd => existeix(dd, f.ini)).map(dd => dd + '|' + f.ini)) }, hhmm(f.ini) + '–' + hhmm(f.fi))),
+            [1, 2, 3, 4, 5].map(dia => {
+              if (!existeix(dia, f.ini)) return h('td', { class: 'p-0.5' }, h('div', { class: 'w-20 h-8 rounded bg-gray-100' }));
+              const k = dia + '|' + f.ini, v = grid[k] || '';
+              const cls = v === 'evitar' ? 'bg-red-100 border-red-400 text-red-800' : (v === 'preferir' ? 'bg-green-100 border-green-400 text-green-800' : 'bg-white border-gray-300 text-gray-400 hover:bg-gray-50');
+              return h('td', { class: 'p-0.5' }, h('button', { class: 'w-20 h-8 rounded border text-xs font-semibold ' + cls, disabled: D.tancat,
+                'aria-label': DIES[dia - 1] + ' ' + hhmm(f.ini) + '-' + hhmm(f.fi) + ': ' + (v || 'sense marcar'),
+                onclick: () => { grid[k] = v === '' ? 'evitar' : (v === 'evitar' ? 'preferir' : ''); if (!grid[k]) delete grid[k]; pinta(); } },
+                v === 'evitar' ? '✕ evitar' : (v === 'preferir' ? '✓ preferir' : '·')));
+            })))));
+        const iMd = h('input', { type: 'number', min: 1, max: 10, class: INP + ' w-20', value: maxDia });
+        iMd.addEventListener('input', () => { maxDia = iMd.value; });
+        const iMs = h('input', { type: 'number', min: 1, max: 8, class: INP + ' w-20', value: maxSeguides });
+        iMs.addEventListener('input', () => { maxSeguides = iMs.value; });
+        const ckSf = h('input', { type: 'checkbox', checked: senseForats });
+        ckSf.addEventListener('change', () => { senseForats = ckSf.checked; });
+        const taMotiu = h('textarea', { class: INP + ' w-full', rows: 2, placeholder: 'Ex: tinc una activitat fora del centre, cura d\'un familiar...' });
+        taMotiu.value = motiu;
+        taMotiu.addEventListener('input', () => { motiu = taMotiu.value; });
+        c.append(h('div', { class: CARD },
+          h('h2', { class: 'font-bold' }, '2 · Desiderates horàries'),
+          h('p', { class: 'text-xs text-gray-500 mb-3' }, "Són provisionals: el cap d'estudis les revisarà, els donarà un nivell d'importància i un pes, i només aleshores es tindran en compte en calcular l'horari. No es pot garantir que es compleixin totes."),
+          h('div', { class: 'text-sm font-semibold mb-1' }, 'Marca a la quadrícula les franges: un clic = evitar, dos clics = preferir, tres = esborrar'),
+          h('p', { class: 'text-xs text-gray-500 mb-2' }, 'Per anar més ràpid, clica el dia o l\'hora de la capçalera (marca tota la columna o tota la fila), o fes servir els botons.'),
+          (!D.tancat && D.limits && D.limits.tardaIni != null) ? h('div', { class: 'flex flex-wrap gap-2 mb-3' },
+            h('button', { class: 'px-3 py-1 rounded-full border text-sm bg-red-50 text-red-800 border-red-300 hover:bg-red-100', onclick: () => { franges.filter(x => x.Inici_min >= D.limits.tardaIni).forEach(x => { grid[x.Dia + '|' + x.Inici_min] = 'evitar'; }); pinta(); } }, 'Evitar tota la tarda'),
+            h('button', { class: 'px-3 py-1 rounded-full border text-sm bg-red-50 text-red-800 border-red-300 hover:bg-red-100', onclick: () => { franges.filter(x => x.Fi_min <= D.limits.matiFi).forEach(x => { grid[x.Dia + '|' + x.Inici_min] = 'evitar'; }); pinta(); } }, 'Evitar tot el matí'),
+            h('button', { class: 'px-3 py-1 rounded-full border text-sm bg-white text-gray-700 hover:bg-gray-50', onclick: () => { Object.keys(grid).forEach(k => delete grid[k]); pinta(); } }, 'Esborra-ho tot')) : null,
+          h('div', { class: 'overflow-x-auto mb-3' }, files.length ? taula : h('p', { class: 'text-sm text-gray-400' }, 'El centre encara no ha definit les franges.')),
+          h('div', { class: 'text-sm font-semibold mb-1' }, 'Dies lliures que et farien il·lusió'),
+          h('div', { class: 'flex flex-wrap gap-2 mb-3' }, DIES.map((d, i) => {
+            const ck = h('input', { type: 'checkbox', checked: diesLliures.has(i + 1), disabled: D.tancat });
+            ck.addEventListener('change', () => { ck.checked ? diesLliures.add(i + 1) : diesLliures.delete(i + 1); });
+            return h('label', { class: 'inline-flex items-center gap-1 border rounded-lg px-2 py-1 text-sm' }, ck, d);
+          })),
+          h('div', { class: 'flex flex-wrap items-center gap-2 text-sm mb-3' }, h('label', { class: 'flex items-center gap-2' }, 'O vull només un nombre de dies lliures (el motor tria quins):',
+            (() => { const i = h('input', { type: 'number', min: 1, max: 4, step: '1', class: INP + ' w-20', value: nDiesLliures, disabled: D.tancat, 'aria-label': 'Nombre de dies lliures' });
+                     i.addEventListener('input', () => { nDiesLliures = i.value; }); return i; })())),
+          h('div', { class: 'flex flex-wrap items-center gap-4 text-sm mb-3' },
+            h('label', { class: 'flex items-center gap-2' }, 'Màxim d\'hores lectives seguides', iMs),
+            h('label', { class: 'flex items-center gap-2' }, ckSf, 'Horari sense forats')),
+          h('div', { class: 'text-sm font-semibold mb-1' }, 'Motiu (opcional)'), taMotiu,
+          (D.validades && D.validades.length) ? h('div', { class: 'mt-4 p-3 rounded-lg bg-gray-50 text-xs text-gray-600' },
+            h('div', { class: 'font-semibold mb-1' }, 'Ja validades pel cap d\'estudis (no cal tornar-les a posar):'), h('ul', {}, D.validades.map(r => h('li', {}, '• ' + textValidada(r))))) : null));
+
+        // ---- 3. Altres comentaris
+        const taC = h('textarea', { class: INP + ' w-full', rows: 3, placeholder: 'Qualsevol altra cosa que vulguis fer saber...' });
+        taC.value = comentaris;
+        taC.addEventListener('input', () => { comentaris = taC.value; });
+        c.append(h('div', { class: CARD }, h('h2', { class: 'font-bold' }, '3 · Altres comentaris'),
+          h('p', { class: 'text-xs text-gray-500 mb-2' }, 'Informatiu.'), taC));
+
+        const missatge = h('div', { id: 'resultat', class: 'text-sm mt-3' });
+        c.append(h('button', { class: BTN1, id: 'envia', disabled: D.tancat, onclick: envia }, 'Envia les respostes'), missatge);
+        if (D.versio && D.versio !== VERSIO_FORM) c.append(h('p', { class: 'mt-4 text-xs text-red-700' }, '⚠️ Versions diferents (servidor ' + D.versio + ', formulari ' + VERSIO_FORM + '): cal enganxar de nou els fitxers i redesplegar.'));
+        window.scrollTo(0, scroll);
+      }
+
+      async function envia() {
+        const m = motiu.trim();
+        const horari = [];
+        filesCompactes(m).forEach(r => horari.push(r));
+        Array.from(diesLliures).sort().forEach(d => horari.push({ Tipus: 'Dia lliure', Dia: d, Descripcio: m }));
+        if (Number(nDiesLliures) > 0) horari.push({ Tipus: 'Dia lliure', Valor: Number(nDiesLliures), Descripcio: m });
+        if (String(maxSeguides).trim() !== '') horari.push({ Tipus: 'Màxim hores seguides', Valor: Number(maxSeguides), Descripcio: m });
+        if (senseForats) horari.push({ Tipus: 'Sense forats', Descripcio: m });
+        const r = $('resultat');
+        $('envia').disabled = true;
+        try {
+          const res = await api('desarFormulari', TOKEN, { Nivells_preferits: Array.from(preferits), Nivells_evitar: Array.from(evitar), Tutoria: tutoria, Comentaris: comentaris, Horari: horari });
+          r.className = 'text-sm mt-3 p-3 rounded-lg bg-green-50 border border-green-300 text-green-800';
+          r.textContent = '✓ Gràcies! S\'han desat les teves respostes (' + res.propostes + (res.propostes === 1 ? ' desiderata provisional' : ' desiderates provisionals') + '). Pots tornar a obrir aquest enllaç per canviar-les.';
+        } catch (e) {
+          r.className = 'text-sm mt-3 p-3 rounded-lg bg-red-50 border border-red-300 text-red-800';
+          r.textContent = '⚠️ ' + ((e && e.message) || e);
+        } finally {
+          $('envia').disabled = D.tancat;
+        }
+      }
+
+      window.addEventListener('load', async () => {
+        try {
+          D = await api('carregarFormulari', TOKEN);
+          if (!D) throw new Error('No s\'ha pogut carregar el formulari.');
+          carregaResposta();
+          pinta();
+        } catch (e) {
+          $('contingut').innerHTML = '';
+          $('contingut').append(h('p', { class: 'text-red-600 font-semibold text-center py-10' }, '❌ ' + ((e && e.message) || e)));
+        }
+      });
+    </script>
+  </body>
+</html>

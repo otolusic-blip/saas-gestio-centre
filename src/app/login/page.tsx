@@ -3,10 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+type CentreOption = { id: string; nom: string; tipus: string };
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [centres, setCentres] = useState<CentreOption[]>([]);
+  const [membershipId, setMembershipId] = useState("");
   const [error, setError] = useState("");
   const [carregant, setCarregant] = useState(false);
 
@@ -24,10 +28,17 @@ export default function LoginPage() {
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, membershipId }),
       });
 
       const data = await res.json();
+
+      if (res.ok && data.requiresCentreSelection) {
+        setCentres(data.centres);
+        setMembershipId(data.centres[0]?.id || "");
+        setCarregant(false);
+        return;
+      }
 
       if (!res.ok) {
         setError(data.error || "No s'ha pogut iniciar sessió.");
@@ -70,7 +81,11 @@ export default function LoginPage() {
             <input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setCentres([]);
+                setMembershipId("");
+              }}
               placeholder="admin@demo.cat"
               className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
@@ -88,6 +103,25 @@ export default function LoginPage() {
               className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
+
+          {centres.length > 0 && (
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Centre
+              </label>
+              <select
+                value={membershipId}
+                onChange={(e) => setMembershipId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
+              >
+                {centres.map((centre) => (
+                  <option key={centre.id} value={centre.id}>
+                    {centre.nom} · {centre.tipus}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <button
             type="submit"

@@ -1,0 +1,669 @@
+<!-- 1. TARGETES DE SELECCIÓ DE MÒDUL SUPERIOR -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 28px;">
+  
+  <!-- Mòdul 1: Agenda -->
+  <div class="card mod-acad-card active-mod" id="cardAgendaDoc" onclick="seleccionarModuloDoc('AgendTask', this)" style="margin:0; cursor: pointer; border-left: 4px solid var(--accent); transition: all 0.2s;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="background: #eff6ff; color: #2563eb; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+        <i class="fa-solid fa-user-graduate"></i>
+      </div>
+      <div>
+        <h3 style="margin: 0; font-size: 0.98rem; color: var(--text-main);">Agenda</h3>
+        <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">Expedients, grups i dades</p>
+      </div>
+    </div>
+  </div>
+  <!-- Mòdul 3: Horaris -->
+  <div class="card mod-acad-card" id="cardModTutoria" onclick="seleccionarModuloAcad('tutoria', this)" style="margin:0; cursor: pointer; border-left: 4px solid #cbd5e1; transition: all 0.2s;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="background: #faf5ff; color: #9333ea; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+        <i class="fa-solid fa-clipboard-user"></i>
+      </div>
+      <div>
+        <h3 style="margin: 0; font-size: 0.98rem; color: var(--text-main);">Horaris</h3>
+        <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">horaris mensuals i horaris de grup</p>
+      </div>
+    </div>
+  </div>
+  <!-- Mòdul 3: Configuració -->
+  <div class="card mod-acad-card" id="cardModAvaluacions" onclick="seleccionarModuloAcad('avaluacions', this)" style="margin:0; cursor: pointer; border-left: 4px solid #cbd5e1; transition: all 0.2s;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="background: #f0fdf4; color: #16a34a; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+        <i class="fa-solid fa-pen-ruler"></i>
+      </div>
+      <div>
+        <h3 style="margin: 0; font-size: 0.98rem; color: var(--text-main);">Configuració del Compte</h3>
+        <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">Canvis de visualització i notificació</p>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Secció Agenda-->
+<div id="modDoc_AgendTask" class="acad-modulo-sec" style="display: none;">
+<div class="admin-tabs">
+    <button class="tab-btn active" id="tabBtnCalendar" onclick="canviarTabAgenda('calendar')">
+      <i class="fa-solid fa-user-plus"></i> Calendari
+    </button>
+    <button class="tab-btn" id="tabBtnTask" onclick="canviarTabAgenda('task')">
+      <i class="fa-solid fa-database"></i> Agenda
+    </button>
+    <button class="tab-btn" id="tabBtnPend" onclick="canviarTabAgenda('pending')">
+      <i class="fa-solid fa-database"></i> Tasques Pendents
+    </button>
+</div>
+<div id="modDoc_agenda" class="panel-submodul" style="display: none;">
+  <div class="app-card">
+    <!-- Capçalera principal -->
+    <div class="app-header">
+      <div class="header-title">
+        <h1 id="agendaTitol">📚 Calendari Lectiu</h1>
+        <p id="agendaSubtitol">Calendari de classes i activitats del centre</p>
+      </div>
+
+      <div class="header-controls">
+        <!-- Toggle Principal: Día / Setmana / Mes -->
+        <div class="toggle-bar">
+          <button class="btn-toggle active" onclick="canviarVistaPrincipal('dia', this)">Día</button>
+          <button class="btn-toggle" onclick="canviarVistaPrincipal('semana', this)">Setmana</button>
+          <button class="btn-toggle" onclick="canviarVistaPrincipal('mes', this)">Mes</button>
+        </div>
+
+        <!-- Sub-toggle: Actual / Següent (apareix en Setmana i Mes) -->
+        <div class="toggle-bar sub-toggle" id="subToggleBar" style="display: none;">
+          <button class="btn-subtoggle active" onclick="canviarPeriode('actual', this)">Actual</button>
+          <button class="btn-subtoggle" onclick="canviarPeriode('seguent', this)">Següent</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. VISTA GRAELLA HORÀRIA (Per a Día i Setmana) -->
+    <div class="table-container" id="vistaGraella">
+      <!-- Capçalera de Dies -->
+      <div class="table-header">
+        <div class="header-hour-corner">Hora</div>
+        <div class="header-days-grid" id="headerDaysGrid">
+          <!-- S'omple dinàmicament amb JS -->
+        </div>
+      </div>
+
+      <!-- Cos amb Hores i Columnes -->
+      <div class="table-body" id="tableBody">
+        <!-- Sidebar d'Hores (08:00 a 18:00) -->
+        <div class="hours-sidebar" id="hoursSidebar"></div>
+
+        <!-- Columnes de Contingut -->
+        <div class="days-columns-container" id="daysColumnsContainer">
+          <p style="padding: 20px;">Carregant horari...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. VISTA LLISTA D'ESDEVENIMENTS (Per al Mes) -->
+    <div class="agenda-container" id="vistaLlistaMes" style="display: none;">
+      <div class="agenda-list" id="agendaListContent">
+        <!-- S'omple dinàmicament amb JS -->
+      </div>
+    </div>
+  </div>
+</div>
+<!--Tasques-->
+<div id="modDoc_task" class="panel-submodul" style="display: none;">
+  <div class="app-card">
+    
+    <div class="header-title">
+      <h1 id="agendaTitol">📚 Tasques</h1>
+      <p id="agendaSubtitol">Tasques pendents i programades</p>
+    </div>
+
+    <!-- Contenidor amb la classe .table-container -->
+    <div id="tabTasks" class="table-container">
+      <table class="taskTable" id="TaulaTasques">
+        <thead>
+          <tr>
+            <th>Tasca</th>
+            <th>Descripció</th>
+            <th>Data límit</th>
+            <th>Creador</th>
+            <th>Llegida</th>
+          </tr>
+        </thead>
+        <tbody id="cosTaulaTasques">
+          <!-- Les noves files s'han d'afegir dinàmicament DINS d'aquest <tbody> -->
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+<div id="modDoc_pending" class="panel-submodul" style="display: none;">
+    <div class="app-card">
+    
+    <div class="header-title">
+      <h1 id="agendaTitol">📚 Tasques</h1>
+      <p id="agendaSubtitol">Tasques pendents i programades</p>
+    </div>
+
+    <!-- Contenidor amb la classe .table-container -->
+    <div id="tabPending" class="table-container">
+      <table class="taskTable" id="TaulaTasquesPendents">
+        <thead>
+          <tr>
+            <th>Tasca</th>
+            <th>Descripció</th>
+            <th>Data límit</th>
+            <th>destinataris</th>
+            <th>Resoldre</th>
+          </tr>
+        </thead>
+        <tbody id="cosTaulaTasquesPendents">
+          <!-- Les noves files s'han d'afegir dinàmicament DINS d'aquest <tbody> -->
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+  <!-- Botó per obrir el modal (polsa al costat dels toggles) -->
+<div style="margin-top: 24px;">
+<button type="button" class="btn-primary" onclick="obrirModalTasca()">
+  ➕ Nova Tasca / Esdeveniment
+</button>
+</div>
+</div>
+<!--Secció Projectes-->
+
+<!-- BACKDROP I DIÀLOG MODAL -->
+<div class="modal-overlay" id="modalNovaTasca" style="display: none;">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>📌 Nova Tasca / Esdeveniment</h2>
+      <button class="btn-close-modal" onclick="tancarModalTasca()">&times;</button>
+    </div>
+
+    <form id="formNovaTasca" onsubmit="guardarTascaForm(event)">
+      <div class="modal-body">
+        
+        <!-- Títol -->
+        <div class="form-group">
+          <label>Títol de la tasca *</label>
+          <input type="text" id="tascaTitol" class="form-control" placeholder="Ex: Reunió departament" required>
+        </div>
+
+        <!-- Descripció -->
+        <div class="form-group">
+          <label>Descripció / Notes</label>
+          <textarea id="tascaDescripcio" class="form-control" rows="3" placeholder="Detalls addicionals..."></textarea>
+        </div>
+
+        <!-- Feches i Hores -->
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label>Data Inici *</label>
+            <input type="date" id="tascaDataInici" class="form-control" required>
+          </div>
+          <div class="form-group flex-1" id="groupHoraInici">
+            <label>Hora Inici</label>
+            <input type="time" id="tascaHoraInici" class="form-control" value="09:00">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label>Data Fi *</label>
+            <input type="date" id="tascaDataFi" class="form-control" required>
+          </div>
+          <div class="form-group flex-1" id="groupHoraFi">
+            <label>Hora Fi</label>
+            <input type="time" id="tascaHoraFi" class="form-control" value="10:00">
+          </div>
+        </div>
+
+        <!-- Tot el dia / Tipus -->
+        <div class="form-row align-center">
+          <div class="form-group flex-1">
+            <label class="checkbox-label">
+              <input type="checkbox" id="tascaTotElDia" onchange="toggleTotElDia(this.checked)">
+              <span>Tot el dia</span>
+            </label>
+          </div>
+          <div class="form-group flex-1">
+            <label>Tipus</label>
+            <select id="tascaTipus" class="form-control">
+              <option value="Tasca Personal">Tasca Personal</option>
+              <option value="Reunió">Reunió</option>
+              <option value="Classe">Classe / Lectiva</option>
+              <option value="Esdeveniment Centre">Esdeveniment Centre</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Sincronització amb Google Calendar -->
+        <div class="form-group">
+          <label class="checkbox-label highlight-box">
+            <input type="checkbox" id="tascaSyncCalendar" checked>
+            <span>📅 Afegir també al meu Google Calendar</span>
+          </label>
+        </div>
+
+        <!-- Assignar / Compartir amb altres docents -->
+        <div class="form-group">
+          <label>Assignar / Compartir amb altres docents</label>
+          <div class="docents-select-box" id="llistaDocentsCheckboxes">
+            <p style="font-size: 12px; color: #64748b;">Carregant llista de docents...</p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="tancarModalTasca()">Cancel·lar</button>
+        <button type="submit" class="btn-primary" id="btnGuardarTasca">Guardar Tasca</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+// CONFIGURACIÓ HORARIA ESCOLAR
+      const HORA_INICI = 8;
+  const HORA_FI = 18;
+  const TOTAL_HORES = HORA_FI - HORA_INICI;
+  const ALCADA_HORA = 60;
+
+  var dadesAgenda = {
+    Events_diaAvui: [],
+    Events_setmanaActual: [],
+    Events_setmanaSeguent: [],
+    Events_mesActual: [],
+    Events_mesSeguent: [],
+    inicioSemanaActual: new Date(),
+    inicioSemanaSeguent: new Date(),
+    diaAvui: new Date()
+  };
+  var vistaSeleccionada = 'dia'; // 'dia', 'semana', 'mes'
+  var periodeSeleccionat = 'actual'; // 'actual', 'seguent'
+  function seleccionarModuloDoc(nomModulo, elementCard) {
+    document.querySelectorAll('.panel-submodul').forEach(function(sec) {
+      sec.style.display = 'none';
+    });
+
+    document.querySelectorAll('.mod-acad-card').forEach(function(card) {
+      card.style.borderLeftColor = '#cbd5e1';
+    });
+    console.log(nomModulo)
+    var modSeleccionat = document.getElementById('modDoc_' + nomModulo);
+    if (modSeleccionat) {
+      modSeleccionat.style.display = 'block';
+    }
+    if (nomModulo=="AgendTask"){
+      document.getElementById("modDoc_agenda").style.display= 'block'
+    }
+    if (elementCard) {
+      elementCard.style.borderLeftColor = 'var(--accent)';
+    }
+  }
+  document.addEventListener('DOMContentLoaded', function() {
+    google.script.run.withSuccessHandler(alRebreEvents).withFailureHandler(function(err) {
+        document.getElementById('daysColumnsContainer').innerHTML = 
+          '<p style="color:red; padding:16px;">Error en carregar esdeveniments: ' + err.message + '</p>';
+      }).obtenirTotsElsEsdeveniments()
+});
+function alRebreEvents(dades) {
+    dadesAgenda.Events_diaAvui = dades.Events_diaAvui;
+    dadesAgenda.Events_setmanaActual = dades.Events_setmanaActual;
+    dadesAgenda.Events_setmanaSeguent = dades.Events_setmanaSeguent;
+    dadesAgenda.Events_mesActual = dades.Events_mesActual;
+    dadesAgenda.Events_mesSeguent = dades.Events_mesSeguent;
+    dadesAgenda.inicioSemanaActual = new Date(dades.inicioSemanaActualISO);
+    dadesAgenda.inicioSemanaSeguent = new Date(dades.inicioSemanaSeguentISO);
+    dadesAgenda.diaAvui = new Date(dades.diaAvuiISO);
+    google.script.run.withSuccessHandler(function(tasks){
+      TASQUES= tasks
+      renderitzarTaulaTasques()
+    }).getTasks()
+    renderizarSidebarHores();
+    actualitzarPantalla();
+
+    setInterval(actualitzarLiniaVermella, 60000);
+  }
+
+  function renderizarSidebarHores() {
+    var html = '';
+    for (var h = HORA_INICI; h < HORA_FI; h++) {
+      var horaStr = (h < 10 ? '0' + h : h) + ':00';
+      html += '<div class="hour-slot-label">' + horaStr + '</div>';
+    }
+    document.getElementById('hoursSidebar').innerHTML = html;
+  }
+
+  // Canviar entre Día, Setmana i Mes
+  function canviarVistaPrincipal(vista, boto) {
+    document.querySelectorAll('.toggle-bar .btn-toggle').forEach(b => b.classList.remove('active'));
+    boto.classList.add('active');
+
+    vistaSeleccionada = vista;
+    
+    // Mostrar/ocultar el sub-toggle (Actual / Següent)
+    var subToggle = document.getElementById('subToggleBar');
+    if (vista === 'dia') {
+      subToggle.style.display = 'none';
+    } else {
+      subToggle.style.display = 'flex';
+    }
+
+    actualitzarPantalla();
+  }
+
+  // Canviar entre Actual i Següent
+  function canviarPeriode(periode, boto) {
+    document.querySelectorAll('.sub-toggle .btn-subtoggle').forEach(b => b.classList.remove('active'));
+    boto.classList.add('active');
+
+    periodeSeleccionat = periode;
+    actualitzarPantalla();
+  }
+
+  function actualitzarPantalla() {
+    var vistaGraella = document.getElementById('vistaGraella');
+    var vistaLlistaMes = document.getElementById('vistaLlistaMes');
+
+    if (vistaSeleccionada === 'mes') {
+      // Mostrar Vista de Mes en format Llista
+      vistaGraella.style.display = 'none';
+      vistaLlistaMes.style.display = 'block';
+      renderizarLlistaMes();
+    } else {
+      // Mostrar Vista de Graella Horària (Día o Setmana)
+      vistaLlistaMes.style.display = 'none';
+      vistaGraella.style.display = 'block';
+
+      if (vistaSeleccionada === 'dia') {
+        renderizarVistaDia();
+      } else if (vistaSeleccionada === 'semana') {
+        renderizarVistaSetmana();
+      }
+    }
+  }
+
+  // === RENDER DÍA ===
+  function renderizarVistaDia() {
+    var nomDia = dadesAgenda.diaAvui.toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'short' });
+    document.getElementById('headerDaysGrid').innerHTML = 
+      '<div class="day-header-cell today"><span class="day-badge">' + nomDia + '</span></div>';
+
+    var html = '<div class="day-column">';
+    for (var h = 0; h < TOTAL_HORES; h++) { html += '<div class="hour-grid-line"></div>'; }
+    html += '<div id="redLine" class="red-line" style="display:none;"></div>';
+    html += renderizarTargetesEvents(dadesAgenda.Events_diaAvui);
+    html += '</div>';
+
+    document.getElementById('daysColumnsContainer').innerHTML = html;
+    actualitzarLiniaVermella();
+  }
+
+  // === RENDER SETMANA (ACTUAL O SEGÜENT) ===
+  function renderizarVistaSetmana() {
+    var esSeguent = periodeSeleccionat === 'seguent';
+    var dataInici = esSeguent ? dadesAgenda.inicioSemanaSeguent : dadesAgenda.inicioSemanaActual;
+    var llistaEvents = esSeguent ? dadesAgenda.Events_setmanaSeguent : dadesAgenda.Events_setmanaActual;
+
+    var headerHtml = '';
+    var columnsHtml = '';
+    var diesNoms = ['Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Divendres', 'Dissabte', 'Diumenge'];
+
+    for (var i = 0; i < 7; i++) {
+      var dataCol = new Date(dataInici);
+      dataCol.setDate(dataInici.getDate() + i);
+
+      var esAvui = dataCol.toDateString() === dadesAgenda.diaAvui.toDateString();
+      var capcaleraClasse = esAvui ? 'day-header-cell today' : 'day-header-cell';
+
+      headerHtml += '<div class="' + capcaleraClasse + '">' + diesNoms[i] + '<br><span class="day-badge">' + dataCol.getDate() + '</span></div>';
+
+      var eventsDelDia = llistaEvents.filter(function(ev) {
+        var iniciEv = new Date(ev.startISO);
+        return iniciEv.toDateString() === dataCol.toDateString();
+      });
+
+      columnsHtml += '<div class="day-column">';
+      for (var h = 0; h < TOTAL_HORES; h++) { columnsHtml += '<div class="hour-grid-line"></div>'; }
+      if (esAvui) { columnsHtml += '<div id="redLine" class="red-line" style="display:none;"></div>'; }
+      columnsHtml += renderizarTargetesEvents(eventsDelDia);
+      columnsHtml += '</div>';
+    }
+
+    document.getElementById('headerDaysGrid').innerHTML = headerHtml;
+    document.getElementById('daysColumnsContainer').innerHTML = columnsHtml;
+    actualitzarLiniaVermella();
+  }
+
+  // === RENDER MES EN FORMAT LLISTA ===
+  function renderizarLlistaMes() {
+    var esSeguent = periodeSeleccionat === 'seguent';
+    var eventsMes = esSeguent ? dadesAgenda.Events_mesSeguent : dadesAgenda.Events_mesActual;
+    var contenidor = document.getElementById('agendaListContent');
+
+    if (!eventsMes || eventsMes.length === 0) {
+      contenidor.innerHTML = '<p style="text-align:center; padding:30px; color:#64748b;">No hi ha activitats programades per a aquest mes.</p>';
+      return;
+    }
+
+    var html = '';
+    eventsMes.forEach(function(ev) {
+      var inici = new Date(ev.startISO);
+      var dataStr = inici.toLocaleDateString('ca-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+      var horaStr = ev.todoElDia ? 'Tot el dia' : inici.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+      html += '<div class="agenda-item-card">';
+      html += '  <div class="agenda-date-badge">' + dataStr + '</div>';
+      html += '  <div class="agenda-time-badge">' + horaStr + '</div>';
+      html += '  <div style="flex:1;">';
+      html += '    <div class="agenda-title-text">' + ev.titulo + '</div>';
+      if (ev.ubicacion) {
+        html += '    <div style="font-size:12px; color:#64748b; margin-top:2px;">📍 ' + ev.ubicacion + '</div>';
+      }
+      html += '  </div>';
+      html += '</div>';
+    });
+
+    contenidor.innerHTML = html;
+  }
+
+  // Auxiliar per dibuixar targetes d'esdeveniments
+  function renderizarTargetesEvents(events) {
+    var html = '';
+    events.forEach(function(ev) {
+      if (ev.todoElDia) return;
+
+      var inici = new Date(ev.startISO);
+      var fi = new Date(ev.endISO);
+
+      var minutsIniciEscola = Math.max(inici.getHours() * 60 + inici.getMinutes(), HORA_INICI * 60);
+      var minutsFiEscola = Math.min(fi.getHours() * 60 + fi.getMinutes(), HORA_FI * 60);
+
+      if (minutsFiEscola <= HORA_INICI * 60 || minutsIniciEscola >= HORA_FI * 60) return;
+
+      var topPx = ((minutsIniciEscola - (HORA_INICI * 60)) / 60) * ALCADA_HORA;
+      var duradaMinuts = minutsFiEscola - minutsIniciEscola;
+      var heightPx = Math.max((duradaMinuts / 60) * ALCADA_HORA, 24);
+
+      var horaIniciStr = inici.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      var horaFiStr = fi.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        var estilFons = ev.esCentre 
+      ? 'event-card-centre' 
+      : 'event-card-doc';
+      html += '<div class='+estilFons+' style="top:' + topPx + 'px; height:' + heightPx + 'px;">';
+      html += '  <div class="event-title">' + (ev.esCentre ? '🏫 ' : '📆 ') + ev.titulo + '</div>';
+      html += '  <div class="event-time">' + horaIniciStr + ' - ' + horaFiStr + '</div>';
+      html += '</div>';
+    });
+    return html;
+  }
+
+  // Control de la línia vermella
+  function actualitzarLiniaVermella() {
+    var redLine = document.getElementById('redLine');
+    if (!redLine) return;
+
+    var ara = new Date();
+    var horaActual = ara.getHours();
+
+    if (horaActual >= HORA_INICI && horaActual < HORA_FI && periodeSeleccionat === 'actual') {
+      var minutsTotals = (horaActual * 60 + ara.getMinutes()) - (HORA_INICI * 60);
+      redLine.style.top = (minutsTotals / 60) * ALCADA_HORA + 'px';
+      redLine.style.display = 'block';
+    } else {
+      redLine.style.display = 'none';
+    }
+  }
+  // Obri el modal i omple les dades immediatament des de la variable global DOCENTS
+function obrirModalTasca() {
+  var modal = document.getElementById('modalNovaTasca');
+  modal.style.display = 'flex';
+
+  // Iniciar data d'avui per defecte
+  var avuiStr = new Date().toISOString().split('T')[0];
+  document.getElementById('tascaDataInici').value = avuiStr;
+  document.getElementById('tascaDataFi').value = avuiStr;
+
+  // Carregar directament des de la variable global DOCENTS
+  if (typeof window.DOCENTS !== 'undefined' && Array.isArray(window.DOCENTS)) {
+    renderizarCheckboxDocents(window.DOCENTS);
+  } else {
+    document.getElementById('llistaDocentsCheckboxes').innerHTML = 
+      '<p style="font-size:12px; color:#ef4444;">No s\'ha trobat la llista global de docents.</p>';
+  }
+}
+function tancarModalTasca() {
+  document.getElementById('modalNovaTasca').style.display = 'none';
+  document.getElementById('formNovaTasca').reset();
+}
+// Genera els checkboxes amb el Nom, Cognoms i Correu
+function renderizarCheckboxDocents(docents) {
+  var contenidor = document.getElementById('llistaDocentsCheckboxes');
+
+  if (!docents || docents.length === 0) {
+    contenidor.innerHTML = '<p style="font-size:12px; color:#64748b;">No hi ha docents disponibles.</p>';
+    return;
+  }
+
+  var html = '';
+  docents.forEach(function(doc) {
+    var nomComplet = doc.nom + (doc.cognoms ? ' ' + doc.cognoms : '');
+    
+    html += '<label class="checkbox-label">';
+    html += '  <input type="checkbox" class="chk-docent" value="' + doc.email + '">';
+    html += '  <span>' + nomComplet + ' <small style="color:#64748b;">(' + doc.email + ')</small></span>';
+    html += '</label>';
+  });
+
+  contenidor.innerHTML = html;
+}
+function toggleTotElDia(isChecked) {
+  document.getElementById('groupHoraInici').style.display = isChecked ? 'none' : 'flex';
+  document.getElementById('groupHoraFi').style.display = isChecked ? 'none' : 'flex';
+}
+
+function guardarTascaForm(event) {
+  event.preventDefault();
+
+  var btn = document.getElementById('btnGuardarTasca');
+  btn.disabled = true;
+  btn.innerText = "Guardant...";
+
+  var titol = document.getElementById('tascaTitol').value;
+  var descripcio = document.getElementById('tascaDescripcio').value;
+  var dataInici = document.getElementById('tascaDataInici').value;
+  var horaInici = document.getElementById('tascaHoraInici').value || '00:00';
+  var dataFi = document.getElementById('tascaDataFi').value;
+  var horaFi = document.getElementById('tascaHoraFi').value || '23:59';
+  var totElDia = document.getElementById('tascaTotElDia').checked;
+  var tipus = document.getElementById('tascaTipus').value;
+  var syncCalendar = document.getElementById('tascaSyncCalendar').checked;
+
+  // Recollir docents seleccionats
+  var destinaris = [];
+  document.querySelectorAll('.chk-docent:checked').forEach(function(chk) {
+    destinaris.push(chk.value);
+  });
+
+  // Construir les dates ISO
+  var dataIniciISO = totElDia ? dataInici + 'T00:00:00' : dataInici + 'T' + horaInici + ':00';
+  var dataFiISO = totElDia ? dataFi + 'T23:59:59' : dataFi + 'T' + horaFi + ':00';
+
+  var dadesTasca = {
+    titol: titol,
+    descripcio: descripcio,
+    dataIniciISO: new Date(dataIniciISO).toISOString(),
+    dataFiISO: new Date(dataFiISO).toISOString(),
+    totElDia: totElDia,
+    tipus: tipus,
+    syncCalendar: syncCalendar,
+    destinaris: destinaris
+  };
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false;
+      btn.innerText = "Guardar Tasca";
+
+      if (res.ok) {
+        tancarModalTasca();
+        alert('✅ Tasca desada correctament!');
+        // Refrescar l'agenda
+        if (typeof obtenirTotsElsEsdeveniments === 'function') {
+          google.script.run
+            .withSuccessHandler(alRebreEvents)
+            .obtenirTotsElsEsdeveniments();
+        }
+      } else {
+        alert('❌ Error en guardar la tasca: ' + res.error);
+      }
+    })
+    .withFailureHandler(function(err) {
+      btn.disabled = false;
+      btn.innerText = "Guardar Tasca";
+      alert('❌ Error del servidor: ' + err.message);
+    })
+    .guardarTasca(dadesTasca);
+}
+function canviarTabAgenda(idseccio){
+    var secAg = document.getElementById('modDoc_agenda');
+    var secTsk = document.getElementById('modDoc_task');
+    var secPend= document.getElementById('modDoc_pending')
+    
+    var btnAg = document.getElementById('tabBtnCalendar');
+    var btnTsk = document.getElementById('tabBtnTask');
+    var btnPend = document.getElementById('tabBtnPend');
+
+    if (secAg) secAg.style.display = (idseccio === 'calendar') ? 'block' : 'none';
+    if (secTsk) secTsk.style.display = (idseccio === 'task') ? 'block' : 'none';
+    if (secPend) secPend.style.display = (idseccio === 'pending') ? 'block' : 'none';
+    if (btnAg) btnAg.classList.toggle('active', idseccio === 'calendar');
+    if (btnTsk) btnTsk.classList.toggle('active', idseccio=== 'task');
+    if (btnPend) btnPend.classList.toggle('active', idseccio=== 'pending');
+
+}
+function marcarComLlegida(index){
+  var taska= TASQUES[index]
+  var taskId= taska.id_taska
+  console.log(taskId)
+  google.script.run.withSuccessHandler(function(){
+    document.getElementById("taskaperllegir"+index).innerHTML="✓ Llegida"
+  }).marcarLlegida(taskId)
+}
+function marcarComResolta(index){
+ var taska=PENDING_TASKS[index]
+ var taskaID= taska.id_taska
+ var destinatari= taska.destinatari
+ google.script.run.withSuccessHandler(function(missatge){
+  console.log(missatge)
+  google.script.run.withSuccessHandler(function(tasquesPendents){
+    console.log("Renderitzant tasques de nou")
+    PENDING_TASKS= tasquesPendents
+    var taulaPendeing= document.getElementById("cosTaulaTasquesPendents")
+    taulaPendeing.replaceChildren()
+    renderitzarTaulaTasquesPendents()
+  }).getAssignedTasks()
+ }).setTaskSolved(taskaID, destinatari)
+}
+  </script>

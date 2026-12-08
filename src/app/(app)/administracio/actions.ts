@@ -29,34 +29,80 @@ export async function crearUsuariAdminAction(formData: FormData) {
   try {
     const { centreId } = await validarAdmin();
 
-    const tipus = String(formData.get("tipus") || "DOCENT") as TipusUsuari;
+    const tipusValue = String(formData.get("tipus") || "DOCENT");
+    if (!["DOCENT", "ALUMNE", "FAMILIA"].includes(tipusValue)) {
+      return { success: false, error: "Tipus d'usuari no vàlid." };
+    }
+    const tipus = tipusValue as TipusUsuari;
     const email = String(formData.get("email") || "").trim().toLowerCase();
     const nom = String(formData.get("nom") || "").trim();
     const primerCognom = String(formData.get("primerCognom") || "").trim();
     const segonCognom = String(formData.get("segonCognom") || "").trim();
-    const passwordRaw = String(formData.get("password") || "").trim();
+    const passwordRaw = String(formData.get("password") || "");
     const sace = String(formData.get("sace") || "").trim();
 
     if (!email || !nom || !primerCognom) {
       return { success: false, error: "Nom, primer cognom i correu són obligatoris." };
     }
 
-    const existent = await prisma.usuari.findUnique({ where: { email } });
-    if (existent) {
-      return { success: false, error: "Ja existeix un usuari amb aquest correu." };
-    }
-
     const cognomsComplets = [primerCognom, segonCognom].filter(Boolean).join(" ");
     const nomComplet = `${nom} ${cognomsComplets}`.trim();
-    const hashedPassword = passwordRaw ? await bcrypt.hash(passwordRaw, 10) : null;
 
     await prisma.$transaction(async (tx) => {
-      // 1. Taula mare Usuari
+      let compte = await tx.compteUsuari.findUnique({
+        where: { email },
+      });
+
+      if (!compte) {
+        if (!passwordRaw) {
+          throw new Error("La contrasenya és obligatòria per crear un compte nou.");
+        }
+        compte = await tx.compteUsuari.create({
+          data: {
+            email,
+            password: await bcrypt.hash(passwordRaw, 10),
+          },
+        });
+      } else if (passwordRaw && !compte.password) {
+        compte = await tx.compteUsuari.update({
+          where: { id: compte.id },
+          data: { password: await bcrypt.hash(passwordRaw, 10) },
+        });
+      } else if (passwordRaw) {
+        throw new Error(
+          "Aquest correu ja té un compte global. Deixa la contrasenya buida per afegir-lo a aquest centre."
+        );
+      }
+
+      const membershipKey = {
+        centreId_compteId_tipus: {
+          centreId,
+          compteId: compte.id,
+          tipus,
+        },
+      };
+      if (await tx.usuari.findUnique({ where: membershipKey })) {
+        throw new Error("Aquest usuari ja té aquest perfil al centre.");
+      }
+
+      if (tipus === "DOCENT" || tipus === "ALUMNE") {
+        const existingMembership = await tx.usuari.findFirst({
+          where: {
+            compteId: compte.id,
+            tipus,
+            centreId: { not: centreId },
+          },
+          select: { id: true },
+        });
+        if (existingMembership) {
+          throw new Error("Els docents i alumnes només poden pertànyer a un centre.");
+        }
+      }
+
       const nouUsuari = await tx.usuari.create({
         data: {
-          email,
+          compteId: compte.id,
           nom: nomComplet,
-          password: hashedPassword,
           actiu: true,
           tipus,
           nivellDocent:
@@ -67,7 +113,6 @@ export async function crearUsuariAdminAction(formData: FormData) {
         },
       });
 
-      // 2. Extensió DOCENT
       if (tipus === "DOCENT") {
         const codiDocent = String(formData.get("codiDocent") || "").trim() || null;
         const rolNom = String(formData.get("rolNom") || "").trim() || null;
@@ -96,7 +141,6 @@ export async function crearUsuariAdminAction(formData: FormData) {
         }
       }
 
-      // 3. Extensió ALUMNE
       if (tipus === "ALUMNE") {
         const codiAlumne = String(formData.get("codiAlumne") || "").trim() || null;
         const grupId = String(formData.get("grupId") || "").trim() || null;
@@ -130,10 +174,15 @@ export async function crearUsuariAdminAction(formData: FormData) {
         }
       }
 
-      // 4. Vinculació amb fills si és FAMILIA
       if (tipus === "FAMILIA") {
-        const fillsIds = formData.getAll("fillsIds").map(String).filter(Boolean);
+        const fillsIds = [...new Set(formData.getAll("fillsIds").map(String).filter(Boolean))];
         if (fillsIds.length > 0) {
+          const fillsValids = await tx.alumne.count({
+            where: { id: { in: fillsIds }, centreId },
+          });
+          if (fillsValids !== fillsIds.length) {
+            throw new Error("No s'han pogut validar tots els alumnes seleccionats.");
+          }
           await tx.usuari.update({
             where: { id: nouUsuari.id },
             data: {
@@ -160,12 +209,16 @@ export async function actualitzarUsuariAdminAction(formData: FormData) {
     const nomComplet = String(formData.get("nom") || "").trim();
     const email = String(formData.get("email") || "").trim().toLowerCase();
     const actiu = formData.get("actiu") === "true";
-    const passwordRaw = String(formData.get("password") || "").trim();
+    const passwordRaw = String(formData.get("password") || "");
     const sace = String(formData.get("sace") || "").trim();
 
     const usuariActual = await prisma.usuari.findFirst({
       where: { id, centreId },
-      include: { fitxaDocent: true, fitxaAlumne: true },
+      include: {
+        compte: true,
+        fitxaDocent: true,
+        fitxaAlumne: true,
+      },
     });
 
     if (!usuariActual) {
@@ -177,9 +230,7 @@ export async function actualitzarUsuariAdminAction(formData: FormData) {
         where: { id },
         data: {
           nom: nomComplet,
-          email,
           actiu,
-          ...(passwordRaw ? { password: await bcrypt.hash(passwordRaw, 10) } : {}),
           ...(usuariActual.tipus === "DOCENT"
             ? {
                 nivellDocent: String(
@@ -187,6 +238,14 @@ export async function actualitzarUsuariAdminAction(formData: FormData) {
                 ) as NivellDocent,
               }
             : {}),
+        },
+      });
+
+      await tx.compteUsuari.update({
+        where: { id: usuariActual.compteId },
+        data: {
+          email,
+          ...(passwordRaw ? { password: await bcrypt.hash(passwordRaw, 10) } : {}),
         },
       });
 
@@ -241,7 +300,15 @@ export async function actualitzarUsuariAdminAction(formData: FormData) {
       }
 
       if (usuariActual.tipus === "FAMILIA") {
-        const fillsIds = formData.getAll("fillsIds").map(String).filter(Boolean);
+        const fillsIds = [...new Set(formData.getAll("fillsIds").map(String).filter(Boolean))];
+        if (fillsIds.length > 0) {
+          const fillsValids = await tx.alumne.count({
+            where: { id: { in: fillsIds }, centreId },
+          });
+          if (fillsValids !== fillsIds.length) {
+            throw new Error("No s'han pogut validar tots els alumnes seleccionats.");
+          }
+        }
         await tx.usuari.update({
           where: { id },
           data: {
@@ -302,8 +369,12 @@ export async function desarConfigModulsAction(data: {
     return { error: "Sessió no vàlida." };
   }
 
-  // Només perfils d'administració o direcció poden modificar l'estructura del centre
-  if (session.user.rol !== "ADMIN" && session.user.rol !== "DIRECCIO") {
+  const tipus = session.user.tipus;
+  const nivellDocent = session.user.nivellDocent;
+  const esAdmin =
+    tipus === "SUPERADMIN" ||
+    (tipus === "DOCENT" && nivellDocent === "ADMINISTRADOR");
+  if (!esAdmin) {
     return { error: "No tens permisos per modificar els mòduls del centre." };
   }
 

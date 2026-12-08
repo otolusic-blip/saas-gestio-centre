@@ -282,10 +282,9 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Contrasenya d&apos;accés *</label>
                     <input
-                      type="text"
+                      type="password"
                       name="password"
-                      required
-                      defaultValue="centre2026"
+                      placeholder="Només necessari per a un compte nou"
                       className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                     />
                   </div>
@@ -537,6 +536,10 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
                     </button>
                   </div>
 
+                  <p className="text-xs text-slate-600">
+                    El correu i la contrasenya són globals; canviar-los afecta els accessos d&apos;aquest compte a tots els centres.
+                  </p>
+
                   <input type="hidden" name="id" value={usuariEditant.id} />
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -563,7 +566,7 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Nova contrasenya (opcional)</label>
                       <input
-                        type="text"
+                        type="password"
                         name="password"
                         placeholder="Deixar buit per mantenir"
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"

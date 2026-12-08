@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --sidebar-bg: #0f172a;
+      --sidebar-text: #94a3b8;
+      --sidebar-active: #ffffff;
+      --sidebar-accent: #2563eb;
+      --banner-bg: #0f172a; /* Banner fosc */
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --border-color: #e2e8f0;
+      --dark-border: #1e293b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--bg-main); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+    /* MENÚ LATERAL */
+    .sidebar { 
+      width: 260px; 
+      background-color: var(--sidebar-bg); 
+      display: flex; 
+      flex-direction: column; 
+      flex-shrink: 0; 
+      border-right: 1px solid var(--dark-border);
+    }
+
+    /* LOGO DEL CENTRE (CANTONADA SUPERIOR ESQUERRA) */
+    .sidebar-logo { 
+      padding: 20px 16px; 
+      display: flex; 
+      align-items: center; 
+      gap: 12px; 
+      border-bottom: 1px solid var(--dark-border); 
+      min-height: 70px;
+      justify-content: center
+    }
+    .logo-img {
+      max-height: 80px;
+      max-width: 100%;
+      object-fit: contain;
+    }
+    .logo-fallback {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: white;
+      font-size: 1.1rem;
+      font-weight: bold;
+    }
+
+    .nav-menu { padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; flex-grow: 1; }
+    
+    /* BOTONS DEL MENÚ */
+    .nav-link { 
+      display: flex; align-items: center; gap: 12px; padding: 12px 16px; 
+      color: var(--sidebar-text); background: none; border: none; width: 100%;
+      text-align: left; border-radius: 8px; font-size: 0.95rem; font-weight: 500; 
+      cursor: pointer; transition: all 0.2s; 
+    }
+    .nav-link:hover { background-color: #1e293b; color: white; }
+    .nav-link.active { background-color: var(--sidebar-accent); color: var(--sidebar-active); }
+
+    /* PERFIL D'USUARI AL FINAL DEL MENÚ */
+    .sidebar-user {
+      padding: 16px;
+      border-top: 1px solid var(--dark-border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background-color: #0b1120;
+      color: var(--sidebar-text);
+      margin-top: auto; /* L'empeny fins al fons */
+    }
+    .user-avatar {
+      font-size: 1.8rem;
+      color: var(--accent);
+    }
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .user-name {
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .user-role {
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+
+    /* ÀREA PRINCIPAL */
+    .main-wrapper { flex-grow: 1; display: flex; flex-direction: column; overflow-y: auto; }
+    
+    /* BANNER SUPERIOR FOSC */
+    .top-banner { 
+      background-color: var(--banner-bg); 
+      color: #ffffff;
+      padding: 20px 36px; 
+      border-bottom: 1px solid var(--dark-border); 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+    }
+    .top-banner h1 { font-size: 1.3rem; color: #ffffff; font-weight: 600; }
+    
+    .main-content { padding: 32px; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+    /* COMPONENTS REUTILIZABLES */
+    .card { background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border-color); padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card h2 { font-size: 1.15rem; margin-bottom: 8px; color: var(--text-main); }
+    .card p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px; }
+
+    /* FORMULARIS */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
+    .form-control { padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+    .form-control:focus { border-color: var(--accent); }
+
+    /* BOTONS */
+    .btn-primary { background-color: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+    .btn-primary:hover { background-color: #1d4ed8; }
+    .btn-secondary { background-color: #f1f5f9; color: var(--text-main); border: 1px solid var(--border-color); padding: 8px 14px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; }
+    .btn-secondary:hover { background-color: #e2e8f0; }
+
+    /* SECCIONS TAB ADMIN */
+    .admin-tabs { display: flex; gap: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; }
+    .tab-btn { background: none; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+    .tab-btn.active { background-color: #eff6ff; color: var(--accent); }
+
+    /* TAULES */
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.88rem; }
+    .data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border-color); }
+    .data-table th { background-color: #f8fafc; font-weight: 600; color: var(--text-muted); }
+    .badge-level { background: #e0e7ff; color: #3730a3; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
+
+    /* MISSATGES D'ALERTA */
+    .alert-box { padding: 12px 16px; border-radius: 6px; font-size: 0.9rem; margin-top: 16px; display: none; }
+    .alert-success { background-color: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    .alert-danger { background-color: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .access-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 20px;
+  min-height: 70vh;
+}
+
+.access-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 36px;
+  max-width: 480px;
+  width: 100%;
+  box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
+.access-card h2 { font-size: 1.4rem; color: var(--text-main); margin-bottom: 10px; font-weight: 700; }
+.access-card p { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 24px; line-height: 1.5; }
+
+.access-btn-group { display: flex; flex-direction: column; gap: 12px; }
+.btn-block { width: 100%; justify-content: center; padding: 12px; font-size: 0.95rem; }
+/* Bloqueja el menú lateral fins que l'usuari s'autentiqui */
+body.not-authenticated .nav-menu {
+  display: none !important;
+}
+
+body.not-authenticated .sidebar-user {
+  display: none !important;
+}
+
+/* Amaga totes les seccions de la plantilla */
+.seccio-pagina {
+  display: none;
+}
+/* Interruptor de tipus Slider */
+.toggle-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-switch input {
+  display: none;
+}
+
+.toggle-slider {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background-color: #ccc;
+  border-radius: 24px;
+  transition: background-color 0.25s ease;
+}
+
+.toggle-slider::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  border-radius: 50%;
+  transition: transform 0.25s ease;
+}
+
+/* Estat Actiu (SÍ / Checked) */
+.toggle-switch input:checked + .toggle-slider {
+  background-color: var(--accent, #008080);
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(20px);
+}
+
+.toggle-label-text {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-main, #333);
+}
+* { box-sizing: border-box; }
+      bodyCalendar {
+        font-family: 'Roboto', 'Segoe UI', Arial, sans-serif;
+        background-color: #f8f9fa;
+        margin: 0;
+        padding: 20px;
+        color: #3c4043;
+      }
+
+.app-card {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toggle-bar {
+  display: flex;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 4px;
+}
+
+.btn-toggle, .btn-subtoggle {
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-toggle.active {
+  background: var(--accent, #008080);
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.btn-subtoggle.active {
+  background: var(--accent, #008080);
+  color: #ffffff;
+}
+
+/* Taula i Graella */
+.table-container {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.table-header {
+  display: flex;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.header-hour-corner {
+  width: 70px;
+  min-width: 70px;
+  border-right: 1px solid #e2e8f0;
+  padding: 12px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.header-days-grid {
+  display: flex;
+  flex: 1;
+}
+
+.day-header-cell {
+  flex: 1;
+  text-align: center;
+  padding: 10px 4px;
+  border-right: 1px solid #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.day-header-cell:last-child { border-right: none; }
+
+.day-header-cell.today {
+  background-color: #eff6ff;
+  color: var(--accent, #008080);
+}
+
+.day-badge {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.day-header-cell.today .day-badge {
+  background-color: var(--accent, #008080);
+  color: #ffffff;
+}
+
+.table-body {
+  display: flex;
+  position: relative;
+  height: 600px;
+  overflow-y: auto;
+}
+
+.hours-sidebar {
+  width: 70px;
+  min-width: 70px;
+  border-right: 1px solid #e2e8f0;
+  background: #fafafa;
+}
+
+.hour-slot-label {
+  height: 60px;
+  border-bottom: 1px dashed #f1f5f9;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  text-align: center;
+  padding-top: 4px;
+}
+
+.days-columns-container {
+  display: flex;
+  flex: 1;
+  position: relative;
+}
+
+.day-column {
+  flex: 1;
+  position: relative;
+  border-right: 1px solid #f1f5f9;
+  background: #ffffff;
+}
+
+.day-column:last-child { border-right: none; }
+
+.hour-grid-line {
+  height: 60px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.red-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: #ef4444;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.red-line::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  background-color: #ef4444;
+  border-radius: 50%;
+}
+
+.event-card-centre {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  background: var(--accent, #008080);
+  border-left: 4px solid #fafafa;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.12);
+}
+.event-card-doc {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  background: #79D3E0;
+  border-left: 4px solid #fafafa;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.12);
+}
+
+.event-card:hover { z-index: 20; transform: translateY(-1px); }
+.event-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.event-time { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+
+/* Vista Llista Mes */
+.agenda-container {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  background: #ffffff;
+}
+
+.agenda-item-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+}
+
+.agenda-item-card:hover { background-color: #f8fafc; }
+.agenda-item-card:last-child { border-bottom: none; }
+.agenda-date-badge {
+  min-width: 130px;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--accent, #008080);
+  padding: 6px 12px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 13px;
+}
+.agenda-time-badge {
+  min-width: 85px;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+}
+.agenda-title-text {
+  font-weight: 600;
+  color: #0f172a;
+  font-size: 14px;
+}
+/* Botó Crear Tasca */
+.btn-crear-tasca {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  padding: 8px 16px;
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-crear-tasca:hover { background-color: #1d4ed8; }
+
+/* Overlay del Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(3px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+/* Card del Modal */
+.modal-card {
+  background: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #0f172a;
+}
+
+.btn-close-modal {
+  background: transparent;
+  border: none;
+  font-size: 24px;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.form-control {
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  font-family: inherit;
+}
+
+.form-control:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+}
+
+.flex-1 { flex: 1; }
+.align-center { align-items: center; }
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #1e293b;
+  cursor: pointer;
+}
+
+.highlight-box {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #166534;
+}
+
+.docents-select-box {
+  max-height: 120px;
+  overflow-y: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #fafafa;
+}
+
+.modal-footer {
+  padding: 12px 20px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  background: #f8fafc;
+}
+.notif-container {
+      position: relative;
+      display: inline-block;
+      cursor: pointer;
+      font-size: 24px;
+      color: #333;
+      margin: 20px;
+    }
+    
+    .notif-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background-color: #ff3b30;
+      color: white;
+      font-size: 12px;
+      font-weight: bold;
+      border-radius: 50%;
+      padding: 2px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+/* Contenidor exterior d'estil agenda */
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 12px;
+  background-color: #ffffff;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  margin-top: 12px;
+}
+
+/* Taula d'agenda */
+table.taskTable {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-size: 0.88rem;
+}
+
+/* Capçalera de la taula */
+table.taskTable th {
+  background-color: var(--accent, #208b98);
+  color: #ffffff;
+  padding: 12px 14px;
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 2px solid var(--border-color, #e2e8f0);
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Files alternades (Efecte línies d'agenda) */
+table.taskTable tbody tr:nth-child(odd) td {
+  background-color: var(--bg-main, #f8fafc);
+}
+
+table.taskTable tbody tr:nth-child(even) td {
+  background-color: var(--bg-main-dark, #f1f5f9);
+}
+
+/* Estil de les cel·les (TD) */
+table.taskTable td {
+  padding: 12px 14px;
+  color: var(--text-main, #1e293b);
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  border-right: 1px solid #e2e8f0;
+  vertical-align: middle;
+  transition: background-color 0.15s ease;
+}
+
+/* Efecte d'il·luminació al passar el ratolí per sobre d'una línia */
+table.taskTable tbody tr:hover td {
+  background-color: #e2e8f0 !important;
+}
+
+/* Traiem les vores de la darrera columna i la darrera fila */
+table.taskTable th:last-child,
+table.taskTable td:last-child {
+  border-right: none;
+}
+
+table.taskTable tbody tr:last-child td {
+  border-bottom: none;
+}
+  </style>
+</head>
+<body>
+
+  <!-- MENÚ LATERAL -->
+  <aside class="sidebar">
+    <!-- LOGO DEL CENTRE (A LA CANTONADA SUPERIOR ESQUERRA) -->
+    <div class="sidebar-logo">
+      <!-- Canvia l'SRC de la imatge per la URL directa del teu logo -->
+      <img id="logoCentre" src="" 
+           alt="Logo del Centre Educatiu" 
+           class="logo-img" 
+           onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='flex';" />
+      
+      <!-- Si la imatge falla o no existeix, es mostra aquest text alternatiu -->
+      <div id="logoFallback" class="logo-fallback" style="display: none;">
+        <i class="fa-solid fa-graduation-cap"></i>
+        <span>Gestió Centre</span>
+      </div>
+    </div>
+
+    <!-- NAVEGACIÓ PRINCIPAL -->
+    <nav class="nav-menu">
+  <!-- Disponible per a tots els nivells (Nivell >= 1) -->
+  <button type="button" class="nav-link active" data-min-level="1" onclick="canviarPestanya('secInici', this, 'Pàgina d\'Inici')">
+    <i class="fa-solid fa-house"></i> <span>Inici</span>
+  </button>
+    <button type="button" class="nav-link" data-min-level="1" onclick="canviarPestanya('secProjectes', this, 'Projectes i Carpetes')">
+    <i class="fa-solid fa-folder-tree"></i> <span>Projectes</span>
+  </button>
+  <button type="button" class="nav-link" data-min-level="1" onclick="canviarPestanya('secGestioAcademica', this, 'Gestió Acadèmica')">
+  <i class="fa-solid fa-book-open-reader"></i> <span>Gestió Acadèmica</span>
+  </button>
+  <button type="button" class="nav-link" data-min-level="1" onclick="canviarPestanya('secDocents', this, 'Gestió de Docents')">
+    <i class="fa-solid fa-chalkboard-user"></i> <span>Docents</span>
+  </button>
+  <!-- Només visible per a Administradors (Nivell 5) -->
+  <button type="button" class="nav-link" data-min-level="5" onclick="canviarPestanya('secAdmin', this, 'Administració del Sistema')">
+    <i class="fa-solid fa-sliders"></i> <span>Administració</span>
+  </button>
+    </nav>
+
+    <!-- USUARI / LOGIN AL FINAL DEL MENÚ -->
+    <div class="sidebar-user">
+      <i class="fa-solid fa-circle-user user-avatar"></i>
+      <div class="user-info">
+        <span class="user-name" id="userEmailDisplay"></span>
+        <span class="user-role" id="user-role"></span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ÀREA PRINCIPAL -->
+  <div class="main-wrapper">
+    <!-- BANNER SUPERIOR FOSC -->
+    <header class="top-banner">
+      <h1 id="headerTitle">Pàgina d'Inici</h1>
+      <div class="notif-container">
+    <i class="fa-solid fa-bell" style="color: var(--accent, #008080);" onclick="obrirNotificacio()"></i>
+    <span id="notificationBadge" class="notif-badge" style="display: none;"></span>
+  </div>
+    </header>
+  <!--Modal Notificació-->
+<!-- Estructura del Modal -->
+<div id="modalNotificaciones" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
+  <div style="background-color: white; margin: 10% auto; padding: 24px; border: 1px solid #ccc; width: 60%; max-width: 600px; border-radius: 8px; position: relative; box-shadow: 0 4px 15px rgba(0,0,0,0.2); font-family: sans-serif;">
+    <span id="cerrarModal" style="position: absolute; top: 12px; right: 20px; font-size: 24px; cursor: pointer; font-weight: bold; color: #666;" onclick="cerrarModal()">&times;</span>
+    <h3 style="margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; color: #333;">Les teves Notificacions</h3>
+    <div id="listaNotificaciones" style="max-height: 400px; overflow-y: auto;">Carregant notificacions...</div>
+  </div>
+</div>
+
+
+    <main class="main-content" id="mainContent">
+      <!-- CONTROL D'ACCÉS INICIAL -->
+<div id="accessControlContainer" class="access-container">
+  <div class="access-card">
+
+    <!-- ESTAT 1: PANTALLA INICIAL AMB ELS DOS BOTONS -->
+    <div id="accViewWelcome">
+      <i class="fa-solid fa-shield-halved" style="font-size: 3rem; color: var(--accent); margin-bottom: 16px;"></i>
+      <h2>Benvingut/da al Sistema</h2>
+      <p>Selecciona com vols accedir a la plataforma de gestió del centre:</p>
+      
+      <div class="access-btn-group">
+        <button type="button" class="btn-primary btn-block" onclick="executarEntrada()">
+          <i class="fa-solid fa-right-to-bracket"></i> Entrar al Sistema
+        </button>
+        <button type="button" class="btn-secondary btn-block" onclick="obrirFormulariAcces('ALTA')">
+          <i class="fa-solid fa-user-plus"></i> Sol·licitar Alta
+        </button>
+      </div>
+    </div>
+
+    <!-- ESTAT 2: CARREGANT / COMPROVANT -->
+    <div id="accViewLoading" style="display: none;">
+      <i class="fa-solid fa-spinner fa-spin" style="font-size: 3rem; color: var(--accent); margin-bottom: 16px;"></i>
+      <h2>Inicialitzant el sistema...</h2>
+      <p>Estem validant l'estat del teu compte i els permisos d'accés.</p>
+    </div>
+
+    <!-- ESTAT 3: ERROR D'INICIALITZACIÓ -->
+    <div id="accViewError" style="display: none;">
+      <i class="fa-solid fa-circle-exclamation" style="font-size: 3rem; color: #ef4444; margin-bottom: 16px;"></i>
+      <h2>No s'ha pogut inicialitzar l'accés</h2>
+      <p id="accErrorMsg">El teu correu no consta com a usuari actiu al sistema.</p>
+      
+      <div class="access-btn-group">
+        <button type="button" class="btn-primary btn-block" onclick="obrirFormulariAcces('ALTA')">
+          <i class="fa-solid fa-user-plus"></i> Sol·licitar Nova Alta
+        </button>
+        <button type="button" class="btn-secondary btn-block" onclick="obrirFormulariAcces('REACTIVACIO')">
+          <i class="fa-solid fa-user-clock"></i> Sol·licitar Reactivació de Compte
+        </button>
+        <button type="button" class="btn-secondary btn-block" style="border:none; text-decoration: underline;" onclick="tornarAIniciAcces()">
+          Tornar a la pàgina d'inici
+        </button>
+      </div>
+    </div>
+
+    <!-- ESTAT 4: FORMULARI DE SOL·LICITUD (ALTA / REACTIVACIÓ) -->
+    <div id="accViewForm" style="display: none;">
+      <h2 id="formAccesTitol">Sol·licitud d'Accés</h2>
+      <p id="formAccesDesc">Emplena les dades per enviar la sol·licitud a l'administrador.</p>
+      
+      <form onsubmit="enviarSollicitudAcces(event)" class="form-grid" style="grid-template-columns: 1fr; text-align: left;">
+        <input type="hidden" id="reqTipusPeticio" value="ALTA">
+        
+        <div class="form-group">
+          <label>Nom</label>
+          <input type="text" id="reqNom" class="form-control" required placeholder="Nom">
+        </div>
+        <div class="form-group">
+          <label>Cognoms</label>
+          <input type="text" id="reqCognoms" class="form-control" required placeholder="Cognoms">
+        </div>
+        <div class="form-group">
+          <label>Correu Institucional</label>
+          <input type="email" id="reqEmail" class="form-control" required placeholder="nom@centre.cat">
+        </div>
+
+        <div class="access-btn-group" style="margin-top: 10px;">
+          <button type="submit" id="btnEnviarAcces" class="btn-primary btn-block">
+            <i class="fa-solid fa-paper-plane"></i> Enviar Petició
+          </button>
+          <button type="button" class="btn-secondary btn-block" onclick="tornarAIniciAcces()">
+            Cancel·lar
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ESTAT 5: MISSATGE DE CONFIRMACIÓ DE PETICIÓ ENVIADA -->
+    <div id="accViewSuccess" style="display: none;">
+      <i class="fa-solid fa-circle-check" style="font-size: 3rem; color: #16a34a; margin-bottom: 16px;"></i>
+      <h2>Petició Enviada Correctament</h2>
+      <p>L'administrador ha rebut la teva sol·licitud. Se't notificarà per correu electrònic quan la teva petició sigui processada.</p>
+      <button type="button" class="btn-secondary btn-block" onclick="tornarAIniciAcces()">
+        Tornar a l'Inici
+      </button>
+    </div>
+
+  </div>
+</div>
+      <!-- INCLUSIÓ DELS FITXERS SEPARATS -->
+      <div id="secInici" class="seccio-pagina">
+        <?!= include('paginaInici'); ?>
+      </div>
+
+      <div id="secDocents" class="seccio-pagina" style="display: none;">
+        <?!= include('vistaDocents'); ?>
+      </div>
+
+      <div id="secProjectes" class="seccio-pagina" style="display: none;">
+        <?!= include('vistaProjectes'); ?>
+      </div>
+
+      <div id="secAdmin" class="seccio-pagina" style="display: none;">
+        <?!= include('vistaAdmin'); ?>
+      </div>
+      <div id="secGestioAcademica" class="seccio-pagina" style="display: none;">
+        <?!= include('vistaGestioAcademica'); ?>
+      </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* MAPA DE ROLS ADMISSIBLES SEGONS NIVELL DE PERMISOS */
+    var ROLS_PER_NIVELL = {
+      "1": ["Docent"],
+      "2": [
+        "Tutoria 1r d'ESO", "Tutoria 2n d'ESO", "Tutoria 3r d'ESO", "Tutoria 4t d'ESO",
+        "Tutoria 1r de Batxillerat", "Tutoria de 2n de Batxillerat", "Orientació"
+      ],
+      "3": [
+        "Coordinació VALS", "Coordinació STEAM", "Coordinació 1r", "Coordinació 2n",
+        "Coordinació 3r", "Coordinació 4t", "Coordinació Batxillerat",
+        "Coordinació Sortides", "Coordinació Digital"
+      ],
+      "4": ["Direcció"],
+      "5": ["Administració"]
+    };
+
+    var llistaDocentsCarregats = [];
+
+    // Carregar dades de l'usuari actual en iniciar
+
+    /**
+     * CANVI DE PESTANYA NET I INSTANTANI
+     */
+    function canviarPestanya(idSeccio, elementBtn, titolHeader) {
+  // 1. Amagar totes les seccions principals
+  document.querySelectorAll('.seccio-pagina').forEach(function(sec) {
+    sec.style.display = 'none';
+  });
+
+  // 2. Mostrar la secció seleccionada
+  var seccioSeleccionada = document.getElementById(idSeccio);
+  if (seccioSeleccionada) {
+    seccioSeleccionada.style.display = 'block';
+  }
+
+  // 3. Actualitzar l'estat 'active' dels botons de navegació
+  document.querySelectorAll('.nav-link').forEach(function(btn) {
+    btn.classList.remove('active');
+  });
+  if (elementBtn) {
+    elementBtn.classList.add('active');
+  }
+
+  // 4. Actualitzar el títol de la capçalera
+  if (titolHeader) {
+    document.getElementById('headerTitle').innerText = titolHeader;
+  }
+
+  // 5. Executar accions específiques segons la secció carregada
+  if (idSeccio === 'secAdmin') {
+    actualitzarDesplegableRols('docNivell', 'docRol');
+  } 
+  else if (idSeccio === 'secProjectes') { // 👈 AFECTAT AQUÍ
+    // Obtenim el rol des de la variable global de l'usuari (o 'DOCENT' per defecte)
+    var rolActual= (document.getElementById("user-role").innerText) ? document.getElementById("user-role").innerText : 'DOCENT';
+    // Inicialitzem la vista de projectes amb la selecció de la primera card i el control de permisos
+    inicialitzarVistaProjectes(rolActual);
+  } else if (idSeccio=='secDocents'){
+    document.getElementById('modDoc_AgendTask').style.display= 'block'
+    document.getElementById('modDoc_agenda').style.display= 'block'
+    document.getElementById('tabBtnCalendar').classList.toggle('active',true);
+  } else if (idSeccio=="secGestioAcademica"){
+    carregarProjectesActius()
+  }
+}
+
+    /* --- FUNCIONS D'ADMINISTRACIÓ D'USUARIS --- */
+
+    function actualitzarDesplegableRols(idSelectNivell, idSelectRol, valorSeleccionat) {
+      var selectNivell = document.getElementById(idSelectNivell);
+      var selectRol = document.getElementById(idSelectRol);
+      if (!selectNivell || !selectRol) return;
+
+      var nivell = selectNivell.value;
+      var opcions = ROLS_PER_NIVELL[nivell] || [];
+
+      selectRol.innerHTML = "";
+      opcions.forEach(function(rol) {
+        var opt = document.createElement('option');
+        opt.value = rol;
+        opt.textContent = rol;
+        if (valorSeleccionat && valorSeleccionat.trim() === rol.trim()) {
+          opt.selected = true;
+        }
+        selectRol.appendChild(opt);
+      });
+    }
+
+    function canviarTabAdmin(tab) {
+      var secAfegir = document.getElementById('secAfegirUsuari');
+      var secModificar = document.getElementById('secModificarUsuari');
+      var btnAfegir = document.getElementById('tabBtnAfegir');
+      var btnModificar = document.getElementById('tabBtnModificar');
+
+      if (tab === 'afegir') {
+        secAfegir.style.display = 'block';
+        secModificar.style.display = 'none';
+        btnAfegir.classList.add('active');
+        btnModificar.classList.remove('active');
+      } else {
+        secAfegir.style.display = 'none';
+        secModificar.style.display = 'block';
+        btnAfegir.classList.remove('active');
+        btnModificar.classList.add('active');
+        executarCercaDocents();
+      }
+    }
+
+    function guardarUsuari(e) {
+      e.preventDefault();
+      var btn = document.getElementById('btnGuardarDocent');
+      var msgBox = document.getElementById('msgResultat');
+
+      var dades = {
+        nom: document.getElementById('docNom').value,
+        cognoms: document.getElementById('docCognoms').value,
+        email: document.getElementById('docEmail').value,
+        nivell: document.getElementById('docNivell').value,
+        rol: document.getElementById('docRol').value,
+        sace: document.getElementById('docSace').value,
+        steamVals: document.getElementById('docSteamVals').value
+      };
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Desant...`;
+      msgBox.style.display = 'none';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Desar i Crear Usuari`;
+          msgBox.style.display = 'block';
+
+          if (res.exit) {
+            msgBox.className = 'alert-box alert-success';
+            msgBox.innerText = res.missatge;
+            document.getElementById('formCrearUsuari').reset();
+            actualitzarDesplegableRols('docNivell', 'docRol');
+          } else {
+            msgBox.className = 'alert-box alert-danger';
+            msgBox.innerText = res.missatge;
+          }
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Desar i Crear Usuari`;
+          msgBox.style.display = 'block';
+          msgBox.className = 'alert-box alert-danger';
+          msgBox.innerText = "Error: " + err.message;
+        })
+        .crearNouDocent(dades);
+    }
+
+    function executarCercaDocents() {
+      var criteri = document.getElementById('inputCercaDocent').value;
+      var contenidor = document.getElementById('contenidorResultats');
+      contenidor.innerHTML = `<p style="color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Cercant usuaris...</p>`;
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res.exit) {
+            contenidor.innerHTML = `<p style="color: #ef4444;">${res.missatge}</p>`;
+            return;
+          }
+
+          llistaDocentsCarregats = res.resultat;
+          if (llistaDocentsCarregats.length === 0) {
+            contenidor.innerHTML = `<p style="color: var(--text-muted);">No s'ha trobat cap usuari.</p>`;
+            return;
+          }
+
+          var html = `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nom i Cognoms</th>
+                  <th>Email</th>
+                  <th>SACE</th>
+                  <th>STEAM / VALS</th>
+                  <th>Càrrec / Rol</th>
+                  <th>Nivell</th>
+                  <th>Estat</th>
+                  <th>Acció</th>
+                </tr>
+              </thead>
+              <tbody>
+          `;
+
+          llistaDocentsCarregats.forEach(function(u) {
+            html += `
+              <tr>
+                <td><strong>${u.id}</strong></td>
+                <td>${u.nom} ${u.cognoms}</td>
+                <td>${u.email}</td>
+                <td>${u.sace || '-'}</td>
+                <td>${u.steamVals || 'Cap'}</td>
+                <td>${u.rol}</td>
+                <td><span class="badge-level">NIVELL ${u.nivell}</span></td>
+                <td><span style="color: ${u.estat === 'ACTIU' ? '#16a34a' : '#dc2626'}; font-weight:600;">${u.estat}</span></td>
+                <td>
+                  <button class="btn-secondary" onclick="seleccionarDocentPerEditar('${u.id}')">
+                    <i class="fa-solid fa-pen-to-square"></i> Editar
+                  </button>
+                </td>
+              </tr>
+            `;
+          });
+
+          html += `</tbody></table>`;
+          contenidor.innerHTML = html;
+        })
+        .buscarDocents(criteri);
+    }
+
+    function seleccionarDocentPerEditar(idDocent) {
+      var docent = llistaDocentsCarregats.find(function(d) { return d.id === idDocent; });
+      if (!docent) return;
+
+      document.getElementById('editID').value = docent.id;
+      document.getElementById('labelIDUsuariEdit').innerText = docent.id + " (" + docent.nom + " " + docent.cognoms + ")";
+      document.getElementById('editNom').value = docent.nom;
+      document.getElementById('editCognoms').value = docent.cognoms;
+      document.getElementById('editEmail').value = docent.email;
+      document.getElementById('editNivell').value = docent.nivell;
+      
+      actualitzarDesplegableRols('editNivell', 'editRol', docent.rol);
+
+      document.getElementById('editSace').value = docent.sace || "";
+      document.getElementById('editSteamVals').value = docent.steamVals || "Cap";
+      document.getElementById('editEstat').value = docent.estat;
+
+      document.getElementById('msgResultatEdit').style.display = 'none';
+      document.getElementById('formEdicioDocentContainer').style.display = 'block';
+      document.getElementById('formEdicioDocentContainer').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function tancarFormEdicio() {
+      document.getElementById('formEdicioDocentContainer').style.display = 'none';
+    }
+
+    function guardarCanvisDocent(e) {
+      e.preventDefault();
+      var btn = document.getElementById('btnGuardarEdit');
+      var msgBox = document.getElementById('msgResultatEdit');
+
+      var dades = {
+        id: document.getElementById('editID').value,
+        nom: document.getElementById('editNom').value,
+        cognoms: document.getElementById('editCognoms').value,
+        email: document.getElementById('editEmail').value,
+        nivell: document.getElementById('editNivell').value,
+        rol: document.getElementById('editRol').value,
+        sace: document.getElementById('editSace').value,
+        steamVals: document.getElementById('editSteamVals').value,
+        estat: document.getElementById('editEstat').value
+      };
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Desant...`;
+      msgBox.style.display = 'none';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Desar Canvis`;
+          msgBox.style.display = 'block';
+
+          if (res.exit) {
+            msgBox.className = 'alert-box alert-success';
+            msgBox.innerText = res.missatge;
+            executarCercaDocents();
+          } else {
+            msgBox.className = 'alert-box alert-danger';
+            msgBox.innerText = res.missatge;
+          }
+        })
+        .guardarModificacioDocent(dades);
+    }
+let MASTER_PROJECTES = [];
+window.DOCENT_ACTUAL = null;
+    // Ocultem inicialment les seccions principals per defecte
+window.addEventListener('DOMContentLoaded', function() {
+  // 1. Ocultar seccions i menús inicials
+  document.querySelectorAll('.seccio-pagina').forEach(function(sec) {
+    sec.style.display = 'none';
+  });
+  document.querySelectorAll('.nav-menu').forEach(function(sec) {
+    sec.style.display = 'none';
+  });      
+
+  // 2. Carregar la informació general del centre (Logo, Any Lectiu i Colors) des de la BDD
+  google.script.run
+    .withSuccessHandler(function(data) {
+      if (data && !data.error) {
+        
+        // A) GESTIÓ DEL LOGO I FALLBACK
+        const elLogo = document.getElementById('logoCentre');
+        const elFallback = document.getElementById('logoFallback');
+
+        if (data.logoUrl && data.logoUrl !== "") {
+          if (elLogo) {
+            elLogo.src = data.logoUrl;
+            elLogo.style.display = 'block'; // Mostrem la imatge
+          }
+          if (elFallback) {
+            elFallback.style.display = 'none'; // Amaguem el fallback explicitament
+          }
+        } else {
+          // Si no hi ha URL a la BDD, assegurem que es vegi el fallback
+          if (elLogo) elLogo.style.display = 'none';
+          if (elFallback) elFallback.style.display = 'flex';
+        }
+
+        // B) GESTIÓ DE L'ANY EDUCATIU (Mantenint la icona i el text "Curs")
+        const elAny = document.getElementById('anyEducatiu');
+        if (elAny && data.anyLectiu) {
+          elAny.innerHTML = `<i class="fa-solid fa-calendar-check"></i> Curs ${data.anyLectiu}`;
+        }
+
+        // C) APLICACIÓ DELS COLORS PERSONALITZATS
+        aplicarColorsUI(data.colorFons, data.colorBanner, data.colorTitols);
+
+      }
+    })
+    .withFailureHandler(function(err) {
+      console.error("Error en carregar la informació inicial del centre:", err);
+    })
+    .obtenirInfoGeneral();
+    google.script.run.withSuccessHandler(function(resposta){
+      MASTER_PROJECTES = resposta.masterProjectes
+      // Ja pots filtrar utilitzant les dues variables separades
+    }).withFailureHandler().obtenirLideratges()
+});
+/**
+ * 1. Acció del botó "Entrar al Sistema"
+ */
+function executarEntrada() {
+    console.log("Hola")
+  canviarVistaAcces('accViewLoading');
+  google.script.run
+    .withSuccessHandler(function(res) {
+      console.log(res)
+      window.DOCENT_ACTUAL= res
+      if (res && res.registrat && res.estat === 'ACTIU') {
+        // PERMÍS CONCEDIT: S'amaga la targeta d'accés i es carrega l'aplicació
+        document.getElementById('accessControlContainer').style.display = 'none';
+         document.getElementById('userEmailDisplay').innerText = res.nom.split(" ")[0];
+         // Dins de res.registrat && res.estat === 'ACTIU':
+
+var nivellUsuari = parseInt(res.nivell, 10) || 1;
+
+// Mostrar només els botons del menú que l'usuari té permís per veure
+document.querySelectorAll('.nav-menu .nav-link').forEach(function(btn) {
+  var minNivell = parseInt(btn.getAttribute('data-min-level'), 10) || 1;
+  if (nivellUsuari >= minNivell) {
+    btn.style.display = 'flex';
+  } else {
+    btn.style.display = 'none';
+  }
+});
+        document.querySelectorAll('.nav-menu, .sidebar-user').forEach(function(el) {
+          el.style.display = 'flex'; // Fem servir 'flex' perquè mantingui la seva estructura CSS
+        });
+document.getElementById('userEmailDisplay').innerText = res.nom.split(" ")[0];
+document.querySelector('.user-role').innerText = 'Nivell ' + nivellUsuari + ' - ' + (res.rol || 'Docent');
+        // Carreguem la pestanya principal
+        
+        canviarPestanya('secInici', document.querySelector('.nav-link'), 'Pàgina d\'Inici');
+      } else {
+        // ERROR D'INICIALITZACIÓ: Mostrem avís i opcions d'alta/reactivació
+        if (res && res.registrat && res.estat !== 'ACTIU') {
+          document.getElementById('accErrorMsg').innerText = "El teu compte de correu (" + res.email + ") es troba ACTUALMENT INACTIU al sistema.";
+        } else {
+          document.getElementById('accErrorMsg').innerText = "El teu correu no està registrat a la base de dades del centre.";
+        }
+        
+        if (res && res.email) {
+          document.getElementById('reqEmail').value = res.email;
+        }
+        canviarVistaAcces('accViewError');
+      }
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('accErrorMsg').innerText = "Error de connexió: " + err.message;
+      canviarVistaAcces('accViewError');
+    })
+    .obtenirUsuariActual();
+}
+
+/**
+ * 2. Obre el formulari configurat per Alta o Reactivació
+ */
+function obrirFormulariAcces(tipus) {
+  document.getElementById('reqTipusPeticio').value = tipus;
+  
+  if (tipus === 'REACTIVACIO') {
+    document.getElementById('formAccesTitol').innerText = "Sol·licitud de Reactivació";
+    document.getElementById('formAccesDesc').innerText = "Sol·licita a l'administrador la reobertura del teu compte existent.";
+  } else {
+    document.getElementById('formAccesTitol').innerText = "Sol·licitud de Nova Alta";
+    document.getElementById('formAccesDesc').innerText = "Emplena les dades per donar-te d'alta com a nou usuari.";
+  }
+  
+  canviarVistaAcces('accViewForm');
+}
+
+/**
+ * 3. Envia les dades del formulari al servidor
+ */
+function enviarSollicitudAcces(e) {
+  e.preventDefault();
+  var btn = document.getElementById('btnEnviarAcces');
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Enviant...`;
+
+  var dades = {
+    nom: document.getElementById('reqNom').value,
+    cognoms: document.getElementById('reqCognoms').value,
+    email: document.getElementById('reqEmail').value,
+    tipus: document.getElementById('reqTipusPeticio').value
+  };
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Enviar Petició`;
+      canviarVistaAcces('accViewSuccess');
+    })
+    .withFailureHandler(function(err) {
+      alert("Error en enviar la sol·licitud: " + err.message);
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Enviar Petició`;
+    })
+    .sollicitarAltaOReactivacio(dades);
+}
+
+/**
+ * Utilitats de navegació interna de la targeta
+ */
+function tornarAIniciAcces() {
+  canviarVistaAcces('accViewWelcome');
+}
+
+function canviarVistaAcces(idVista) {
+  var vistes = ['accViewWelcome', 'accViewLoading', 'accViewError', 'accViewForm', 'accViewSuccess'];
+  vistes.forEach(function(v) {
+    document.getElementById(v).style.display = (v === idVista) ? 'block' : 'none';
+  });
+}
+/**
+ * CANVI DE MÒDUL PRINCIPAL A ADMINISTRACIÓ (Usuaris, Carpetes, Centre)
+ */
+function seleccionarModuloAdmin(nomModulo, elementCard) {
+  // 1. Ocultar tots els mòduls
+  document.querySelectorAll('.admin-modulo-sec').forEach(function(sec) {
+    sec.style.display = 'none';
+  });
+
+  // 2. Desmarcar totes les targetes superiors
+  document.querySelectorAll('.mod-admin-card').forEach(function(card) {
+    card.style.borderLeftColor = '#cbd5e1';
+  });
+
+  // 3. Activar el mòdul seleccionat
+  var modSeleccionat = document.getElementById('modAdmin_' + nomModulo);
+  if (modSeleccionat) {
+    modSeleccionat.style.display = 'block';
+  }
+
+  if (elementCard) {
+    elementCard.style.borderLeftColor = 'var(--accent)';
+  }
+}
+
+/**
+ * PESTANYES INTERNES DEL MÒDUL CARPETES
+ */
+function canviarTabCarpetes(tab) {
+  var secF1 = document.getElementById('secFase1Carpetes');
+  var secF2 = document.getElementById('secFase2Carpetes');
+  var btnF1 = document.getElementById('tabBtnFase1');
+  var btnF2 = document.getElementById('tabBtnFase2');
+
+  if (tab === 'fase1') {
+    secF1.style.display = 'block';
+    secF2.style.display = 'none';
+    btnF1.classList.add('active');
+    btnF2.classList.remove('active');
+  } else {
+    secF1.style.display = 'none';
+    secF2.style.display = 'block';
+    btnF1.classList.remove('active');
+    btnF2.classList.add('active');
+  }
+}
+
+/**
+ * PESTANYES INTERNES DEL MÒDUL GESTIÓ DE CENTRE
+ */
+function canviarTabCentre(tab) {
+  var secP = document.getElementById('secParamsCentre');
+  var secC = document.getElementById('secCursosCentre');
+  var btnP = document.getElementById('tabBtnParams');
+  var btnC = document.getElementById('tabBtnCursos');
+
+  if (tab === 'params') {
+    secP.style.display = 'block';
+    secC.style.display = 'none';
+    btnP.classList.add('active');
+    btnC.classList.remove('active');
+  } else {
+    secP.style.display = 'none';
+    secC.style.display = 'block';
+    btnP.classList.remove('active');
+    btnC.classList.add('active');
+  }
+}
+// Variable global accessible des de qualsevol secció/funció de la teva aplicació
+var MATERIES_GLOBAL_RAW = [];
+window.DOCENTS=[]
+window.PROJECTES=[]
+/**
+ * 1. S'EXECUTA EN OBRIU LA WEB:
+ * Carrega totes les matèries de la BDD una sola vegada.
+ */
+document.addEventListener("DOMContentLoaded",function(){
+  google.script.run.withSuccessHandler(function(projectes){
+    window.PROJECTES= projectes
+    console.log(window.PROJECTES);
+  }).withFailureHandler(function(error){
+    console.error("Error carregant projectes:", error);
+  }).carregarProjectes()
+})
+document.addEventListener("DOMContentLoaded", function() {
+  carregarMateriesAlStart();
+});
+document.addEventListener("DOMContentLoaded", function() {
+  carregarDocentsAlStart();
+});
+function carregarDocentsAlStart(){
+  google.script.run.withSuccessHandler(function(docents){
+    window.DOCENTS= docents;
+  }).carregarDocentsAlStart()
+}
+function carregarMateriesAlStart() {
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    google.script.run
+      .withSuccessHandler(function(dades) {
+        MATERIES_GLOBAL_RAW = dades || [];
+        console.log("Matèries carregades a memòria:", MATERIES_GLOBAL_RAW);
+      })
+      .carregarTotesLesMateriesBDD();
+  } else {
+    // Dades de prova (Mock) per desenvolupament local
+    MATERIES_GLOBAL_RAW = [
+      { id: "1", nom: "STEAM", curs: "1ESO" },
+      { id: "2", nom: "STEAM", curs: "2ESO" },
+      { id: "3", nom: "STEAM", curs: "3ESO" },
+      { id: "4", nom: "Programació i Robòtica", curs: "1ESO" },
+      { id: "5", nom: "Programació i Robòtica", curs: "2ESO" },
+      { id: "6", nom: "Laboratori de Ciències", curs: "3ESO" },
+      { id: "7", nom: "Laboratori de Ciències", curs: "4ESO" }
+    ];
+  }
+}
+
+/**
+ * 2. FUNCIÓ AUXILIAR:
+ * Transforma l'array pla `[ {nom: 'STEAM', curs: '1ESO'}, ... ]`
+ * a una estructura agrupada: `[ {nom: 'STEAM', nivells: ['1ESO', '2ESO', '3ESO']}, ... ]`
+ */
+function obtenirMateriesAgrupadesPerNom() {
+  var mapa = {};
+
+  MATERIES_GLOBAL_RAW.forEach(function(item) {
+    var nomBase = item.nom.trim();
+    var curs = item.curs.trim();
+
+    if (!mapa[nomBase]) {
+      mapa[nomBase] = {
+        id: nomBase, // Podem utilitzar el mateix nom com a ID únic
+        nom: nomBase,
+        nivells: []
+      };
+    }
+
+    if (curs && !mapa[nomBase].nivells.includes(curs)) {
+      mapa[nomBase].nivells.push(curs);
+    }
+  });
+
+  return Object.values(mapa); // Retorna un array amb les matèries úniques i els seus cursos
+}
+
+/**
+ * 3. RECALCULAR SUBBLOCS COMUNS QUAN L'USUARI TRIA CURSOS:
+ * Filtra directament en memòria des de l'Array global.
+ */
+function recalcularIActualitzarMateriesComunes(nivellsSeleccionats, seleccionatsPreviament) {
+  var divSubblocs = document.getElementById('llistaCheckboxesMateries');
+  var txtInfo = document.getElementById('txtInfoMateries');
+
+  if (nivellsSeleccionats.length === 0) {
+    divSubblocs.innerHTML = `<div style="font-size:0.8rem; color:#ef4444; padding:8px;">Selecciona almenys un curs.</div>`;
+    txtInfo.textContent = "* Cap curs seleccionat.";
+    actualitzarTextBotoMateries();
+    return;
+  }
+
+  // 1. Agrupem les matèries directament des del nostre array en memòria
+  var materiesAgrupades = obtenirMateriesAgrupadesPerNom();
+
+  // 2. Filtrem per INTERSECCIÓ:
+  // La matèria ha d'estar present a TOTS els cursos seleccionats
+  var materiesComuns = materiesAgrupades.filter(function(materia) {
+    return nivellsSeleccionats.every(function(curs) {
+      return materia.nivells.includes(curs);
+    });
+  });
+
+  // 3. Renderitzem la llista de checkboxes
+  if (materiesComuns.length === 0) {
+    divSubblocs.innerHTML = `<div style="font-size:0.8rem; color:#ef4444; padding:8px;">No hi ha cap matèria/subbloc comú per als cursos seleccionats.</div>`;
+    txtInfo.textContent = "* Sense matèries comunes.";
+  } else {
+    var html = '';
+    materiesComuns.forEach(function(mat) {
+      var isChecked = (seleccionatsPreviament && seleccionatsPreviament.includes(mat.id)) ? 'checked' : '';
+      html += `
+        <label class="multiselect-item" title="Disponible a: ${mat.nivells.join(', ')}">
+          <input type="checkbox" value="${mat.id}" ${isChecked} onchange="actualitzarTextBotoMateries()">
+          ${mat.nom}
+        </label>`;
+    });
+    divSubblocs.innerHTML = html;
+    txtInfo.textContent = `* Mostrant ${materiesComuns.length} matèries/subblocs comuns als cursos seleccionats.`;
+  }
+
+  actualitzarTextBotoMateries();
+}
+window.NOTIFICACIONS=[]
+document.addEventListener("DOMContentLoaded", function() {
+  var notBage= document.getElementById("notificationBadge")
+  google.script.run.withSuccessHandler(function(notificacions){
+    var num= notificacions.length
+    if (num>0){
+      NOTIFICACIONS= notificacions
+      console.log(NOTIFICACIONS)
+    notBage.innerHTML= num
+    notBage.style.display= "flex"
+    renderizarNotificaciones()
+    }
+  }).withFailureHandler(function(){
+    console.log("error al càrregar les notificacions")
+  }).getNotifications()
+});
+window.TASQUES=[]
+document.addEventListener("DOMContentLoaded",function(){
+  google.script.run.withSuccessHandler(function(tasques){
+    TASQUES= tasques
+    console.log(tasques)
+    renderitzarTaulaTasques()
+  }).getTasks()
+})
+window.PENDING_TASKS
+document.addEventListener("DOMContentLoaded",function(){
+  google.script.run.withSuccessHandler(function(tasquesPendents){
+    PENDING_TASKS= tasquesPendents
+    console.log(tasquesPendents)
+    renderitzarTaulaTasquesPendents()
+  }).getAssignedTasks()
+})
+function renderitzarTaulaTasquesPendents(){
+  var pendTable= document.getElementById("cosTaulaTasquesPendents")
+  console.log("renderitzant Taula")
+  PENDING_TASKS.forEach(function(taskaPendents,index){
+    console.log(taskaPendents)
+    var pendInfo=[]
+    pendInfo.push(taskaPendents.titol)
+    pendInfo.push(taskaPendents.descripcio)
+    var dataFi= new Date(taskaPendents.dataFi)
+    var dataFormat= dataFi.toLocaleDateString("ca-ES",{
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    })
+    pendInfo.push(dataFormat)
+    pendInfo.push(taskaPendents.destinatari)
+    var row= document.createElement("tr")
+    pendInfo.forEach(cellInfo=>{
+      var cell= document.createElement("td")
+      cell.textContent= cellInfo
+      row.appendChild(cell)
+    })
+    var solveCell= document.createElement("td")
+    var button= `<button onclick="marcarComResolta(${index})" style="background: var(--accent); color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; white-space: nowrap;">
+        Resoldre
+      </button>`
+    solveCell.innerHTML= button
+    var buttonid="taskaResolta"+index
+    solveCell.setAttribute("id",buttonid)
+    row.appendChild(solveCell)
+    pendTable.appendChild(row)
+  })
+}
+function renderitzarTaulaTasques(){
+  var tabTasks= document.getElementById("TaulaTasques")
+  TASQUES.forEach(function(taska,index){
+    var taskinfo=[]
+    taskinfo.push(taska.titol)
+    taskinfo.push(taska.descripcio)
+    var dataFi= new Date(taska.dataFi)
+    var dataFormat= dataFi.toLocaleDateString("ca-ES",{
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    })
+    taskinfo.push(dataFormat)
+    taskinfo.push(taska.creador)
+    var row= document.createElement("tr")
+    taskinfo.forEach(cellInfo=>{
+      var cell= document.createElement("td")
+      cell.textContent= cellInfo
+      row.appendChild(cell)
+    })
+    var lectCell= document.createElement("td")
+    console.log(taska.llegida)
+    if (!taska.llegida){
+      var button= `<button onclick="marcarComLlegida(${index})" style="var(--accent); color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; white-space: nowrap;">
+        Marcar llegida
+      </button>`
+    lectCell.innerHTML= button
+    var buttonid= "taskaperllegir"+index
+    lectCell.setAttribute('id',buttonid)
+    } else {
+      lectCell.innerHTML="✓ Llegida"
+    }
+    row.appendChild(lectCell)
+    tabTasks.appendChild(row)
+  })
+}
+function renderizarNotificaciones() {
+  const lista = document.getElementById("listaNotificaciones");
+  lista.innerHTML = ""; 
+
+  if (NOTIFICACIONS.length === 0) {
+    lista.innerHTML = "<p style='color: #666;'>No tienes notificaciones pendientes.</p>";
+    return;
+  }
+
+  NOTIFICACIONS.forEach(function(notificacion, indice) {
+    // Formatear la fecha para que sea más legible (ej: 11/10/2026)
+    const fechaObjeto = new Date(notificacion.dataFi);
+    const fechaFormateada = fechaObjeto.toLocaleDateString("ca-ES", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+
+    const div = document.createElement("div");
+    div.style.borderBottom = "1px solid #eee";
+    div.style.padding = "15px 0";
+    div.style.display = "flex";
+    div.style.justifyContent = "space-between";
+    div.style.alignItems = "center";
+
+    // Insertamos la estructura con tus datos específicos
+    div.innerHTML = `
+      <div style="flex-grow: 1; padding-right: 15px;">
+        <h4 style="margin: 0 0 5px 0; color: #222; font-size: 16px;">${notificacion.titol}</h4>
+        <p style="margin: 0; color: #666; font-size: 13px;">
+          <strong>De:</strong> ${notificacion.creador} <br>
+          <strong>Data límit:</strong> ${fechaFormateada}
+        </p>
+      </div> 
+      <button onclick="marcarComoLeida(${indice})" style="background: var(--accent); color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; white-space: nowrap;">
+        ✓ Llegida
+      </button>
+    `;
+    lista.appendChild(div);
+  });
+}
+function obrirNotificacio(){
+  document.getElementById("modalNotificaciones").style.display = "block";
+}
+function marcarComoLeida(indice) {
+  const notificacionSeleccionada = NOTIFICACIONS[indice];
+  const idTaska = notificacionSeleccionada.id_taska; // Usamos el ID único de tu objeto
+  
+  google.script.run
+    .withSuccessHandler(function() {
+      // Borramos la notificación del array local de inmediato para un efecto visual rápido
+      NOTIFICACIONS.splice(indice, 1);
+      
+      // Actualizamos la campanita y redibujamos el modal
+      const num = NOTIFICACIONS.length;
+      const contador = document.getElementById("notificationBadge");
+      if (num > 0) {
+        contador.innerText = num;
+      } else {
+        contador.style.display = "none";
+      }
+      
+      renderizarNotificaciones();
+    })
+    .withFailureHandler(function(err) {
+      alert("No se pudo marcar como leída.");
+      console.error(err);
+    })
+    .marcarNotificacionLeidaServer(idTaska); // Enviamos solo el ID único al servidor
+}
+function cerrarModal(){
+      document.getElementById("modalNotificaciones").style.display = "none";
+}
+  </script>
+</body>
+</html>

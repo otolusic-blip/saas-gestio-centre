@@ -1,0 +1,2016 @@
+<!-- vistaAdmin.html -->
+
+<!-- 1. TARGETES DE SELECCIÓ DE MÒDUL -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 28px;">
+
+  <!-- Mòdul 1: Usuaris -->
+  <div class="card mod-admin-card active-mod" id="cardModUsuaris" onclick="seleccionarModuloAdmin('usuaris', this)" style="margin:0; cursor: pointer; border-left: 4px solid var(--accent); transition: all 0.2s;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="background: #eff6ff; color: #2563eb; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+        <i class="fa-solid fa-users-gear"></i>
+      </div>
+      <div>
+        <h3 style="margin: 0; font-size: 0.98rem; color: var(--text-main);">Gestió d'Usuaris</h3>
+        <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">Altes, modificacions i permisos</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mòdul 2: Carpetes i Matrícula -->
+  <div class="card mod-admin-card" id="cardModCarpetes" onclick="seleccionarModuloAdmin('carpetes', this)" style="margin:0; cursor: pointer; border-left: 4px solid #cbd5e1; transition: all 0.2s;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="background: #f0fdf4; color: #16a34a; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+        <i class="fa-solid fa-folder-tree"></i>
+      </div>
+      <div>
+        <h3 style="margin: 0; font-size: 0.98rem; color: var(--text-main);">Carpetes i Matrícula</h3>
+        <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">Estructura Drive i matèries</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mòdul 3: Gestió de Centre -->
+  <div class="card mod-admin-card" id="cardModCentre" onclick="seleccionarModuloAdmin('centre', this)" style="margin:0; cursor: pointer; border-left: 4px solid #cbd5e1; transition: all 0.2s;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="background: #faf5ff; color: #9333ea; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+        <i class="fa-solid fa-building-columns"></i>
+      </div>
+      <div>
+        <h3 style="margin: 0; font-size: 0.98rem; color: var(--text-main);">Gestió de Centre</h3>
+        <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">Paràmetres i configuració</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================================================================================= -->
+<!-- MÒDUL 1: USUARIS -->
+<!-- ================================================================================= -->
+<div id="modAdmin_usuaris" class="admin-modulo-sec">
+
+  <div class="admin-tabs">
+    <button class="tab-btn active" id="tabBtnAfegir" onclick="canviarTabAdmin('afegir')">
+      <i class="fa-solid fa-user-plus"></i> Afegir Usuari
+    </button>
+    <button class="tab-btn" id="tabBtnModificar" onclick="canviarTabAdmin('modificar')">
+      <i class="fa-solid fa-user-pen"></i> Modificar Usuari
+    </button>
+  </div>
+
+  <!-- PESTANYA 1: AFEGIR USUARI -->
+  <div id="secAfegirUsuari" class="card">
+    <h2><i class="fa-solid fa-user-plus" style="color: var(--accent); margin-right: 8px;"></i> Afegir Nou Docent / Usuari</h2>
+    <p>Afegeix un nou membre de l'equip docent per atorgar-li accés al sistema.</p>
+
+    <form id="formCrearUsuari" onsubmit="guardarUsuari(event)">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="docNom">Nom *</label>
+          <input type="text" id="docNom" class="form-control" placeholder="Ex: Clara" required>
+        </div>
+
+        <div class="form-group">
+          <label for="docCognoms">Cognoms *</label>
+          <input type="text" id="docCognoms" class="form-control" placeholder="Ex: Pons Valls" required>
+        </div>
+
+        <div class="form-group">
+          <label for="docEmail">Correu Google Workspace *</label>
+          <input type="email" id="docEmail" class="form-control" placeholder="clara@escola.cat" required>
+        </div>
+
+        <div class="form-group">
+          <label for="docNivell">Nivell de Permisos *</label>
+          <select id="docNivell" class="form-control" onchange="actualitzarDesplegableRols('docNivell', 'docRol')" required>
+            <option value="1">Nivell 1: Usuari (Docent)</option>
+            <option value="2">Nivell 2: Tutor / Orientació</option>
+            <option value="3">Nivell 3: Coordinació</option>
+            <option value="4">Nivell 4: Direcció</option>
+            <option value="5">Nivell 5: Administració</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="docRol">Càrrec / Rol *</label>
+          <select id="docRol" class="form-control" required>
+            <!-- Es carrega dinàmicament -->
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="docSace">Codi SACE</label>
+          <input type="text" id="docSace" class="form-control" placeholder="Ex: 987654">
+        </div>
+
+        <div class="form-group">
+          <label for="docSteamVals">Adscripció STEAM / VALS *</label>
+          <select id="docSteamVals" class="form-control" required>
+            <option value="Cap">Cap</option>
+            <option value="STEAM">STEAM</option>
+            <option value="VALS">VALS</option>
+
+            <option value="Ambdós">Ambdós (STEAM i VALS)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="msgResultat" class="alert-box"></div>
+
+      <div style="margin-top: 24px;">
+        <button type="submit" id="btnGuardarDocent" class="btn-primary">
+          <i class="fa-solid fa-floppy-disk"></i> Desar i Crear Usuari
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- PESTANYA 2: MODIFICAR USUARI -->
+  <div id="secModificarUsuari" class="card" style="display: none;">
+    <h2><i class="fa-solid fa-user-pen" style="color: var(--accent); margin-right: 8px;"></i> Modificar Usuari Existent</h2>
+    <p>Cerca per nom, cognom, correu o SACE per editar un usuari.</p>
+
+    <div style="margin-top: 20px; display: flex; gap: 12px; align-items: center;">
+      <input type="text" id="inputCercaDocent" class="form-control" style="max-width: 360px;" placeholder="Cerca..." oninput="executarCercaDocents()">
+      <button class="btn-primary" type="button" onclick="executarCercaDocents()">
+        <i class="fa-solid fa-magnifying-glass"></i> Cercar
+      </button>
+    </div>
+
+    <div id="contenidorResultats" style="margin-top: 20px;">
+      <p style="color: var(--text-muted); font-size: 0.88rem;">Escriu un nom o prem cercar per carregar els usuaris.</p>
+    </div>
+
+    <!-- FORMULARI D'EDICIÓ -->
+    <div id="formEdicioDocentContainer" style="display: none; margin-top: 30px; padding-top: 20px; border-top: 2px dashed var(--border-color);">
+      <h3 style="font-size: 1rem; color: var(--text-main); margin-bottom: 16px;">
+        Edició de l'usuari: <span id="labelIDUsuariEdit" style="color: var(--accent);"></span>
+      </h3>
+
+      <form id="formEdicioDocent" onsubmit="guardarCanvisDocent(event)">
+        <input type="hidden" id="editID">
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editNom">Nom *</label>
+            <input type="text" id="editNom" class="form-control" required>
+          </div>
+
+          <div class="form-group">
+            <label for="editCognoms">Cognoms *</label>
+            <input type="text" id="editCognoms" class="form-control" required>
+          </div>
+
+          <div class="form-group">
+            <label for="editEmail">Correu Google Workspace *</label>
+            <input type="email" id="editEmail" class="form-control" required>
+          </div>
+
+          <div class="form-group">
+            <label for="editNivell">Nivell de Permisos *</label>
+            <select id="editNivell" class="form-control" onchange="actualitzarDesplegableRols('editNivell', 'editRol')" required>
+              <option value="1">Nivell 1: Usuari (Docent)</option>
+              <option value="2">Nivell 2: Tutor / Orientació</option>
+              <option value="3">Nivell 3: Coordinació</option>
+              <option value="4">Nivell 4: Direcció</option>
+              <option value="5">Nivell 5: Administració</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="editRol">Càrrec / Rol *</label>
+            <select id="editRol" class="form-control" required>
+              <!-- Es carrega dinàmicament -->
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="editSace">Codi SACE</label>
+            <input type="text" id="editSace" class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label for="editSteamVals">Adscripció STEAM / VALS *</label>
+            <select id="editSteamVals" class="form-control" required>
+              <option value="Cap">Cap</option>
+              <option value="STEAM">STEAM</option>
+              <option value="VALS">VALS</option>
+              <option value="Ambdós">Ambdós (STEAM i VALS)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="editEstat">Estat del Compte *</label>
+            <select id="editEstat" class="form-control" required>
+              <option value="ACTIU">ACTIU</option>
+              <option value="INACTIU">INACTIU</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="msgResultatEdit" class="alert-box"></div>
+
+        <div style="margin-top: 24px; display: flex; gap: 12px;">
+          <button type="submit" id="btnGuardarEdit" class="btn-primary">
+            <i class="fa-solid fa-floppy-disk"></i> Desar Canvis
+          </button>
+          <button type="button" class="btn-secondary" onclick="tancarFormEdicio()">
+            Cancel·lar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================================================================================= -->
+<!-- MÒDUL 2: CARPETES I MATRÍCULA -->
+<!-- ================================================================================= -->
+<div id="modAdmin_carpetes" class="admin-modulo-sec" style="display: none;">
+
+  <div class="admin-tabs" style="display: flex; gap: 8px; margin-bottom: 16px;">
+    <button class="tab-btn active" id="tabBtnFase1" onclick="canviarTabCarpetes('fase1')" style="padding: 10px 16px; font-weight: 600; cursor: pointer;">
+      <i class="fa-solid fa-box-archive"></i> Fase 1: Inicialització i Arxiu Anual
+    </button>
+    <button class="tab-btn" id="tabBtnFase2" onclick="canviarTabCarpetes('fase2')" style="padding: 10px 16px; font-weight: 600; cursor: pointer; opacity: 0.6;">
+      <i class="fa-solid fa-folder-plus"></i> Fase 2: Matriculació de Matèries
+    </button>
+  </div>
+
+  <!-- FASE 1 -->
+  <div id="secFase1Carpetes" class="card" style="padding: 20px;">
+    <h2 style="font-size: 1.1rem; margin-bottom: 6px;">
+      <i class="fa-solid fa-box-archive" style="color: #16a34a; margin-right: 8px;"></i> Fase 1: Estructura Anual i Arxiu Històric
+    </h2>
+    <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 16px;">
+      Aquest procés traslladarà la documentació i els projectes del curs actual a les carpetes d'<strong>Arxiu Històric</strong> i regenerarà la nova jerarquia de carpetes base a Google Drive per al nou curs lectiu.
+    </p>
+
+    <!-- Resum del procés d'arxiu -->
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+      <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 8px; color: var(--text-main);">
+        <i class="fa-solid fa-list-check" style="color: var(--accent); margin-right: 6px;"></i> Què farà aquest procés automatitzat?
+      </h4>
+      <ul style="font-size: 0.82rem; color: #475569; padding-left: 20px; line-height: 1.6;">
+        <li>Migrarà la carpeta <strong>Docència &gt; Projectes</strong> cap a la carpeta d'arxiu de projectes, reanomenant-la amb l'any lectiu (Ex: <code>Projectes 26/27</code>).</li>
+        <li>Crearà una nova carpeta d'arxiu anomenada <code>Documentació Curs xx/yy</code> dins de <strong>Documentació de Cursos Anteriors</strong>.</li>
+        <li>Mourà el contingut restant de <strong>Docència</strong> i tot el contingut d'<strong>Organització</strong> a les carpetes d'arxiu.</li>
+        <li>Generarà de nou l'estructura completa de carpetes buides per a <strong>Docència</strong> (Projectes, Tutoria, Avaluacions, Diversitat) i <strong>Organització</strong>.</li>
+        <li>Enregistrarà els IDs de les carpetes principals a la BDD per a un accés ràpid directament des de l'aplicació.</li>
+      </ul>
+    </div>
+
+    <!-- Acció / Execució -->
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <button type="button" id="btnExecutarFase1" onclick="confirmarIExecutarFase1()" class="btn-primary" style="background: #16a34a; border-color: #16a34a; padding: 10px 20px; font-weight: 600;">
+          <i class="fa-solid fa-play"></i> Executar Inicialització i Arxiu Anual
+        </button>
+        <span id="txtEstatFase1" style="font-size: 0.85rem; color: var(--text-muted); font-style: italic;">
+          Esperant inici de l'usuari...
+        </span>
+      </div>
+
+      <!-- Caixa de Logs/Progrés -->
+      <div id="boxLogsFase1" style="display: none; margin-top: 12px; background: #0f172a; color: #38bdf8; font-family: monospace; font-size: 0.8rem; padding: 12px; border-radius: 6px; max-height: 220px; overflow-y: auto;">
+        <div id="listaLogsFase1"></div>
+      </div>
+    </div>
+  </div>
+
+<!-- FASE 2: BASE DE DADES DE MATÈRIES I ÀMBITS MULTI-CURS -->
+<div id="secFase2Carpetes" class="card" style="display: none; padding: 20px;">
+
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+    <div>
+      <h2 style="font-size: 1.1rem; margin-bottom: 4px;">
+        <i class="fa-solid fa-layer-group" style="color: #2563eb; margin-right: 8px;"></i> Fase 2: Catàleg de Matèries i Subblocs Interns
+      </h2>
+      <p style="font-size: 0.85rem; color: var(--text-muted);">
+        Defineix els subblocs/matèries internes i associa-hi les <strong>matèries avaluables del currículum oficial</strong> per al Creador de Projectes.
+      </p>
+    </div>
+
+    <div>
+      <button type="button" onclick="inicialitzarBDDMateriesFront()" class="btn-secondary" style="font-size: 0.8rem; padding: 8px 12px; background: #f1f5f9; border: 1px solid #cbd5e1;">
+        <i class="fa-solid fa-rotate-left" style="color: #2563eb;"></i> Restablir BDD Inicial (Unificada)
+      </button>
+    </div>
+  </div>
+
+  <!-- BLOC 1: SELECCIÓ MULTI-CURS -->
+  <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 24px;">
+    
+    <h3 style="font-size: 0.92rem; font-weight: 700; color: #1e293b; margin-bottom: 8px;">
+      <i class="fa-solid fa-object-group" style="color: #2563eb; margin-right: 6px;"></i> 1. Selecciona els Cursos on vols afegir subblocs:
+    </h3>
+
+    <div id="containerMultiCursosCheckboxes" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; background: white; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0;">
+      <!-- Generat per JS -->
+    </div>
+
+    <div style="display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap;">
+      <button type="button" onclick="seleccionarCursosMulti('tots')" style="background: #e2e8f0; border: none; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; font-weight: 600;">Seleccionar Tots</button>
+      <button type="button" onclick="seleccionarCursosMulti('cap')" style="background: #e2e8f0; border: none; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; font-weight: 600;">Desseleccionar Tots</button>
+      <button type="button" onclick="seleccionarCursosMulti('eso')" style="background: #e2e8f0; border: none; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; font-weight: 600;">Només ESO</button>
+      <button type="button" onclick="seleccionarCursosMulti('batx')" style="background: #e2e8f0; border: none; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; font-weight: 600;">Només Batxillerat</button>
+    </div>
+
+    <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 18px 0;">
+
+    <h3 style="font-size: 0.92rem; font-weight: 700; color: #1e293b; margin-bottom: 12px;">
+      <i class="fa-solid fa-plus-circle" style="color: #2563eb; margin-right: 6px;"></i> 2. Defineix l'Àmbit Comú i introdueix els Subblocs Interns:
+    </h3>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px; align-items: start;">
+  
+  <div style="display: flex; flex-direction: column; gap: 4px;">
+    <label for="multiAmbitSelect" style="font-size: 0.82rem; font-weight: 700; color: #334155;">Àmbit Comú als Cursos Seleccionats *</label>
+    <select id="multiAmbitSelect" class="form-control" style="height: 40px; font-size: 0.88rem; font-weight: 600;" onchange="actualitzarInfoAmbitSeleccionat()">
+      <option value="">-- Selecciona primer almenys un curs --</option>
+    </select>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 4px;">
+    <label for="multiInterdisciplinariTxt" style="font-size: 0.82rem; font-weight: 700; color: #334155;">Caràcter de l'Àmbit</label>
+    <input type="text" id="multiInterdisciplinariTxt" class="form-control" readonly style="height: 40px; font-size: 0.85rem; background: #f1f5f9; color: #475569; font-weight: 600;" value="S'autocalcula segons l'àrbor del curs">
+  </div>
+
+  <!-- Wrapper de text lliure -->
+  <div id="wrapperTextareaLlista" style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px;">
+    <label for="multiMateriesLlista" style="font-size: 0.82rem; font-weight: 700; color: #334155;">Noms de Matèries / Subblocs Interns (separats per comes ',' o punts i comes ';') *</label>
+    <textarea id="multiMateriesLlista" class="form-control" rows="2" placeholder="Ex: Lectura, Speaking; Educació Física, Laboratori matemàtic" style="font-size: 0.88rem; padding: 10px; border-radius: 6px; border: 1px solid #cbd5e1; resize: vertical; min-height: 60px;"></textarea>
+  </div>
+
+  <!-- Wrapper de catàleg de matèries de modalitat / optatives -->
+  <div id="containerCatalegEspecific" style="display: none; grid-column: 1 / -1; background: #eff6ff; border: 1px dashed #3b82f6; border-radius: 6px; padding: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+      <span style="font-size: 0.83rem; font-weight: 700; color: #1e40af;">
+        <i class="fa-solid fa-book-bookmark" style="margin-right: 6px;"></i> Catàleg Oficial de Matèries oferides aquest curs:
+      </span>
+      <span style="font-size: 0.73rem; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 4px; font-weight: 600;">
+        Assignació automàtica de Competències Transversals (CPSAA + CD)
+      </span>
+    </div>
+    <div id="checklistCatalegEspecific" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; max-height: 200px; overflow-y: auto; background: white; padding: 10px; border-radius: 4px; border: 1px solid #bfdbfe;">
+      <!-- Pobat per JS -->
+    </div>
+  </div>
+
+</div>
+
+    <div>
+      <button type="button" id="btnAfegirMultiMateries" onclick="guardarMateriesMultiplesFront()" class="btn-primary" style="background: #2563eb; border-color: #2563eb; padding: 10px 20px; font-weight: 600;">
+        <i class="fa-solid fa-floppy-disk"></i> Aplicar Subblocs als Cursos Seleccionats
+      </button>
+      <span id="msgMultiResultat" style="margin-left: 12px; font-size: 0.85rem;"></span>
+    </div>
+
+  </div>
+
+  <!-- BLOC 2: TAULA DE CONSULTA I VINCULACIÓ CURRICULAR -->
+  <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+      <h3 style="font-size: 0.95rem; font-weight: 700; color: #1e293b; margin: 0;">
+        <i class="fa-solid fa-list-check" style="color: #2563eb; margin-right: 6px;"></i> Consulta de Subblocs i Vinculació amb el Currículum Oficial
+      </h3>
+
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <label for="selFiltreCursConsulta" style="font-size: 0.82rem; font-weight: 600;">Filtrar per Curs:</label>
+        <select id="selFiltreCursConsulta" onchange="actualitzarVistaConsultaBDD()" class="form-control" style="font-size: 0.85rem; padding: 4px 8px; width: auto;">
+          <!-- Generat per JS -->
+        </select>
+      </div>
+    </div>
+
+    <div style="overflow-x: auto; margin-bottom: 16px;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+        <thead>
+          <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1; text-align: left; color: #475569;">
+            <th style="padding: 10px; width: 90px;">Nivell</th>
+            <th style="padding: 10px; width: 110px;">Àmbit</th>
+            <th style="padding: 10px; width: 180px;">Subbloc / Matèria Interna</th>
+            <th style="padding: 10px;">Matèries Avaluables (Codificades)</th>
+            <th style="padding: 10px; text-align: center; width: 140px;">Accions</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyConsultaBDDMateries">
+          <!-- Generat per JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL PER VINCULAR MATÈRIES AVALUABLES DEL CURRÍCULUM -->
+<div id="modalAvaluablesCurriculum" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 9999; justify-content: center; align-items: center; padding: 16px;">
+  <div style="background: white; padding: 24px; border-radius: 12px; width: 100%; max-width: 540px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); max-height: 90vh; display: flex; flex-direction: column;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+      <h3 style="font-size: 1rem; font-weight: 700; color: #1e293b; margin: 0;">
+        <i class="fa-solid fa-graduation-cap" style="color: #2563eb; margin-right: 6px;"></i> Assignar Matèries Avaluables
+      </h3>
+      <button type="button" onclick="tancarModalAvaluables()" style="background: none; border: none; font-size: 1.1rem; color: #64748b; cursor: pointer;">&times;</button>
+    </div>
+
+    <p style="font-size: 0.82rem; color: #64748b; margin-bottom: 12px;">
+      Selecciona les matèries del currículum oficial que s'avaluaran dins del subbloc <strong id="lblSubblocAvaluablesNom" style="color: #2563eb;"></strong>:
+    </p>
+
+    <input type="hidden" id="editAvaluablesId" />
+
+    <div id="containerChecklistAvaluables" style="overflow-y: auto; flex: 1; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
+      <!-- Generat per JS -->
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 10px;">
+      <button type="button" onclick="tancarModalAvaluables()" class="btn-secondary" style="padding: 8px 14px;">Cancel·lar</button>
+      <button type="button" onclick="desarAvaluablesFront()" class="btn-primary" style="background: #2563eb; border-color: #2563eb; padding: 8px 18px;">Desar Vinculació</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL PER VINCULAR MATÈRIES AVALUABLES DEL CURRÍCULUM -->
+<div id="modalAvaluablesCurriculum" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 9999; justify-content: center; align-items: center; padding: 16px;">
+  <div style="background: white; padding: 24px; border-radius: 12px; width: 100%; max-width: 520px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); max-height: 90vh; display: flex; flex-direction: column;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+      <h3 style="font-size: 1rem; font-weight: 700; color: #1e293b; margin: 0;">
+        <i class="fa-solid fa-graduation-cap" style="color: #2563eb; margin-right: 6px;"></i> Assignar Matèries Avaluables
+      </h3>
+      <button type="button" onclick="tancarModalAvaluables()" style="background: none; border: none; font-size: 1.1rem; color: #64748b; cursor: pointer;">&times;</button>
+    </div>
+
+    <p style="font-size: 0.82rem; color: #64748b; margin-bottom: 12px;">
+      Selecciona les matèries o competències del currículum oficial que s'avaluaran dins del subbloc <strong id="lblSubblocAvaluablesNom" style="color: #2563eb;"></strong>:
+    </p>
+
+    <input type="hidden" id="editAvaluablesId" />
+
+    <!-- Checklist de Matèries Oficials -->
+    <div id="containerChecklistAvaluables" style="overflow-y: auto; flex: 1; padding: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
+      <!-- Generat per JS -->
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 10px;">
+      <button type="button" onclick="tancarModalAvaluables()" class="btn-secondary" style="padding: 8px 14px;">Cancel·lar</button>
+      <button type="button" onclick="desarAvaluablesFront()" class="btn-primary" style="background: #2563eb; border-color: #2563eb; padding: 8px 18px;">Desar Vinculació</button>
+    </div>
+
+  </div>
+</div>
+
+</div>
+
+<!-- ================================================================================= -->
+<!-- MÒDUL 3: GESTIÓ DE CENTRE (3 BLOCS INDEPENDENTS) -->
+<!-- ================================================================================= -->
+<div id="modAdmin_centre" class="admin-modulo-sec" style="display: none;">
+
+  <div class="admin-tabs">
+    <button class="tab-btn active" id="tabBtnParams" onclick="canviarTabCentre('params')">
+      <i class="fa-solid fa-sliders"></i> Configuració General
+    </button>
+    <button class="tab-btn" id="tabBtnCursos" onclick="canviarTabCentre('cursos')">
+      <i class="fa-solid fa-graduation-cap"></i> Cursos i Grups
+    </button>
+  </div>
+
+  <!-- PESTANYA 1: PARÀMETRES GENERALS DE CENTRE -->
+<div id="secParamsCentre" style="display: block;">
+
+  <!-- BLOC 1: CURS I IMATGE CORPORATIVA -->
+  <div class="card" style="margin-bottom: 20px; padding: 20px;">
+    <h2 style="font-size: 1.1rem; margin-bottom: 4px;">
+      <i class="fa-solid fa-palette" style="color: var(--accent); margin-right: 8px;"></i> Curs i Imatge Corporativa
+    </h2>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+      Configura l'any lectiu actiu, el logo i la paleta de colors de l'aplicatiu.
+    </p>
+
+    <form id="formImatgeCurs" onsubmit="guardarBlocImatgeCurs(event)">
+      <div class="form-grid" style="gap: 16px;">
+        
+        <!-- Any Lectiu -->
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="cfgAnyLectiu" style="font-weight: 600; font-size: 0.85rem;">Any Lectiu Actiu *</label>
+          <input type="text" id="cfgAnyLectiu" class="form-control" placeholder="Ex: 2026-2027" required style="margin-top: 4px;">
+        </div>
+
+        <!-- Logo del Centre -->
+        <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
+          <label for="cfgLogoFile" style="font-weight: 600; font-size: 0.85rem;">Logo del Centre</label>
+          <div style="display: flex; gap: 12px; align-items: center; margin-top: 4px;">
+            <div style="width: 50px; height: 50px; border: 1px dashed var(--border-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fafafa; flex-shrink: 0;">
+              <img id="imgPreviewLogo" src="" alt="Logo" style="max-width: 100%; max-height: 100%; object-fit: contain; display: none;">
+              <i id="iconaSenseLogo" class="fa-solid fa-image" style="color: #cbd5e1; font-size: 1.4rem;"></i>
+            </div>
+            <div style="flex: 1;">
+              <input type="file" id="cfgLogoFile" class="form-control" accept="image/*" onchange="previewLogoLocal(event)" style="font-size: 0.82rem;">
+              <small style="color: var(--text-muted); display: block; margin-top: 2px; font-size: 0.75rem;">Format PNG, JPG o WEBP.</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Palette de Colors (Compacta i Ajustada) -->
+        <div style="grid-column: 1 / -1; margin-top: 4px;">
+          <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 8px;">Paleta de Colors de l'Aplicatiu</label>
+          
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; background: #f8fafc; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border-color, #e2e8f0);">
+            
+            <!-- Color de Fons -->
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <input type="color" id="cfgColorFons" value="#f8fafc" style="width: 36px; height: 36px; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; padding: 2px; background: #fff; flex-shrink: 0;">
+              <div>
+                <label for="cfgColorFons" style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-main); cursor: pointer; margin: 0;">Color de Fons</label>
+                <small style="font-size: 0.72rem; color: var(--text-muted);">Principal de l'app</small>
+              </div>
+            </div>
+
+            <!-- Color Banner -->
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <input type="color" id="cfgColorBanner" value="#0f172a" style="width: 36px; height: 36px; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; padding: 2px; background: #fff; flex-shrink: 0;">
+              <div>
+                <label for="cfgColorBanner" style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-main); cursor: pointer; margin: 0;">Menús / Banners</label>
+                <small style="font-size: 0.72rem; color: var(--text-muted);">Barres i capçaleres</small>
+              </div>
+            </div>
+
+            <!-- Color Titols / Accents -->
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <input type="color" id="cfgColorTitols" value="#2563eb" style="width: 36px; height: 36px; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer; padding: 2px; background: #fff; flex-shrink: 0;">
+              <div>
+                <label for="cfgColorTitols" style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-main); cursor: pointer; margin: 0;">Accents / Títols</label>
+                <small style="font-size: 0.72rem; color: var(--text-muted);">Botons i ressaltats</small>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Acció i Missatge Propi de la Targeta -->
+      <div style="margin-top: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <button type="submit" id="btnGuardarImatge" class="btn-primary" style="padding: 8px 18px;">
+          <i class="fa-solid fa-floppy-disk"></i> Desar Curs i Aparença
+        </button>
+        <div id="msgResultatImatge" style="display: none; font-size: 0.85rem; transition: all 0.2s;"></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- BLOC 2: DADES INSTITUCIONALS -->
+  <div class="card" style="margin-bottom: 20px; padding: 20px;">
+    <h2 style="font-size: 1.1rem; margin-bottom: 4px;">
+      <i class="fa-solid fa-school" style="color: var(--accent); margin-right: 8px;"></i> Dades Institucionals
+    </h2>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+      Informació general del centre educatiu.
+    </p>
+
+    <form id="formDadesCentre" onsubmit="guardarBlocDadesCentre(event)">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
+          <label for="cfgNomCentre" style="font-weight: 600; font-size: 0.85rem;">Nom Oficial del Centre *</label>
+          <input type="text" id="cfgNomCentre" class="form-control" placeholder="Ex: Institut Tecnològic" required style="margin-top: 4px;">
+        </div>
+      </div>
+
+      <!-- Acció i Missatge Propi de la Targeta -->
+      <div style="margin-top: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <button type="submit" id="btnGuardarDades" class="btn-primary" style="padding: 8px 18px;">
+          <i class="fa-solid fa-floppy-disk"></i> Desar Dades Institucionals
+        </button>
+        <div id="msgResultatDades" style="display: none; font-size: 0.85rem; transition: all 0.2s;"></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- BLOC 3: CARPETES I UNITATS DE DRIVE -->
+  <div class="card" style="padding: 20px;">
+    <h2 style="font-size: 1.1rem; margin-bottom: 4px;">
+      <i class="fa-brands fa-google-drive" style="color: var(--accent); margin-right: 8px;"></i> Carpetes i Unitats Compartides de Drive
+    </h2>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+      Enganxa la URL completa de la carpeta o unitat compartida de Drive. Si deixes un camp buit i no existeix cap carpeta, el sistema la <strong>crearà automàticament</strong> a Google Drive.
+    </p>
+
+    <form id="formDriveCentre" onsubmit="guardarBlocDrive(event)">
+      <div class="form-grid" style="gap: 12px;">
+        <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
+          <label for="cfgUrlDocencies" style="font-size: 0.82rem; font-weight: 600;">Carpeta / Unitat: Docències</label>
+          <input type="url" id="cfgUrlDocencies" class="form-control" placeholder="https://drive.google.com/drive/folders/..." style="margin-top: 2px;">
+        </div>
+
+        <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
+          <label for="cfgUrlOrganitzacio" style="font-size: 0.82rem; font-weight: 600;">Carpeta / Unitat: Organització</label>
+          <input type="url" id="cfgUrlOrganitzacio" class="form-control" placeholder="https://drive.google.com/drive/folders/..." style="margin-top: 2px;">
+        </div>
+
+        <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
+          <label for="cfgUrlDocCentre" style="font-size: 0.82rem; font-weight: 600;">Carpeta / Unitat: Documentació de Centre</label>
+          <input type="url" id="cfgUrlDocCentre" class="form-control" placeholder="https://drive.google.com/drive/folders/..." style="margin-top: 2px;">
+        </div>
+
+        <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
+          <label for="cfgUrlDocAnteriors" style="font-size: 0.82rem; font-weight: 600;">Carpeta / Unitat: Documentació de Cursos Anteriors</label>
+          <input type="url" id="cfgUrlDocAnteriors" class="form-control" placeholder="https://drive.google.com/drive/folders/..." style="margin-top: 2px;">
+        </div>
+
+        <div class="form-group" style="grid-column: span 2; margin-bottom: 0;">
+          <label for="cfgUrlPrjAnteriors" style="font-size: 0.82rem; font-weight: 600;">Carpeta / Unitat: Projectes de Cursos Anteriors</label>
+          <input type="url" id="cfgUrlPrjAnteriors" class="form-control" placeholder="https://drive.google.com/drive/folders/..." style="margin-top: 2px;">
+        </div>
+      </div>
+
+      <!-- Acció i Missatge Propi de la Targeta -->
+      <div style="margin-top: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <button type="submit" id="btnGuardarDrive" class="btn-primary" style="padding: 8px 18px;">
+          <i class="fa-solid fa-floppy-disk"></i> Desar Carpetes de Drive
+        </button>
+        <div id="msgResultatDrive" style="display: none; font-size: 0.85rem; transition: all 0.2s;"></div>
+      </div>
+    </form>
+  </div>
+
+</div>
+<!-- PESTANYA 2: ESTRUCTURA ACADÈMICA I BLOCS DE PROJECTES -->
+<div id="secCursosCentre" style="display: none;">
+
+  <div class="card" style="padding: 20px;">
+    <h2 style="font-size: 1.1rem; margin-bottom: 4px;">
+      <i class="fa-solid fa-graduation-cap" style="color: var(--accent); margin-right: 8px;"></i> Estructura Acadèmica i Blocs de Projectes
+    </h2>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+      Configura els nivells educatius del centre i els blocs de projectes específics de cada curs. Marca l'opció <strong>Interdisciplinari</strong> per als blocs que requereixen coordinació d'àrees i l'estructura corresponent a Drive.
+    </p>
+
+    <form id="formCursosCentre" onsubmit="guardarBlocCursos(event)">
+      
+      <!-- Contenidor dinàmic de les targetes de curs -->
+      <div id="llistaCursosContainer" style="display: flex; flex-direction: column; gap: 16px;">
+        <!-- Renderitzat per JavaScript -->
+      </div>
+
+      <!-- BOTÓ PER AFEGIR UN NOU CURS / NIVELL -->
+      <div style="margin-top: 16px;">
+        <button type="button" onclick="afegirNouCurs()" style="background: #f1f5f9; border: 1px dashed #cbd5e1; color: var(--text-main); padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; cursor: pointer; font-weight: 600; width: 100%; text-align: center;">
+          <i class="fa-solid fa-plus" style="color: var(--accent); margin-right: 6px;"></i> Afegir Nou Curs / Nivell
+        </button>
+      </div>
+
+      <div style="margin-top: 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <button type="submit" id="btnGuardarCursos" class="btn-primary" style="padding: 10px 22px;">
+          <i class="fa-solid fa-floppy-disk"></i> Desar Estructura i Blocs
+        </button>
+        <div id="msgResultatCursos" style="display: none; font-size: 0.85rem;"></div>
+      </div>
+    </form>
+  </div>
+
+</div>
+</div>
+<!-- ================================================================================= -->
+<!-- SCRIPTS DE CONTROL DEL MÒDUL 3 -->
+<!-- ================================================================================= -->
+<script>
+  // 1. Canvi de pestanyes entre Paràmetres Generals i Cursos
+  function canviarTabCentre(tab) {
+    const btnParams = document.getElementById('tabBtnParams');
+    const btnCursos = document.getElementById('tabBtnCursos');
+    const secParams = document.getElementById('secParamsCentre');
+    const secCursos = document.getElementById('secCursosCentre');
+
+    if (tab === 'params') {
+      btnParams.classList.add('active');
+      btnCursos.classList.remove('active');
+      secParams.style.display = 'block';
+      secCursos.style.display = 'none';
+    } else {
+      btnCursos.classList.add('active');
+      btnParams.classList.remove('active');
+      secCursos.style.display = 'block';
+      secParams.style.display = 'none';
+    }
+  }
+
+  // 2. Aplicar colors a les variables CSS del :root
+  function aplicarColorsUI(colorFons, colorBanner, colorTitols) {
+    const root = document.documentElement.style;
+
+    if (colorFons) {
+      root.setProperty('--bg-main', colorFons);
+    }
+    if (colorBanner) {
+      root.setProperty('--sidebar-bg', colorBanner);
+      root.setProperty('--banner-bg', colorBanner);
+    }
+    if (colorTitols) {
+      root.setProperty('--accent', colorTitols);
+      root.setProperty('--sidebar-accent', colorTitols);
+    }
+  }
+
+  // 3. Carregar dades inicials des del Backend
+  function carregarInfoGeneral() {
+    google.script.run
+      .withSuccessHandler(function(data) {
+        if (data && !data.error) {
+          // Identitat i Curs
+          if (data.nomCentre) document.getElementById('cfgNomCentre').value = data.nomCentre;
+          if (data.anyLectiu) document.getElementById('cfgAnyLectiu').value = data.anyLectiu;
+          
+          // Preview Logo
+          if (data.logoUrl) {
+            const img = document.getElementById('imgPreviewLogo');
+            const icona = document.getElementById('iconaSenseLogo');
+            if (img) {
+              img.src = data.logoUrl;
+              img.style.display = 'block';
+            }
+            if (icona) icona.style.display = 'none';
+          }
+          console.log(data.colorFons)
+          // Carregar i assignar valors reals als color pickers
+          const cFons = normalitzarHex(data.colorFons, '#f8fafc');
+          const cBanner = normalitzarHex(data.colorBanner, '#0f172a');
+          const cTitols = normalitzarHex(data.colorTitols, '#2563eb');
+          console.log(cFons)
+          document.getElementById('cfgColorFons').value = cFons;
+          document.getElementById('cfgColorBanner').value = cBanner;
+          document.getElementById('cfgColorTitols').value = cTitols;
+          
+          // Aplicar immediatament els colors al CSS del document
+          aplicarColorsUI(cFons, cBanner, cTitols);
+
+          // URLs de Drive
+          if (data.urlDocencies) document.getElementById('cfgUrlDocencies').value = data.urlDocencies;
+          if (data.urlOrganitzacio) document.getElementById('cfgUrlOrganitzacio').value = data.urlOrganitzacio;
+          if (data.urlDocCentre) document.getElementById('cfgUrlDocCentre').value = data.urlDocCentre;
+          if (data.urlDocAnteriors) document.getElementById('cfgUrlDocAnteriors').value = data.urlDocAnteriors;
+          if (data.urlPrjAnteriors) document.getElementById('cfgUrlPrjAnteriors').value = data.urlPrjAnteriors;
+          if (data.cursos) renderitzarLlistaCursos(data.cursos); else renderitzarLlistaCursos(null)
+        }
+      })
+      .obtenirInfoGeneral();
+  }
+
+  // 4. Vista prèvia local del Logo
+  function previewLogoLocal(event) {
+    const file = event.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById('imgPreviewLogo');
+        const icona = document.getElementById('iconaSenseLogo');
+        if (img) {
+          img.src = e.target.result;
+          img.style.display = 'block';
+        }
+        if (icona) icona.style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+  // 1. Normalitzar codis de color Hex (Asegura format #RRGGBB)
+  function normalitzarHex(val, fallback) {
+    if (!val) return fallback;
+    let hex = String(val).trim();
+    if (!hex.startsWith('#')) hex = '#' + hex;
+    return /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : fallback;
+  }
+// 5. Enviar Payload amb gestió de Spinner i Missatges independents per Targeta
+  // 5. Enviar Payload amb gestió de Spinner i Missatges independents per Targeta
+  function enviarPayloadParams(payload, idBoto, idMsg) {
+    const btn = document.getElementById(idBoto);
+    const msgContainer = document.getElementById(idMsg);
+    
+    // Guardem automàticament el contingut original (HTML + Text) del botó
+    const textBotoOriginal = btn ? btn.innerHTML : '';
+
+    // Activar estat de càrrega (Spinner)
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Desant...`;
+    }
+
+    if (msgContainer) {
+      msgContainer.style.display = 'inline-block';
+      msgContainer.innerHTML = `<span style="color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Processant...</span>`;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        // Restaurar el botó al seu estat original
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = textBotoOriginal;
+        }
+
+        if (res && res.success) {
+          if (msgContainer) {
+            msgContainer.innerHTML = `<span style="color: #16a34a; font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Canvis desats correctament!</span>`;
+            
+            // Ocultar missatge d'èxit als 4 segons
+            setTimeout(() => {
+              msgContainer.style.display = 'none';
+            }, 4000);
+          }
+
+          // Si s'han modificat els colors, actualitzar el disseny
+          if (payload.colorFons || payload.colorBanner || payload.colorTitols) {
+            aplicarColorsUI(payload.colorFons, payload.colorBanner, payload.colorTitols);
+          }
+
+          // Si el backend torna noves URLs de Drive generades automàticament
+          if (res.urlsActualitzades) {
+            if (res.urlsActualitzades.urlDocencies) document.getElementById('cfgUrlDocencies').value = res.urlsActualitzades.urlDocencies;
+            if (res.urlsActualitzades.urlOrganitzacio) document.getElementById('cfgUrlOrganitzacio').value = res.urlsActualitzades.urlOrganitzacio;
+            if (res.urlsActualitzades.urlDocCentre) document.getElementById('cfgUrlDocCentre').value = res.urlsActualitzades.urlDocCentre;
+            if (res.urlsActualitzades.urlDocAnteriors) document.getElementById('cfgUrlDocAnteriors').value = res.urlsActualitzades.urlDocAnteriors;
+            if (res.urlsActualitzades.urlPrjAnteriors) document.getElementById('cfgUrlPrjAnteriors').value = res.urlsActualitzades.urlPrjAnteriors;
+          }
+        } else {
+          if (msgContainer) {
+            const errorMsg = (res && res.error) ? res.error : "No s'han pogut desar les dades.";
+            msgContainer.innerHTML = `<span style="color: #dc2626; font-weight: 600;"><i class="fa-solid fa-circle-exclamation"></i> Error: ${errorMsg}</span>`;
+          }
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = textBotoOriginal;
+        }
+        if (msgContainer) {
+          msgContainer.innerHTML = `<span style="color: #dc2626; font-weight: 600;"><i class="fa-solid fa-circle-exclamation"></i> Error de connexió: ${err.message}</span>`;
+        }
+      })
+      .guardarInfoGeneral(payload);
+  }
+
+  // 6. Handlers per a cada Targeta (Crides simplificades només amb 3 paràmetres)
+  function guardarBlocImatgeCurs(e) {
+    e.preventDefault();
+    const fileInput = document.getElementById('cfgLogoFile');
+
+    const payload = {
+      tipus: 'IMATGE_CURS',
+      anyLectiu: document.getElementById('cfgAnyLectiu').value.trim(),
+      colorFons: document.getElementById('cfgColorFons').value,
+      colorBanner: document.getElementById('cfgColorBanner').value,
+      colorTitols: document.getElementById('cfgColorTitols').value,
+      logoBase64: null,
+      logoFileName: null,
+      logoMimeType: null
+    };
+
+    if (fileInput && fileInput.files.length > 0) {
+      const file = fileInput.files[0];
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        payload.logoBase64 = evt.target.result.split(',')[1];
+        payload.logoFileName = file.name;
+        payload.logoMimeType = file.type;
+        enviarPayloadParams(payload, 'btnGuardarImatge', 'msgResultatImatge');
+      };
+      reader.readAsDataURL(file);
+    } else {
+      enviarPayloadParams(payload, 'btnGuardarImatge', 'msgResultatImatge');
+    }
+  }
+
+  function guardarBlocDadesCentre(e) {
+    e.preventDefault();
+    const payload = {
+      tipus: 'DADES_CENTRE',
+      nomCentre: document.getElementById('cfgNomCentre').value.trim()
+    };
+    enviarPayloadParams(payload, 'btnGuardarDades', 'msgResultatDades');
+  }
+
+  function guardarBlocDrive(e) {
+    e.preventDefault();
+    const payload = {
+      tipus: 'DRIVE',
+      urlDocencies: document.getElementById('cfgUrlDocencies').value.trim(),
+      urlOrganitzacio: document.getElementById('cfgUrlOrganitzacio').value.trim(),
+      urlDocCentre: document.getElementById('cfgUrlDocCentre').value.trim(),
+      urlDocAnteriors: document.getElementById('cfgUrlDocAnteriors').value.trim(),
+      urlPrjAnteriors: document.getElementById('cfgUrlPrjAnteriors').value.trim()
+    };
+    enviarPayloadParams(payload, 'btnGuardarDrive', 'msgResultatDrive');
+  }
+// Llista per defecte si el backend encara no té registres
+  const CURSOS_DEFECTE = [
+    { id: '1ESO', nom: '1r ESO', grups: 'A, B, C, D', steam: true, vals: true, optativa: true, altres: false },
+    { id: '2ESO', nom: '2n ESO', grups: 'A, B, C, D', steam: true, vals: true, optativa: true, altres: false },
+    { id: '3ESO', nom: '3r ESO', grups: 'A, B, C, D', steam: true, vals: true, optativa: true, altres: true },
+    { id: '4ESO', nom: '4t ESO', grups: 'A, B, C, D', steam: true, vals: true, optativa: true, altres: true },
+    { id: '1BATX', nom: '1r Batxillerat', grups: 'A, B', steam: false, vals: false, optativa: true, altres: true },
+    { id: '2BATX', nom: '2n Batxillerat', grups: 'A, B', steam: false, vals: false, optativa: true, altres: true }
+  ];
+
+  // Renderitza la taula de cursos i blocs de projectes
+  function renderitzarTaulaCursos(llistaCursos) {
+    const tbody = document.getElementById('tbodyCursosConfig');
+    if (!tbody) return;
+
+    const dades = (llistaCursos && llistaCursos.length > 0) ? llistaCursos : CURSOS_DEFECTE;
+    let html = '';
+
+    dades.forEach((c, idx) => {
+      html += `
+        <tr style="border-bottom: 1px solid var(--border-color, #e2e8f0);" data-id="${c.id || idx}">
+          <td style="padding: 10px 12px; font-weight: 600; color: var(--text-main);">
+            ${c.nom}
+            <input type="hidden" class="cfg-curs-nom" value="${c.nom}">
+          </td>
+          <td style="padding: 10px 12px;">
+            <input type="text" class="form-control cfg-curs-grups" value="${c.grups || ''}" placeholder="Ex: A, B, C" style="font-size: 0.82rem; padding: 4px 8px;">
+          </td>
+          <td style="padding: 10px 12px; text-align: center;">
+            <input type="checkbox" class="cfg-curs-steam" ${c.steam ? 'checked' : ''} style="width: 18px; height: 18px; cursor: pointer;">
+          </td>
+          <td style="padding: 10px 12px; text-align: center;">
+            <input type="checkbox" class="cfg-curs-vals" ${c.vals ? 'checked' : ''} style="width: 18px; height: 18px; cursor: pointer;">
+          </td>
+          <td style="padding: 10px 12px; text-align: center;">
+            <input type="checkbox" class="cfg-curs-optativa" ${c.optativa ? 'checked' : ''} style="width: 18px; height: 18px; cursor: pointer;">
+          </td>
+          <td style="padding: 10px 12px; text-align: center;">
+            <input type="checkbox" class="cfg-curs-altres" ${c.altres ? 'checked' : ''} style="width: 18px; height: 18px; cursor: pointer;">
+          </td>
+        </tr>
+      `;
+    });
+
+    tbody.innerHTML = html;
+  }
+  window.dadesCursosGuardats = null;
+
+  // 1. RENDERITZAR TOTS ELS CURSOS
+  function renderitzarLlistaCursos(cursos) {
+    const container = document.getElementById('llistaCursosContainer');
+    if (!container) return;
+
+    if (!cursos || cursos.length === 0) {
+      container.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-muted); background: #f8fafc; border-radius: 8px;">No hi ha cursos configurats. Premeu "+ Afegir Nou Curs" per crear-ne un.</div>';
+      return;
+    }
+
+    let html = '';
+    cursos.forEach((c, cursIdx) => {
+      html += generarCardCursHTML(c, cursIdx);
+    });
+
+    container.innerHTML = html;
+  }
+
+  // 2. GENERAR HTML DE CADA TARGETA DE CURS
+  function generarCardCursHTML(c, cursIdx) {
+    const id = c.id || ('curs_' + Date.now() + '_' + cursIdx);
+    
+    let blocsHTML = '';
+    if (c.blocs && c.blocs.length > 0) {
+      c.blocs.forEach((b, blocIdx) => {
+        blocsHTML += generarBlocTagHTML(b, cursIdx, blocIdx);
+      });
+    }
+
+    return `
+      <div class="card-curs-item" data-curs-id="${id}" style="border: 1px solid var(--border-color, #e2e8f0); border-radius: 8px; padding: 16px; background: #ffffff;">
+        
+        <!-- Capçalera del Curs -->
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+          <div style="flex: 1; max-width: 320px;">
+            <label style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 2px;">Curs / Nivell</label>
+            <input type="text" class="form-control input-curs-nom" value="${c.nom || ''}" placeholder="Ex: 1r ESO" style="font-weight: 600; font-size: 0.95rem; padding: 6px 10px;" required>
+          </div>
+          <div>
+            <button type="button" onclick="eliminarCurs(this)" title="Eliminar aquest curs" style="background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 6px 12px; border-radius: 6px; font-size: 0.82rem; cursor: pointer; font-weight: 600;">
+              <i class="fa-solid fa-trash-can"></i> Eliminar Curs
+            </button>
+          </div>
+        </div>
+
+        <!-- Secció de Blocs -->
+        <div style="background: #f8fafc; border: 1px solid #f1f5f9; padding: 12px; border-radius: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">Blocs de Projectes i Matèries d'aquest curs:</span>
+          </div>
+
+          <!-- Llista de xips de blocs -->
+          <div class="container-blocs-curs" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+            ${blocsHTML}
+          </div>
+
+          <!-- Input per afegir un nou bloc a aquest curs -->
+          <div style="display: flex; gap: 8px; align-items: center; max-width: 380px;">
+            <input type="text" class="form-control input-nou-bloc-nom" placeholder="Nom del nou bloc (ex: Robòtica)" style="font-size: 0.82rem; padding: 4px 8px;">
+            <button type="button" onclick="afegirBlocACurs(this)" style="background: var(--accent, #2563eb); color: #ffffff; border: none; padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; font-weight: 600; white-space: nowrap;">
+              <i class="fa-solid fa-plus"></i> Afegir Bloc
+            </button>
+          </div>
+        </div>
+
+      </div>
+    `;
+  }
+
+  // 3. GENERAR HTML PER A CADA BLOC / MATÈRIA
+  function generarBlocTagHTML(b, cursIdx, blocIdx) {
+    const isInter = b.interdisciplinari ? true : false;
+    const isActiu = b.actiu !== false;
+
+    return `
+      <div class="item-bloc-tag" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+        
+        <!-- Actiu Checkbox -->
+        <input type="checkbox" class="chk-bloc-actiu" ${isActiu ? 'checked' : ''} title="Activar/Desactivar bloc" style="width: 16px; height: 16px; cursor: pointer;">
+        
+        <!-- Nom del Bloc -->
+        <input type="text" class="input-bloc-nom" value="${b.nom || ''}" style="border: none; background: transparent; font-weight: 600; font-size: 0.85rem; color: var(--text-main); width: 110px;" required>
+
+        <!-- Flag Interdisciplinari -->
+        <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.73rem; background: ${isInter ? '#eff6ff' : '#f1f5f9'}; color: ${isInter ? '#1d4ed8' : '#64748b'}; padding: 2px 6px; border-radius: 4px; border: 1px solid ${isInter ? '#bfdbfe' : '#e2e8f0'}; cursor: pointer;">
+          <input type="checkbox" class="chk-bloc-interdisciplinari" ${isInter ? 'checked' : ''} onchange="actualitzarEstilInterdisciplinari(this)" style="width: 13px; height: 13px;">
+          <span>Interdisciplinari</span>
+        </label>
+
+        <!-- Eliminar Bloc -->
+        <button type="button" onclick="eliminarBlocTag(this)" style="background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 0.85rem; padding: 2px;" title="Eliminar bloc">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    `;
+  }
+
+  // 4. CANVIAR COLOR DEL BADGE QUANT ES MARCA INTERDISCIPLINARI
+  function actualitzarEstilInterdisciplinari(chk) {
+    const label = chk.closest('label');
+    if (chk.checked) {
+      label.style.background = '#eff6ff';
+      label.style.color = '#1d4ed8';
+      label.style.borderColor = '#bfdbfe';
+    } else {
+      label.style.background = '#f1f5f9';
+      label.style.color = '#64748b';
+      label.style.borderColor = '#e2e8f0';
+    }
+  }
+
+  // 5. ACCIONS DINÀMIQUES: AFEGIR/ELIMINAR CURSOS I BLOCS
+  function afegirNouCurs() {
+    const container = document.getElementById('llistaCursosContainer');
+    const nouCurs = {
+      id: 'curs_' + Date.now(),
+      nom: '',
+      blocs: [
+        { nom: 'STEAM', actiu: true, interdisciplinari: true },
+        { nom: 'VALS', actiu: true, interdisciplinari: true },
+        { nom: 'Transversal', actiu: true, interdisciplinari: true },
+        { nom: 'Altres', actiu: true, interdisciplinari: false }
+      ]
+    };
+
+    const count = container.querySelectorAll('.card-curs-item').length;
+    container.insertAdjacentHTML('beforeend', generarCardCursHTML(nouCurs, count));
+  }
+
+  function eliminarCurs(btn) {
+    const card = btn.closest('.card-curs-item');
+    if (card) card.remove();
+  }
+
+  function afegirBlocACurs(btn) {
+    const card = btn.closest('.card-curs-item');
+    const inputNom = card.querySelector('.input-nou-bloc-nom');
+    const nom = inputNom.value.trim();
+
+    if (!nom) return;
+
+    const containerBlocs = card.querySelector('.container-blocs-curs');
+    const nouBloc = { nom: nom, actiu: true, interdisciplinari: false };
+
+    containerBlocs.insertAdjacentHTML('beforeend', generarBlocTagHTML(nouBloc, 0, 0));
+    inputNom.value = '';
+  }
+
+  function eliminarBlocTag(btn) {
+    const tag = btn.closest('.item-bloc-tag');
+    if (tag) tag.remove();
+  }
+
+  // 6. LLEGIR EL FORMULARI I RECOLLIR LA INFORMACIÓ COMPLETA PER DESAR
+  function guardarBlocCursos(e) {
+    e.preventDefault();
+    const cards = document.querySelectorAll('.card-curs-item');
+    const estructuraCursos = [];
+
+    cards.forEach(card => {
+      const id = card.getAttribute('data-curs-id');
+      const nom = card.querySelector('.input-curs-nom').value.trim();
+
+      const blocsTags = card.querySelectorAll('.item-bloc-tag');
+      const blocs = [];
+
+      blocsTags.forEach(tag => {
+        blocs.push({
+          nom: tag.querySelector('.input-bloc-nom').value.trim(),
+          actiu: tag.querySelector('.chk-bloc-actiu').checked,
+          interdisciplinari: tag.querySelector('.chk-bloc-interdisciplinari').checked
+        });
+      });
+
+      if (nom) {
+        estructuraCursos.push({
+          id: id,
+          nom: nom,
+          blocs: blocs
+        });
+      }
+    });
+
+    const payload = {
+      tipus: 'CURSOS_BLOCS',
+      cursos: estructuraCursos
+    };
+
+    enviarPayloadParams(payload, 'btnGuardarCursos', 'msgResultatCursos');
+  }
+
+  // 7. CARREGAR LA INFORMACIÓ EN OBRIR LA PÀGINA
+  function carregarInfoGeneral() {
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(data) {
+        if (data && data.success) {
+          window.dadesCursosGuardats = data.cursos || [];
+          renderitzarLlistaCursos(window.dadesCursosGuardats);
+        }
+      })
+      .withFailureHandler(function(err) {
+        console.error("Error carregant la configuració:", err);
+      })
+      .obtenirInfoGeneral();
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    carregarInfoGeneral();
+  });
+
+  // Assegura't de cridar 'renderitzarTaulaCursos' quan es carregui la informació general
+  // Dins de la funció 'carregarInfoGeneral()', pots afegir:
+  // if (data.cursos) renderitzarTaulaCursos(data.cursos); else renderitzarTaulaCursos(null);
+    // Canvi de pestanyes internes Fase 1 / Fase 2
+  function canviarTabCarpetes(fase) {
+    const sec1 = document.getElementById('secFase1Carpetes');
+    const sec2 = document.getElementById('secFase2Carpetes');
+    const btn1 = document.getElementById('tabBtnFase1');
+    const btn2 = document.getElementById('tabBtnFase2');
+
+    if (fase === 'fase1') {
+      sec1.style.display = 'block';
+      sec2.style.display = 'none';
+      btn1.classList.add('active');
+      btn2.classList.remove('active');
+      btn1.style.opacity = '1';
+      btn2.style.opacity = '0.6';
+    } else {
+      sec1.style.display = 'none';
+      sec2.style.display = 'block';
+      btn2.classList.add('active');
+      btn1.classList.remove('active');
+      btn2.style.opacity = '1';
+      btn1.style.opacity = '0.6';
+    }
+  }
+
+  // Confirmar i executar el procés
+  function confirmarIExecutarFase1() {
+    const esSegur = confirm(
+      "ATENCIÓ: Aquest procés mourà el contingut actual a l'arxiu històric i crearà la nova estructura de carpetes per al curs. Vols continuar?"
+    );
+
+    if (!esSegur) return;
+
+    const btn = document.getElementById('btnExecutarFase1');
+    const txtEstat = document.getElementById('txtEstatFase1');
+    const boxLogs = document.getElementById('boxLogsFase1');
+    const listaLogs = document.getElementById('listaLogsFase1');
+
+    btn.disabled = true;
+    btn.style.opacity = '0.5';
+    txtEstat.innerText = 'Executant procés a Drive... Això pot trigar uns segons.';
+    txtEstat.style.color = '#d97706';
+
+    boxLogs.style.display = 'block';
+    listaLogs.innerHTML = '<div>&gt; Connexió amb el servidor iniciada...</div>';
+
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      setTimeout(() => {
+        afegirLogFase1("MODE TEST: Procés simulat correctament.");
+        txtEstat.innerText = "Completat (Modus local).";
+        btn.disabled = false;
+        btn.style.opacity = '1';
+      }, 1500);
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+
+        if (res && res.success) {
+          txtEstat.innerText = 'Procés finalitzat amb èxit!';
+          txtEstat.style.color = '#16a34a';
+
+          if (res.logs && res.logs.length > 0) {
+            res.logs.forEach(l => afegirLogFase1(l));
+          }
+          afegirLogFase1("✔ Procés d'Inicialització i Arxiu finalitzat completament.");
+        } else {
+          txtEstat.innerText = 'Error en el procés.';
+          txtEstat.style.color = '#dc2626';
+          afegirLogFase1("❌ ERROR: " + (res.error || "Error desconegut."));
+        }
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        txtEstat.innerText = 'Error d\'execució a Google Apps Script.';
+        txtEstat.style.color = '#dc2626';
+        afegirLogFase1("❌ CRÍTIC: " + err.toString());
+      })
+      .executarFase1ArxiuIEstructura();
+  }
+
+  function afegirLogFase1(msg) {
+    const listaLogs = document.getElementById('listaLogsFase1');
+    if (!listaLogs) return;
+    const div = document.createElement('div');
+    div.innerText = "> " + msg;
+    listaLogs.appendChild(div);
+    const box = document.getElementById('boxLogsFase1');
+    box.scrollTop = box.scrollHeight;
+  }
+// Variables globals de Fase 2
+  window.cacheMateriesBDD = [];
+
+  // 1. DIBUIXAR CHECKBOXES I SELECTORS DE CURSOS
+  function carregarControlsCursosFase2() {
+    const container = document.getElementById('containerMultiCursosCheckboxes');
+    const selectFiltre = document.getElementById('selFiltreCursConsulta');
+    if (!container || !selectFiltre) return;
+
+    // Obtenir cursos des de la configuració carregada
+    const cursos = window.dadesCursosGuardats || [
+      { nom: '1r ESO' }, { nom: '2n ESO' }, { nom: '3r ESO' }, { nom: '4t ESO' },
+      { nom: '1r Batxillerat' }, { nom: '2n Batxillerat' }
+    ];
+
+    let htmlCheckboxes = '';
+    let htmlSelect = '';
+
+    cursos.forEach((c, idx) => {
+      const nom = c.nom;
+      htmlCheckboxes += `
+        <label style="display: flex; align-items: center; gap: 6px; font-size: 0.83rem; font-weight: 600; color: #334155; cursor: pointer; background: #f8fafc; padding: 4px 8px; border-radius: 4px; border: 1px solid #cbd5e1;">
+          <input type="checkbox" class="chk-multi-curs" value="${nom}" ${idx < 3 ? 'checked' : ''} style="width: 15px; height: 15px;">
+          <span>${nom}</span>
+        </label>
+      `;
+
+      htmlSelect += `<option value="${nom}">${nom}</option>`;
+    });
+
+    container.innerHTML = htmlCheckboxes;
+    selectFiltre.innerHTML = htmlSelect;
+  }
+
+  // 2. SELECCIÓ RÀPIDA DE CHECKBOXES
+  function seleccionarCursosMulti(opcio) {
+    const chks = document.querySelectorAll('.chk-multi-curs');
+    chks.forEach(chk => {
+      const val = chk.value.toUpperCase();
+      if (opcio === 'tots') chk.checked = true;
+      if (opcio === 'cap') chk.checked = false;
+      if (opcio === 'eso') chk.checked = val.includes('ESO');
+      if (opcio === 'batx') chk.checked = val.includes('BATX');
+    });
+  }
+
+  // 3. AFEGIR/APLICAR MATÈRIES MULTIPLES AL BACKEND
+function guardarMateriesMultiplesFront() {
+  const chks = document.querySelectorAll('.chk-multi-curs:checked');
+  const nivells = Array.from(chks).map(c => c.value);
+  
+  const selectAmbit = document.getElementById('multiAmbitSelect');
+  const ambit = selectAmbit ? selectAmbit.value.trim() : '';
+
+  const txtInter = document.getElementById('multiInterdisciplinariTxt');
+  const isInter = txtInter ? txtInter.value.includes("Multidisciplinari") : false;
+
+  const containerCataleg = document.getElementById('containerCatalegEspecific');
+  const isCatalegVisible = containerCataleg && containerCataleg.style.display !== 'none';
+
+  let materies = [];
+
+  if (isCatalegVisible) {
+    const chksEspecifics = document.querySelectorAll('.chk-item-cataleg-especific:checked');
+    materies = Array.from(chksEspecifics).map(c => c.value);
+  } else {
+    const textarea = document.getElementById('multiMateriesLlista');
+    const textBrut = textarea ? textarea.value.trim() : '';
+    materies = textBrut.split(/[,;]+/).map(m => m.trim()).filter(m => m.length > 0);
+  }
+
+  const msg = document.getElementById('msgMultiResultat');
+  const btn = document.getElementById('btnAfegirMultiMateries');
+
+  if (nivells.length === 0) { alert("Si us plau, selecciona almenys un curs."); return; }
+  if (!ambit) { alert("Si us plau, selecciona un àmbit comú."); return; }
+  if (materies.length === 0) {
+    alert(isCatalegVisible ? "Si us plau, selecciona almenys una matèria del catàleg oficial." : "Si us plau, escriu almenys el nom d'un subbloc o matèria.");
+    return;
+  }
+
+  const payload = {
+    nivells: nivells,
+    ambit: ambit,
+    materies: materies,
+    items: materies,
+    isCataleg: isCatalegVisible,
+    interdisciplinari: isInter
+  };
+
+  btn.disabled = true;
+  msg.innerHTML = '<span style="color: #64748b;"><i class="fa-solid fa-spinner fa-spin"></i> Processant i desant a la BDD...</span>';
+
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    setTimeout(() => {
+      btn.disabled = false;
+      msg.innerHTML = '<span style="color: #16a34a; font-weight: 600;"><i class="fa-solid fa-circle-check"></i> (Mode Test) Matèries afegides.</span>';
+      refrescarBDDMateries();
+    }, 600);
+    return;
+  }
+
+  // Crida directa a la funció unificada del backend
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false;
+      if (res && res.success) {
+        msg.innerHTML = '<span style="color: #16a34a; font-weight: 600;"><i class="fa-solid fa-circle-check"></i> ' + res.message + '</span>';
+        
+        if (isCatalegVisible) {
+          document.querySelectorAll('.chk-item-cataleg-especific:checked').forEach(c => c.checked = false);
+        } else {
+          const textarea = document.getElementById('multiMateriesLlista');
+          if (textarea) textarea.value = '';
+        }
+
+        refrescarBDDMateries();
+        setTimeout(() => { msg.innerHTML = ''; }, 4000);
+      } else {
+        msg.innerHTML = '<span style="color: #dc2626;"><i class="fa-solid fa-circle-exclamation"></i> Error: ' + (res.error || '') + '</span>';
+      }
+    })
+    .withFailureHandler(function(err) {
+      btn.disabled = false;
+      msg.innerHTML = '<span style="color: #dc2626;">Error de connexió: ' + err.toString() + '</span>';
+    })
+    .afegirMateriesMultiplesBDD(payload);
+}
+  // 4. CARREGAR I REFRESCR LA VISTA DE LA BDD
+  function refrescarBDDMateries() {
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      window.cacheMateriesBDD = [
+        { id: "MAT_1", nivell: "1r ESO", ambit: "STEAM", materia: "Matemàtiques", interdisciplinari: true, estat: "Actiu" },
+        { id: "MAT_2", nivell: "1r ESO", ambit: "STEAM", materia: "Biologia i Geologia", interdisciplinari: true, estat: "Actiu" },
+        { id: "MAT_3", nivell: "1r ESO", ambit: "Altres", materia: "Robòtica", interdisciplinari: false, estat: "Actiu" },
+        { id: "MAT_4", nivell: "2n ESO", ambit: "STEAM", materia: "Matemàtiques", interdisciplinari: true, estat: "Actiu" }
+      ];
+      actualitzarVistaConsultaBDD();
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.success) {
+          window.cacheMateriesBDD = res.data || [];
+          actualitzarVistaConsultaBDD();
+        }
+      })
+      .obtenirTotesMateriesBDD();
+  }
+
+  
+
+  // 6. ELIMINAR MATÈRIA
+  function eliminarMateriaBDDFront(id) {
+    if (!confirm("Segur que vols eliminar aquesta matèria de la BDD?")) return;
+
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      window.cacheMateriesBDD = window.cacheMateriesBDD.filter(m => m.id !== id);
+      actualitzarVistaConsultaBDD();
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.success) {
+          refrescarBDDMateries();
+        } else {
+          alert("Error: " + (res.error || ""));
+        }
+      })
+      .eliminarMateriaBDD(id);
+  }
+
+  function inicialitzarBDDMateriesFront() {
+    if (!confirm("Això inicialitzarà la pestanya BDD_Materies prenent la configuració de nivells. Vols continuar?")) return;
+
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      refrescarBDDMateries();
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.success) {
+          alert(res.message);
+          refrescarBDDMateries();
+        } else {
+          alert("Error: " + res.error);
+        }
+      })
+      .inicialitzarBDDMateries();
+  }
+
+  // Inicialització en carregar la pestanya
+  document.addEventListener("DOMContentLoaded", function() {
+    setTimeout(() => {
+      carregarControlsCursosFase2();
+      refrescarBDDMateries();
+    }, 500);
+  });
+  function carregarControlsCursosFase2() {
+    const container = document.getElementById('containerMultiCursosCheckboxes');
+    const selectFiltre = document.getElementById('selFiltreCursConsulta');
+    if (!container || !selectFiltre) return;
+
+    const cursos = window.dadesCursosGuardats || [
+      { nom: '1r ESO' }, { nom: '2n ESO' }, { nom: '3r ESO' }, { nom: '4t ESO' },
+      { nom: '1r Batxillerat' }, { nom: '2n Batxillerat' }
+    ];
+
+    let htmlCheckboxes = '';
+    let htmlSelect = '';
+
+    cursos.forEach((c, idx) => {
+      const nom = c.nom;
+      htmlCheckboxes += `
+        <label style="display: flex; align-items: center; gap: 6px; font-size: 0.83rem; font-weight: 600; color: #334155; cursor: pointer; background: #f8fafc; padding: 6px 10px; border-radius: 4px; border: 1px solid #cbd5e1;">
+          <input type="checkbox" class="chk-multi-curs" value="${nom}" ${idx < 3 ? 'checked' : ''} onchange="actualitzarAmbitsComunsMulti()" style="width: 16px; height: 16px;">
+          <span>${nom}</span>
+        </label>
+      `;
+
+      htmlSelect += `<option value="${nom}">${nom}</option>`;
+    });
+
+    container.innerHTML = htmlCheckboxes;
+    selectFiltre.innerHTML = htmlSelect;
+
+    actualitzarAmbitsComunsMulti();
+  }
+
+  // 2. CALCULAR INTERSECCIÓ D'ÀMBITS COMUNS SEGONS CURSOS SELECCIONATS
+  function actualitzarAmbitsComunsMulti() {
+    const chks = document.querySelectorAll('.chk-multi-curs:checked');
+    const nivells = Array.from(chks).map(c => c.value);
+    const selectAmbit = document.getElementById('multiAmbitSelect');
+    if (!selectAmbit) return;
+
+    if (nivells.length === 0) {
+      selectAmbit.innerHTML = '<option value="">-- Selecciona almenys un curs --</option>';
+      actualitzarInfoAmbitSeleccionat();
+      return;
+    }
+
+    const cursosData = window.dadesCursosGuardats || [];
+    let commonAmbits = null;
+
+    nivells.forEach(nivellNom => {
+      const cObj = cursosData.find(c => c.nom === nivellNom);
+      const ambitsDelCurs = cObj && cObj.blocs ? cObj.blocs.map(b => b.nom) : ["STEAM", "VALS", "Transversal", "Altres"];
+      
+      if (commonAmbits === null) {
+        commonAmbits = [...ambitsDelCurs];
+      } else {
+        commonAmbits = commonAmbits.filter(a => ambitsDelCurs.includes(a));
+      }
+    });
+
+    if (!commonAmbits || commonAmbits.length === 0) {
+      selectAmbit.innerHTML = '<option value="">-- No hi ha àmbits comuns entre els cursos triats --</option>';
+      actualitzarInfoAmbitSeleccionat();
+      return;
+    }
+
+    let html = '';
+    commonAmbits.forEach(a => {
+      html += `<option value="${a}">${a}</option>`;
+    });
+    selectAmbit.innerHTML = html;
+    actualitzarInfoAmbitSeleccionat();
+  }
+
+  // Dins de 'actualitzarInfoAmbitSeleccionat()' a vistaAdmin.html:
+
+function actualitzarInfoAmbitSeleccionat() {
+  const ambitSel = document.getElementById('multiAmbitSelect').value;
+  const txtInfo = document.getElementById('multiInterdisciplinariTxt');
+  const containerCataleg = document.getElementById('containerCatalegEspecific');
+  const wrapperTextarea = document.getElementById('wrapperTextareaLlista');
+  const checklist = document.getElementById('checklistCatalegEspecific');
+  const textareaBrut = document.getElementById('multiMateriesLlista');
+
+  if (!ambitSel) {
+    txtInfo.value = "Sense selecció";
+    if (containerCataleg) containerCataleg.style.display = 'none';
+    if (wrapperTextarea) wrapperTextarea.style.display = 'flex';
+    return;
+  }
+
+  const chksCursos = document.querySelectorAll('.chk-multi-curs:checked');
+  const nivellsSel = Array.from(chksCursos).map(c => c.value.toUpperCase().trim());
+
+  const is4ESO = nivellsSel.some(n => n.includes('4T') || n.includes('4ESO'));
+  const isBatx = nivellsSel.some(n => n.includes('BATX') || n.includes('BAT'));
+  const ambitUpper = ambitSel.toUpperCase().trim();
+
+  let clauCataleg = null;
+
+  if (is4ESO && (ambitUpper.includes('OPTATIVA') || ambitUpper.includes('ITINERARI'))) {
+    clauCataleg = "4ESO_OPTATIVES";
+  } else if (isBatx && (ambitUpper.includes('MODALITAT') || ambitUpper.includes('MODALITATS'))) {
+    clauCataleg = "BATX_MODALITAT";
+  } else if (isBatx && ambitUpper.includes('OPTATIVA') && !ambitUpper.includes('TRIMESTRAL')) {
+    clauCataleg = "BATX_OPTATIVES";
+  }
+
+  // Si hi ha catàleg disponible per a aquest curs i àmbit:
+  if (clauCataleg && window.CATALEGS_ESPECIFICS[clauCataleg]) {
+    if (containerCataleg) containerCataleg.style.display = 'block';
+    if (wrapperTextarea) wrapperTextarea.style.display = 'none';
+
+    let html = '';
+    window.CATALEGS_ESPECIFICS[clauCataleg].forEach(item => {
+      const codi = obtenirCodiMateria(item);
+      html += `
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 600; color: #1e293b; cursor: pointer; background: #f8fafc; padding: 6px 8px; border-radius: 4px; border: 1px solid #cbd5e1;">
+          <input type="checkbox" class="chk-item-cataleg-especific" value="${item}" style="width: 15px; height: 15px;">
+          <span style="background: #0284c7; color: white; padding: 1px 5px; border-radius: 3px; font-size: 0.7rem; font-weight: 700; min-width: 38px; text-align: center;">${codi}</span>
+          <span>${item}</span>
+        </label>
+      `;
+    });
+    checklist.innerHTML = html;
+  } else {
+    // Si és text lliure o Optativa Trimestral:
+    if (containerCataleg) containerCataleg.style.display = 'none';
+    if (wrapperTextarea) wrapperTextarea.style.display = 'flex';
+
+    if (ambitUpper.includes('TRIMESTRAL')) {
+      if (textareaBrut) textareaBrut.value = "Optativa trimestral";
+    }
+  }
+
+  if (ambitUpper.includes('TRIMESTRAL')) {
+    txtInfo.value = "Multidisciplinari (Carpeta global - Selecció d'avaluables posterior)";
+  } else {
+    const cursosData = window.dadesCursosGuardats || [];
+    let isInter = true;
+
+    cursosData.forEach(c => {
+      if (c.blocs) {
+        const blocObj = c.blocs.find(b => b.nom === ambitSel);
+        if (blocObj && blocObj.interdisciplinari === false) isInter = false;
+      }
+    });
+
+    txtInfo.value = isInter ? "Multidisciplinari (Carpeta global)" : "Monodisciplinari (Carpeta per Matèria)";
+  }
+}
+
+  function seleccionarCursosMulti(opcio) {
+    const chks = document.querySelectorAll('.chk-multi-curs');
+    chks.forEach(chk => {
+      const val = chk.value.toUpperCase();
+      if (opcio === 'tots') chk.checked = true;
+      if (opcio === 'cap') chk.checked = false;
+      if (opcio === 'eso') chk.checked = val.includes('ESO');
+      if (opcio === 'batx') chk.checked = val.includes('BATX');
+    });
+    actualitzarAmbitsComunsMulti();
+  }
+
+
+  // 4. REFRESCR I ACTUALITZAR VISTA DE BDD
+  function refrescarBDDMateries() {
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      window.cacheMateriesBDD = [
+        { id: "MAT_1", nivell: "1r ESO", ambit: "STEAM", materia: "Laboratori Matemàtic", materiesAvaluables: "Matemàtiques, Competència Personal, Social i d'Aprendre a Aprendre", interdisciplinari: true },
+        { id: "MAT_2", nivell: "1r ESO", ambit: "VALS", materia: "Speaking & Debate", materiesAvaluables: "Llengua Estrangera (Anglès)", interdisciplinari: true }
+      ];
+      actualitzarVistaConsultaBDD();
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.success) {
+          window.cacheMateriesBDD = res.data || [];
+          actualitzarVistaConsultaBDD();
+        }
+      })
+      .obtenirTotesMateriesBDD();
+  }
+
+function actualitzarVistaConsultaBDD() {
+    const selCurs = document.getElementById('selFiltreCursConsulta');
+    const tbody = document.getElementById('tbodyConsultaBDDMateries');
+    if (!selCurs || !tbody) return;
+
+    const cursSeleccionat = selCurs.value;
+    const filtrades = window.cacheMateriesBDD.filter(m => m.nivell === cursSeleccionat);
+
+    if (filtrades.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 14px; color: #94a3b8;">No hi ha subblocs registrats per a aquest curs. Premeu "Restablir BDD Inicial" si la taula està buida.</td></tr>';
+    } else {
+      let html = '';
+      filtrades.forEach(m => {
+        // Generar badges codificades amb tooltip del nom complet
+        const avaluablesBadges = m.materiesAvaluables 
+          ? m.materiesAvaluables.split(';').map(a => {
+              const nomComplet = a.trim();
+              const codi = obtenirCodiMateria(nomComplet);
+              return `<span title="${nomComplet}" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 3px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; display: inline-block; margin: 2px; cursor: help;">${codi}</span>`;
+            }).join(' ')
+          : '<span style="color: #94a3b8; font-style: italic; font-size: 0.78rem;">Sense matèries avaluables assignades</span>';
+
+        html += `
+          <tr style="border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 10px; font-weight: 600;">${m.nivell}</td>
+            <td style="padding: 10px; font-weight: 700; color: #2563eb;">${m.ambit}</td>
+            <td style="padding: 10px; font-weight: 600; color: #1e293b;">${m.materia}</td>
+            <td style="padding: 10px;">${avaluablesBadges}</td>
+            <td style="padding: 10px; text-align: center;">
+              <button type="button" onclick="obrirModalAvaluables('${m.id}')" title="Assignar Matèries Avaluables" style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.78rem; font-weight: 600; margin-right: 4px;">
+  <i class="fa-solid fa-list-check"></i> Avaluables
+</button>
+              <button type="button" onclick="eliminarMateriaBDDFront('${m.id}')" title="Eliminar subbloc" style="background: none; border: none; color: #ef4444; cursor: pointer; padding: 4px;">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    }
+  }
+  window.llistaMateriesOficials = [
+    "Matemàtiques", "Llengua Catalana i Literatura", "Lengua Castellana y Literatura",
+    "Llengua Estrangera (Anglès)", "Geografia i Història", "Biologia i Geologia",
+    "Física i Química", "Tecnologia i Digitalització", "Educació Física",
+    "Educació Plàstica, Visual i Audiovisual", "Música", "Cultura i Valors Ètics",
+    "Competència Digital", "Competència Personal, Social i d'Aprendre a Aprendre"
+  ];
+  window.MAPA_CODIS_MATERIES = {
+  // Competències Transversals
+  "Competència Personal, Social i d'Aprendre a Aprendre": "CPSAA",
+  "Competència Digital": "CD",
+  "Competència ciutadana":"CC",
+  "Competència emprenedora":"CE",
+
+  
+  // ESO General (1r - 3r ESO)
+  "Matemàtiques": "MAT",
+  "Llengua Catalana i Literatura": "CAT",
+  "Lengua Castellana y Literatura": "CAST",
+  "Llengua Estrangera (Anglès)": "ANG",
+  "Geografia i Història": "GH",
+  "Biologia i Geologia": "BG",
+  "Física i Química": "FQ",
+  "Tecnologia i Digitalització": "TEC",
+  "Educació Física": "EF",
+  "Educació Plàstica, Visual i Audiovisual": "EPVA",
+  "Música": "MUS",
+  "Cultura i Valors Ètics": "CVE",
+  
+  // 4t ESO
+  "Llatí": "LAT",
+  "Economia Bàsica": "ECO",
+  "Emprenedoria":"ENP",
+  "Formació i Orientació Personal i Professional": "FOPP",
+  "Digitalització": "DIG",
+  "Tecnologia": "TEC4",
+  "Segona Llengua Estrangera (Francès)": "FRA",
+  "Arts Escèniques i Dansa": "AED",
+  "Cultura clàssica":"CCL",
+  "Expressió Artística":"EAR",
+  
+  // Batxillerat - Comunes
+  "Llengua Catalana I": "CAT1",
+  "Llengua Catalana II": "CAT2",
+  "Lengua Castellana I": "CAST1",
+  "Lengua Castellana II": "CAST2",
+  "Llengua Estrangera I (Anglès)": "ANG1",
+  "Llengua Estrangera II (Anglès)": "ANG2",
+  "Filosofia": "FIL",
+  "Història de la Filosofia": "HFIL",
+  "Història d'Espanya": "HIS",
+  "Educació Física (Batxillerat)": "EFB",
+  
+  // Batxillerat - Modalitat i Optatives
+  "Llengua Catalana I": "CAT1",
+  "Llengua Catalana II": "CAT2",
+  "Lengua Castellana I": "CAST1",
+  "Lengua Castellana II": "CAST2",
+  "Llengua Estrangera I (Anglès)": "ANG1",
+  "Llengua Estrangera II (Anglès)": "ANG2",
+  "Filosofia": "FIL",
+  "Història de la Filosofia": "HFIL",
+  "Història d'Espanya": "HE",
+  "Educació Física":"EF",
+  "Matemàtiques I": "MAT1",
+  "Matemàtiques II": "MAT2",
+  "Física II": "FIS2",
+  "Física i Química": "FQ",
+  "Biologia, Geologia i Ciències Ambientals": "BGCA",
+  "Química II": "QUI2",
+  "Biologia II": "BIO2",
+  "Dibuix Tècnic I": "DT1",
+  "Dibuix Tècnic II": "DT2",
+  "Tecnologia i Enginyeria I": "TEI1",
+  "Tecnologia i Enginyeria II": "TEI2",
+  "Geologia i Ciències Ambientals": "GCA",
+  "Llatí I": "LLAT1",
+  "Llatí II": "LLAT2",
+  "Grec I": "GREC1",
+  "Grec II": "GREC2",
+  "Història del Món Contemporani": "HMC",
+  "Economia": "ECO",
+  "Empresa i Disseny de Models de Negoci": "EDMN",
+  "Funcionament de l'Empresa": "FE",
+  "Matemàtiques Aplicades a les Ciències Socials I": "MACS1",
+  "Matemàtiques Aplicades a les Ciències Socials II": "MACS2",
+  "Dibuix Artístic I": "DA1",
+  "Anàlisi Musical I": "AM1",
+  "Cultura Audiovisual": "CAV",
+  "Biomedicina": "BIOM",
+  "Formació i Orientació Personal i Professional": "FOPP",
+  "Món Clàssic": "MCLA",
+  "Programació": "PROG",
+  "Psicologia": "PSI",
+  "Segona Llengua Estrangera I": "SLE1",
+  "Ampliació de Biologia": "ABIO",
+  "Ampliació de Física": "AFIS",
+  "Ampliació de Geologia i Ciències Ambientals": "AGCA",
+  "Ampliació de Química": "AQUI",
+  "Matemàtiques Generals": "MATG",
+  "Ciències Generals": "CIG",
+  "Literatura Universal": "LU",
+  "Geografia": "GEO",
+  "Història de l'Art": "HA",
+  "Literatura Catalana": "LCAT",
+  "Literatura Castellana": "LCAST",
+  "Ciutadania, Política i Dret": "CPD",
+  "Comunicació Audiovisual": "COMA",
+  "Creació Literària": "CLT",
+  "Matemàtica Aplicada": "MAPL",
+  "Problemàtiques Socials": "PSOC",
+  "Reptes Científics Actuals (Biologia i Geologia)": "RCA_BG",
+  "Reptes Científics Actuals (Física i Química)": "RCA_FQ",
+  "Robòtica": "ROB",
+  "Taller de Creació Escènica": "TCE"
+};
+  
+  window.llistaMateriesOficials = Object.keys(window.MAPA_CODIS_MATERIES);
+  function obtenirCodiMateria(materiaNom) {
+    const trimNom = materiaNom.trim();
+    return window.MAPA_CODIS_MATERIES[trimNom] || trimNom;
+  }
+  function carregarControlsCursosFase2() {
+    const container = document.getElementById('containerMultiCursosCheckboxes');
+    const selectFiltre = document.getElementById('selFiltreCursConsulta');
+    if (!container || !selectFiltre) return;
+
+    const cursos = window.dadesCursosGuardats || [
+      { nom: '1r ESO' }, { nom: '2n ESO' }, { nom: '3r ESO' }, { nom: '4t ESO' },
+      { nom: '1r Batxillerat' }, { nom: '2n Batxillerat' }
+    ];
+
+    let htmlCheckboxes = '';
+    let htmlSelect = '';
+
+    cursos.forEach((c, idx) => {
+      const nom = c.nom;
+      htmlCheckboxes += `
+        <label style="display: flex; align-items: center; gap: 6px; font-size: 0.83rem; font-weight: 600; color: #334155; cursor: pointer; background: #f8fafc; padding: 6px 10px; border-radius: 4px; border: 1px solid #cbd5e1;">
+          <input type="checkbox" class="chk-multi-curs" value="${nom}" ${idx < 3 ? 'checked' : ''} onchange="actualitzarAmbitsComunsMulti()" style="width: 16px; height: 16px;">
+          <span>${nom}</span>
+        </label>
+      `;
+
+      htmlSelect += `<option value="${nom}">${nom}</option>`;
+    });
+
+    container.innerHTML = htmlCheckboxes;
+    selectFiltre.innerHTML = htmlSelect;
+
+    actualitzarAmbitsComunsMulti();
+  }
+  // 5. MODAL PER VINCULAR MATÈRIES OFICIALS DEL CURRÍCULUM
+  function obrirModalAvaluables(id) {
+  const item = window.cacheMateriesBDD.find(m => String(m.id) === String(id));
+  if (!item) return;
+
+  const materiaNom = item.materia;
+  const nivell = item.nivell; // Ex: "1r Batxillerat", "4t ESO" o "1r ESO"
+  const avaluablesActuals = item.materiesAvaluables;
+
+  document.getElementById('editAvaluablesId').value = id;
+  document.getElementById('lblSubblocAvaluablesNom').innerText = materiaNom + " (" + nivell + ")";
+
+  const container = document.getElementById('containerChecklistAvaluables');
+  const actualsArray = avaluablesActuals ? avaluablesActuals.split(';').map(a => a.trim()) : [];
+
+  // OBTIU LES MATÈRIES OFICIALS DE S'AQUEST CURS CONCRET
+  const llistaOficialsCurs = obtenirMateriesAvaluablesPerNivell(nivell);
+
+  let html = '';
+  llistaOficialsCurs.forEach(matOficial => {
+    const isChecked = actualsArray.includes(matOficial);
+    const codi = obtenirCodiMateria(matOficial);
+
+    html += `
+      <label style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: white; border-radius: 6px; border: 1px solid #cbd5e1; cursor: pointer; font-size: 0.83rem; font-weight: 500;">
+        <input type="checkbox" class="chk-mat-oficial" value="${matOficial}" ${isChecked ? 'checked' : ''} style="width: 16px; height: 16px;">
+        <span style="background: #0284c7; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; min-width: 42px; text-align: center;">${codi}</span>
+        <span>${matOficial}</span>
+      </label>
+    `;
+  });
+
+  container.innerHTML = html;
+  document.getElementById('modalAvaluablesCurriculum').style.display = 'flex';
+}
+
+  function tancarModalAvaluables() {
+    document.getElementById('modalAvaluablesCurriculum').style.display = 'none';
+  }
+
+  function desarAvaluablesFront() {
+    const id = document.getElementById('editAvaluablesId').value;
+    const chks = document.querySelectorAll('.chk-mat-oficial:checked');
+    const seleccionades = Array.from(chks).map(c => c.value);
+    const avaluablesText = seleccionades.join('; ');
+
+    tancarModalAvaluables();
+
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      const item = window.cacheMateriesBDD.find(m => m.id === id);
+      if (item) item.materiesAvaluables = avaluablesText;
+      actualitzarVistaConsultaBDD();
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.success) {
+          refrescarBDDMateries();
+        } else {
+          alert("Error desant matèries avaluables: " + (res.error || ""));
+        }
+      })
+      .desarMateriesAvaluablesBDD(id, avaluablesText);
+  }
+
+  function eliminarMateriaBDDFront(id) {
+    if (!confirm("Segur que vols eliminar aquest subbloc de la BDD?")) return;
+
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      window.cacheMateriesBDD = window.cacheMateriesBDD.filter(m => m.id !== id);
+      actualitzarVistaConsultaBDD();
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.success) {
+          refrescarBDDMateries();
+        } else {
+          alert("Error: " + (res.error || ""));
+        }
+      })
+      .eliminarMateriaBDD(id);
+  }
+
+  function inicialitzarBDDMateriesFront() {
+    if (!confirm("Això inicialitzarà la pestanya BDD_Materies. Vols continuar?")) return;
+
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      refrescarBDDMateries();
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.success) {
+          alert(res.message);
+          refrescarBDDMateries();
+        } else {
+          alert("Error: " + res.error);
+        }
+      })
+      .inicialitzarBDDMateries();
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    setTimeout(() => {
+      carregarControlsCursosFase2();
+      refrescarBDDMateries();
+    }, 400);
+  });
+// CATÀLEGS OFICIALS PER A 4t D'ESO I BATXILLERAT
+window.CATALEGS_ESPECIFICS = {
+  "4ESO_OPTATIVES": [
+    "Biologia i Geologia", "Física i Química", "Llatí", "Economia Bàsica","Emprenedoria",
+    "Formació i Orientació Personal i Professional", "Digitalització", "Tecnologia",
+    "Música", "Expressió Artística", "Segona Llengua Estrangera (Francès)",
+    "Arts Escèniques i Dansa","Cultura clàssica","Filosofia"
+  ],
+  "BATX_MODALITAT": [
+      "Matemàtiques I", "Matemàtiques II", "Física II","Física i Química","Biologia, Geologia i Ciències Ambientals", "Química II",
+      "Biologia II", "Dibuix Tècnic I", "Tecnologia i Enginyeria I", "Geologia i Ciències Ambientals",
+      "Llatí I", "Llatí II", "Grec I","Grec II", "Història del Món Contemporani", "Economia","Empresa i Disseny de Models de Negoci",
+      "Matemàtiques Aplicades a les Ciències Socials I","Matemàtiques Aplicades a les Ciències Socials II", "Dibuix Artístic I", "Anàlisi Musical I", "Cultura Audiovisual"," Dibuix Tècnic II","Geologia i Ciències Ambientals","Tecnologia i Enginyeria II","Matemàtiques Generals","Ciències Generals","Literatura Universal","Geografia","Història de l'Art","Literatura Catalana","Literatura Castellana"
+  ],
+  "BATX_OPTATIVES": [
+    "Funcionament de l'Empresa","Biomedicina","Formació i Orientació Personal i Professional","Món Clàssic","Programació","Psicologia","Segona Llengua Estrangera I","Ampliació de Biologia", "Ampliació de Física", "Ampliació de Geologia i Ciències Ambientals", "Ampliació de Química","Ciutadania, Política i Dret", "Comunicació Audiovisual", "Creació Literària", "Matemàtica Aplicada", "Problemàtiques Socials", "Reptes Científics Actuals (Biologia i Geologia)", "Reptes Científics Actuals (Física i Química)", "Robòtica", "Taller de Creació Escènica"
+  ]
+};
+function obtenirMateriesAvaluablesPerNivell(nivell) {
+  const nivellUpper = String(nivell).toUpperCase();
+  const transversals = [
+    "Competència Personal, Social i d'Aprendre a Aprendre",
+    "Competència Digital",
+    "Competència ciutadana",
+    "Competència emprenedora"
+  ];
+
+  if (nivellUpper.includes("BATX") || nivellUpper.includes("BAT")) {
+    return [
+      "Llengua Catalana I", "Llengua Catalana II", "Lengua Castellana I", "Lengua Castellana II",
+      "Llengua Estrangera I (Anglès)","Llengua Estrangera II (Anglès)","Filosofia", "Història de la Filosofia", "Història d'Espanya","Educació Física",
+      "Matemàtiques I", "Matemàtiques II", "Física II","Física i Química","Biologia, Geologia i Ciències Ambientals", "Química II",
+      "Biologia II", "Dibuix Tècnic I", "Tecnologia i Enginyeria I", "Geologia i Ciències Ambientals",
+      "Llatí I", "Llatí II", "Grec I","Grec II", "Història del Món Contemporani", "Economia","Empresa i Disseny de Models de Negoci", "Funcionament de l'Empresa",
+      "Matemàtiques Aplicades a les Ciències Socials I","Matemàtiques Aplicades a les Ciències Socials II", "Dibuix Artístic I", "Anàlisi Musical I", "Cultura Audiovisual",
+      "Biomedicina","Formació i Orientació Personal i Professional","Món Clàssic","Programació","Psicologia","Segona Llengua Estrangera I","Ampliació de Biologia", "Ampliació de Física", "Ampliació de Geologia i Ciències Ambientals", "Ampliació de Química","Dibuix Tècnic I"," Dibuix Tècnic II","Geologia i Ciències Ambientals","Tecnologia i Enginyeria II",         "Matemàtiques Generals","Ciències Generals","Literatura Universal","Geografia","Història de l'Art","Literatura Catalana","Ciutadania, Política i Dret", "Comunicació Audiovisual", "Creació Literària", "Matemàtica Aplicada", "Problemàtiques Socials", "Reptes Científics Actuals (Biologia i Geologia)", "Reptes Científics Actuals (Física i Química)", "Robòtica", "Taller de Creació Escènica","Literatura Castellana"
+    ];
+  } else if (nivellUpper.includes("4T ESO") || nivellUpper.includes("4ESO")) {
+    return [
+      ...transversals,
+      "Matemàtiques", "Llengua Catalana i Literatura", "Lengua Castellana y Literatura",
+      "Llengua Estrangera (Anglès)", "Geografia i Història", "Educació Física",
+      "Biologia i Geologia", "Física i Química", "Llatí", "Economia Bàsica","Emprenedoria",
+    "Formació i Orientació Personal i Professional", "Digitalització", "Tecnologia",
+    "Música", "Expressió Artística", "Segona Llengua Estrangera (Francès)",
+    "Arts Escèniques i Dansa","Cultura clàssica","Filosofia"
+    ];
+  } else {
+    return [
+      ...transversals,
+      "Matemàtiques", "Llengua Catalana i Literatura", "Lengua Castellana y Literatura",
+      "Llengua Estrangera (Anglès)", "Geografia i Història", "Biologia i Geologia",
+      "Física i Química", "Tecnologia i Digitalització", "Educació Física",
+      "Educació Plàstica, Visual i Audiovisual", "Música", "Cultura i Valors Ètics"
+    ];
+  }
+}
+
+</script>
+

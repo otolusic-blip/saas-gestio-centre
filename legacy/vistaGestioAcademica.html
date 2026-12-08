@@ -1,0 +1,3329 @@
+<!-- vistaGestioAcademica.html -->
+
+<!-- 1. TARGETES DE SELECCIÓ DE MÒDUL SUPERIOR -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 28px;">
+  
+  <!-- Mòdul 1: Alumnes -->
+  <div class="card mod-acad-card active-mod" id="cardModAlumnes" onclick="seleccionarModuloAcad('alumnes', this)" style="margin:0; cursor: pointer; border-left: 4px solid var(--accent); transition: all 0.2s;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="background: #eff6ff; color: #2563eb; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+        <i class="fa-solid fa-user-graduate"></i>
+      </div>
+      <div>
+        <h3 style="margin: 0; font-size: 0.98rem; color: var(--text-main);">Alumnes</h3>
+        <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">Expedients, grups i dades</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mòdul 2: Avaluacions -->
+  <div class="card mod-acad-card" id="cardModAvaluacions" onclick="seleccionarModuloAcad('avaluacions', this)" style="margin:0; cursor: pointer; border-left: 4px solid #cbd5e1; transition: all 0.2s;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="background: #f0fdf4; color: #16a34a; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+        <i class="fa-solid fa-pen-ruler"></i>
+      </div>
+      <div>
+        <h3 style="margin: 0; font-size: 0.98rem; color: var(--text-main);">Avaluacions</h3>
+        <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">Notes, competències i bulletins</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mòdul 3: Tutoria -->
+  <div class="card mod-acad-card" id="cardModTutoria" onclick="seleccionarModuloAcad('tutoria', this)" style="margin:0; cursor: pointer; border-left: 4px solid #cbd5e1; transition: all 0.2s;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="background: #faf5ff; color: #9333ea; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+        <i class="fa-solid fa-clipboard-user"></i>
+      </div>
+      <div>
+        <h3 style="margin: 0; font-size: 0.98rem; color: var(--text-main);">Tutoria</h3>
+        <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">Assistència i seguiment</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================================================================================= -->
+<!-- MÒDUL 1: ALUMNES -->
+<!-- ================================================================================= -->
+<div id="modAcad_alumnes" class="acad-modulo-sec">
+  
+  <div class="admin-tabs">
+    <button class="tab-btn active" id="tabBtnAfegirAlumne" onclick="canviarTabAlumnes('afegir')">
+      <i class="fa-solid fa-user-plus"></i> Alta Alumne (Drive)
+    </button>
+    <button class="tab-btn" id="tabBtnInfoAlum" onclick="canviarTabAlumnes('infoAlum')">
+      <i class="fa-solid fa-database"></i> Gestió Info_Alum
+    </button>
+    <button class="tab-btn" id="tabBtnLlistatAlumnes" onclick="canviarTabAlumnes('llistat')">
+      <i class="fa-solid fa-list-check"></i> Llistat i Cerca
+    </button>
+    <button class="tab-btn" id="tabBtnExpedient" onclick="canviarTabAlumnes('expedient')">
+      <i class="fa-solid fa-id-card"></i> Expedient Acadèmic
+    </button>
+  </div>
+
+<!-- PESTANYA 1: AFEGIR ALUMNE (ALTA + DRIVE) -->
+<div id="secAfegirAlumne" class="card">
+  <h2><i class="fa-solid fa-user-plus" style="color: var(--accent); margin-right: 8px;"></i> Alta de Nou Alumne i Carpeta Drive</h2>
+  <p>Els camps marcats amb (<strong>*</strong>) són obligatoris. La resta de dades es poden emplenar ara o posteriorment.</p>
+  
+  <!-- Formulari d'alta individual -->
+  <form id="formCrearAlumne" onsubmit="guardarAlumne(event)" style="margin-top: 20px;">
+    <div class="form-grid">
+      
+      <div class="form-group">
+        <label for="aluNom">Nom *</label>
+        <input type="text" id="aluNom" class="form-control" placeholder="Ex: Marc" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="aluPrimerCognom">Primer Cognom *</label>
+        <input type="text" id="aluPrimerCognom" class="form-control" placeholder="Ex: Soler" required>
+      </div>
+
+      <div class="form-group">
+        <label for="aluSegonCognom">Segon Cognom</label>
+        <input type="text" id="aluSegonCognom" class="form-control" placeholder="Ex: Vila">
+      </div>
+
+      <div class="form-group">
+        <label for="aluNomLlista">Nom a la llista</label>
+        <input type="text" id="aluNomLlista" class="form-control" placeholder="Ex: Soler Vila, Marc">
+      </div>
+      
+      <div class="form-group">
+        <label for="aluEmail">Correu Institucional *</label>
+        <input type="email" id="aluEmail" class="form-control" placeholder="msoler@alumne.centre.cat" required>
+      </div>
+
+      <div class="form-group">
+        <label for="aluCurs">Curs / Grup *</label>
+        <select id="aluCurs" class="form-control" required>
+          <option value="">-- Selecciona el Curs --</option>
+          <option value="1r ESO">1r ESO</option>
+          <option value="2n ESO">2n ESO</option>
+          <option value="3r ESO">3r ESO</option>
+          <option value="4t ESO">4t ESO</option>
+          <option value="1r BATX">1r BATX</option>
+          <option value="2n BATX">2n BATX</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="aluMailsFamilia">Mails Família</label>
+        <input type="text" id="aluMailsFamilia" class="form-control" placeholder="Ex: pare@gmail.com, mare@gmail.com">
+      </div>
+
+      <div class="form-group">
+        <label for="aluTutor">Tutor / Tutor/a Assignat</label>
+        <input type="text" id="aluTutor" class="form-control" placeholder="Ex: Carme Garcia">
+      </div>
+
+      <div class="form-group">
+        <label for="aluSace">Codi SACE</label>
+        <input type="text" id="aluSace" class="form-control" placeholder="Ex: 1234567">
+      </div>
+
+      <div class="form-group">
+        <label for="aluDesdoblament">Desdoblament</label>
+        <input type="text" id="aluDesdoblament" class="form-control" placeholder="Ex: Grup A1 / Anglès Reforç">
+      </div>
+
+      <div class="form-group">
+        <label for="aluMatricula">Estat Matrícula</label>
+        <select id="aluMatricula" class="form-control">
+          <option value="Ordinària">Ordinària</option>
+          <option value="Pendent">Pendent</option>
+          <option value="Condicionada">Condicionada</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="aluEva">Plataforma EVA / Usuari</label>
+        <input type="text" id="aluEva" class="form-control" placeholder="Ex: msoler_eva">
+      </div>
+
+      <div class="form-group">
+        <label for="aluEstat">Estat del Compte</label>
+        <select id="aluEstat" class="form-control">
+          <option value="ACTIU" selected>ACTIU</option>
+          <option value="INACTIU">INACTIU</option>
+          <option value="PENDENT">PENDENT</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div id="msgResultatAlumne" class="alert-box" style="display: none; margin-top: 16px;"></div>
+
+    <div style="margin-top: 24px;">
+      <button type="submit" id="btnGuardarAlumne" class="btn-primary">
+        <i class="fa-solid fa-floppy-disk"></i> Desar Alumne i Crear Carpeta
+      </button>
+    </div>
+  </form>
+
+  <!-- SECCIÓ 2: IMPORTACIÓ MASSIVA D'ALUMNES (DESPLEGABLE) -->
+  <hr style="margin: 30px 0; border: 0; border-top: 1px solid var(--border-color, #e0e0e0);">
+
+  <!-- Capçalera Desplegable -->
+  <div onclick="toggleImportacioMassiva()" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; user-select: none;">
+    <h3 style="margin: 0;"><i class="fa-solid fa-file-csv" style="color: var(--accent); margin-right: 8px;"></i> Importació Massiva d'Alumnes</h3>
+    <i id="iconaDesplegarImport" class="fa-solid fa-chevron-down" style="font-size: 1.2rem; color: var(--accent); transition: transform 0.3s;"></i>
+  </div>
+
+  <!-- Contingut Desplegable (ocult per defecte) -->
+  <div id="panellImportacioMassiva" style="display: none; margin-top: 16px;">
+    <p>Genera la plantilla específica per al curs seleccionat o importa dades directament des d'un full de càlcul de Google emplenat.</p>
+
+    <div class="form-grid" style="margin-top: 16px;">
+      
+      <!-- 1. Generar Plantilla -->
+      <div class="form-group" style="grid-column: span 2;">
+        <label for="selectorCursImport">Selecciona el Curs per a la Plantilla *</label>
+        <div style="display: flex; gap: 10px; margin-top: 6px;">
+          <select id="selectorCursImport" class="form-control" style="flex: 1;">
+            <option value="1r ESO">1r ESO</option>
+            <option value="2n ESO">2n ESO</option>
+            <option value="3r ESO">3r ESO</option>
+            <option value="4t ESO">4t ESO</option>
+            <option value="1r BATX">1r BATX</option>
+            <option value="2n BATX">2n BATX</option>
+          </select>
+          <button type="button" id="btnGenerarPlantilla" onclick="generarPlantilla()" class="btn-primary" style="white-space: nowrap;">
+            <i class="fa-solid fa-file-excel"></i> Generar full de càlcul
+          </button>
+        </div>
+        <div id="missatgePlantilla" style="margin-top: 8px;"></div>
+      </div>
+
+      <!-- 2. Importar dades mitjançant URL -->
+      <div class="form-group" style="grid-column: span 2; margin-top: 10px;">
+        <label for="urlFullImport">URL del Full de Càlcul emplenat *</label>
+        <div style="display: flex; gap: 10px; margin-top: 6px;">
+          <input type="url" id="urlFullImport" class="form-control" placeholder="https://docs.google.com/spreadsheets/d/..." style="flex: 1;">
+          <button type="button" id="btnImportarMassiu" onclick="executarImportacioMassiva()" class="btn-primary" style="white-space: nowrap;">
+            <i class="fa-solid fa-upload"></i> Importar Dades
+          </button>
+        </div>
+        <div id="estatImportacio" style="margin-top: 8px;"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- PESTANYA 2: MODIFICAR / AFEGIR A LA BASE DE DADES (Info_Alum) -->
+<div id="secInfoAlum" class="card" style="display: none;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h2><i class="fa-solid fa-database" style="color: var(--accent); margin-right: 8px;"></i> Manteniment de la BDD Info_Alum</h2>
+      <p style="margin: 4px 0 0 0; color: var(--text-muted); font-size: 0.88rem;">Cerca, modifica o afegeix registres directament a la fulla Info_Alum.</p>
+    </div>
+    <button type="button" class="btn-primary" onclick="obrirModalAlumne()">
+      <i class="fa-solid fa-plus"></i> Nou Registre Manual
+    </button>
+  </div>
+
+  <!-- Cerca -->
+  <div style="margin-bottom: 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+    <input type="text" id="cercaInfoAlum" class="form-control" style="flex: 1; min-width: 240px;" placeholder="Cerca per nom, cognoms, curs o ID..." onkeyup="filtrarTaulaInfoAlum()">
+    <button type="button" class="btn-secondary" onclick="carregarLlistaAlumnes()">
+      <i class="fa-solid fa-rotate"></i> Actualitzar
+    </button>
+  </div>
+
+  <!-- Taula de registres Info_Alum -->
+  <div style="overflow-x: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+    <table class="table" style="width: 100%; border-collapse: collapse;">
+      <thead>
+        <tr style="border-bottom: 1px solid var(--border-color); text-align: left; background-color: rgba(0,0,0,0.02);">
+          <th style="padding: 12px 16px;">ID</th>
+          <th style="padding: 12px 16px;">Nom i Cognoms</th>
+          <th style="padding: 12px 16px;">Curs / Grup</th>
+          <th style="padding: 12px 16px;">Correu</th>
+          <th style="padding: 12px 16px;">Estat</th>
+          <th style="padding: 12px 16px; text-align: center;">Accions</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyInfoAlum">
+        <tr>
+          <td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">
+            <i class="fa-solid fa-spinner fa-spin"></i> Carregant dades de Info_Alum...
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL COMPLET PER AFEGIR / MODIFICAR REGISTRES (Info_Alum) -->
+<div id="modalAlumne" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center; padding: 20px;">
+  <div class="card" style="max-width: 800px; width: 100%; max-height: 90vh; overflow-y: auto;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+      <h3 id="modalAlumneTitol" style="margin:0;"><i class="fa-solid fa-address-card"></i> Fitxa Completa d'Alumne (Info_Alum)</h3>
+      <button type="button" style="background:none; border:none; font-size: 1.4rem; cursor:pointer;" onclick="tancarModalAlumne()">&times;</button>
+    </div>
+
+    <form id="modAlumForm" onsubmit="guardarCanvisInfoAlum(event)">
+      <input type="hidden" id="alumFila" value="">
+
+      <!-- BLOC 1: DADES IDENTIFICATIVES -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px;">
+        <div class="form-group">
+          <label for="alumIDMod">ID_Alumne</label>
+          <input type="text" id="alumIDMod" class="form-control" placeholder="Autogenerat si buit">
+        </div>
+        <div class="form-group">
+          <label for="alumNomMod">Nom *</label>
+          <input type="text" id="alumNomMod" class="form-control" required placeholder="Nom">
+        </div>
+        <div class="form-group">
+          <label for="alumPrimerCognomMod">Primer Cognom *</label>
+          <input type="text" id="alumPrimerCognomMod" class="form-control" required placeholder="Primer Cognom">
+        </div>
+        <div class="form-group">
+          <label for="alumSegonCognomMod">Segon Cognom</label>
+          <input type="text" id="alumSegonCognomMod" class="form-control" placeholder="Segon Cognom">
+        </div>
+        <div class="form-group">
+          <label for="alumNomLlistaMod">Nom Llista</label>
+          <input type="text" id="alumNomLlistaMod" class="form-control" placeholder="Cognoms, Nom">
+        </div>
+      </div>
+
+      <!-- BLOC 2: CONTACTE -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px;">
+        <div class="form-group">
+          <label for="alumEmailMod">Email</label>
+          <input type="email" id="alumEmailMod" class="form-control" placeholder="alumne@centre.cat">
+        </div>
+        <div class="form-group">
+          <label for="alumMailsFamiliaMod">Mails_Familia</label>
+          <input type="text" id="alumMailsFamiliaMod" class="form-control" placeholder="pare@gmail.com, mare@gmail.com">
+        </div>
+      </div>
+
+      <!-- BLOC 3: CURS, ESTAT I DATA -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px;">
+        <div class="form-group">
+          <label for="alumCursMod">Curs</label>
+          <input type="text" id="alumCursMod" class="form-control" placeholder="Ex: 1ESO-A">
+        </div>
+        <div class="form-group">
+          <label for="alumEstatMod">Estat</label>
+          <select id="alumEstatMod" class="form-control">
+            <option value="ACTIU">ACTIU</option>
+            <option value="INACTIU">INACTIU</option>
+            <option value="PENDENT">PENDENT</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="alumDataAltaMod">Data_Alta</label>
+          <input type="date" id="alumDataAltaMod" class="form-control">
+        </div>
+      </div>
+
+      <!-- BLOC 4: TUTORIA I CODIS -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px;">
+        <div class="form-group">
+          <label for="alumTutorMod">Tutor</label>
+          <input type="text" id="alumTutorMod" class="form-control" placeholder="Ex: Carme Garcia">
+        </div>
+        <div class="form-group">
+          <label for="alumSaceMod">SACE</label>
+          <input type="text" id="alumSaceMod" class="form-control" placeholder="Codi SACE">
+        </div>
+        <div class="form-group">
+          <label for="alumDesdoblamentMod">Desdoblament</label>
+          <input type="text" id="alumDesdoblamentMod" class="form-control" placeholder="Ex: Grup A1">
+        </div>
+      </div>
+
+      <!-- BLOC 5: MATRÍCULA, CARPETA I EVA -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px;">
+        <div class="form-group">
+          <label for="alumMatriculaMod">Matrícula</label>
+          <select id="alumMatriculaMod" class="form-control">
+            <option value="Ordinària">Ordinària</option>
+            <option value="Pendent">Pendent</option>
+            <option value="Condicionada">Condicionada</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="alumIDCarpetaMod">ID_carpeta</label>
+          <input type="text" id="alumIDCarpetaMod" class="form-control" placeholder="ID Drive de la carpeta">
+        </div>
+        <div class="form-group">
+          <label for="alumEvaMod">EVA</label>
+          <input type="text" id="alumEvaMod" class="form-control" placeholder="Usuari o ID EVA">
+        </div>
+      </div>
+
+      <!-- BOTONS D'ACCIÓ -->
+      <div style="display: flex; gap: 12px; justify-content: flex-end; border-top: 1px solid var(--border-color); padding-top: 16px;">
+        <button type="button" class="btn-secondary" onclick="tancarModalAlumne()">Cancel·lar</button>
+        <button type="submit" id="btnDesarInfoAlum" class="btn-primary">
+          <i class="fa-solid fa-floppy-disk"></i> Desar Registre
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+<!-- PESTANYA 3: LLISTAT D'ALUMNES -->
+<div id="secLlistatAlumnes" class="card" style="display: none;">
+  
+  <!-- Capçalera i Títol -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h2><i class="fa-solid fa-user-graduate" style="color: var(--accent); margin-right: 8px;"></i> Directori d'Alumnat</h2>
+      <p style="margin: 4px 0 0 0; color: var(--text-muted); font-size: 0.88rem;">Consulta, filtra, personalitza les columnes, imprimeix en PDF o copia el llistat d'alumnes.</p>
+    </div>
+    
+    <!-- Botons d'Acció: Exportar i Imprimir -->
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <button type="button" class="btn-secondary" onclick="copiarTaulaLlistat()" title="Copia la taula per enganxar a Excel o Sheets">
+        <i class="fa-solid fa-copy"></i> Copiar Taula
+      </button>
+      <button type="button" class="btn-primary" onclick="imprimirPDFLlistat()" title="Descarrega o imprimeix en format PDF">
+        <i class="fa-solid fa-file-pdf"></i> Imprimir / PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- BLOC DE FILTRES AVANÇATS -->
+  <div style="background: rgba(0,0,0,0.02); border: 1px solid var(--border-color); padding: 14px; border-radius: 8px; margin-bottom: 16px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 12px;">
+      
+      <!-- Cerca General -->
+      <div>
+        <label style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px;">Cerca General</label>
+        <input type="text" id="inputCercaAlumne" class="form-control" placeholder="Cerca alumne per nom o NIAL..." onkeyup="aplicarFiltresLlistat()">
+      </div>
+
+      <!-- Filtre Curs -->
+      <div>
+        <label style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px;">Curs</label>
+        <select id="filtreCursLlistat" class="form-control" onchange="aplicarFiltresLlistat()">
+          <option value="">Tots els cursos</option>
+          <option value="">-- Selecciona el Curs --</option>
+        </select>
+      </div>
+
+      <!-- Filtre Desdoblament -->
+      <div>
+        <label style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px;">Desdoblament</label>
+        <select id="filtreDesdoblamentLlistat" class="form-control" onchange="aplicarFiltresLlistat()">
+          <option value="">Tots els desdoblaments</option>
+        </select>
+      </div>
+
+      <!-- Filtre Matrícula -->
+      <div>
+        <label style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px;">Matrícula</label>
+        <select id="filtreMatriculaLlistat" class="form-control" onchange="aplicarFiltresLlistat()">
+          <option value="">Totes les matrícules</option>
+          <option value="Ordinària">Ordinària</option>
+          <option value="Pendent">Pendent</option>
+          <option value="Condicionada">Condicionada</option>
+        </select>
+      </div>
+
+    </div>
+
+    <!-- BOTONS DE COLUMNE I ACTUALITZAR -->
+    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 10px;">
+      <button type="button" class="btn-secondary" style="font-size: 0.82rem; padding: 6px 12px;" onclick="toggleSelectorColumnesLlistat()">
+        <i class="fa-solid fa-sliders"></i> Seleccionar Columnes Visibles
+      </button>
+      <span id="comptadorRegistresLlistat" style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600;">0 alumnes trobats</span>
+      <button type="button" class="btn-secondary" style="font-size: 0.82rem; padding: 6px 12px;" onclick="carregarLlistaAlumnesDirectori()">
+        <i class="fa-solid fa-rotate"></i> Actualitzar
+      </button>
+    </div>
+
+    <!-- PANELL SELECTOR DE COLUMNES (DESPLEGABLE) -->
+    <div id="panelSelectorColumnesLlistat" style="display: none; margin-top: 12px; padding: 12px; background: white; border: 1px solid var(--border-color); border-radius: 6px;">
+      <div style="font-weight: 600; font-size: 0.82rem; margin-bottom: 8px;">Marca les columnes que vols incloure en el llistat / PDF / Còpia:</div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; font-size: 0.82rem;">
+        <label><input type="checkbox" class="col-toggle-llistat" value="id" onchange="aplicarFiltresLlistat()"> ID</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="nom" checked onchange="aplicarFiltresLlistat()"> Nom</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="primerCognom" checked onchange="aplicarFiltresLlistat()"> Primer Cognom</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="segonCognom" checked onchange="aplicarFiltresLlistat()"> Segon Cognom</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="email" onchange="aplicarFiltresLlistat()"> Email</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="mailsFamilia" onchange="aplicarFiltresLlistat()"> Mails Família</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="curs" checked onchange="aplicarFiltresLlistat()"> Curs</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="estat" onchange="aplicarFiltresLlistat()"> Estat</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="dataAlta" onchange="aplicarFiltresLlistat()"> Data Alta</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="tutor" onchange="aplicarFiltresLlistat()"> Tutor</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="sace" checked onchange="aplicarFiltresLlistat()"> SACE</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="desdoblament" onchange="aplicarFiltresLlistat()"> Desdoblament</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="matricula" onchange="aplicarFiltresLlistat()"> Matrícula</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="idCarpeta" onchange="aplicarFiltresLlistat()"> ID Carpeta</label>
+        <label><input type="checkbox" class="col-toggle-llistat" value="eva" onchange="aplicarFiltresLlistat()"> EVA</label>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TAULA DE REGISTRES DIRECTORI -->
+  <div style="overflow-x: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+    <table class="table" id="taulaLlistatAlumnes" style="width: 100%; border-collapse: collapse;">
+      <thead id="theadLlistatAlumnes">
+        <!-- Es construeix dinàmicament segons les columnes triades -->
+      </thead>
+      <tbody id="tbodyLlistatAlumnes">
+        <tr>
+          <td colspan="16" style="text-align: center; padding: 24px; color: var(--text-muted);">
+            <i class="fa-solid fa-spinner fa-spin"></i> Carregant directori d'alumnat...
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ================================================================================= -->
+<!-- MÒDUL 2: AVALUACIONS (UNA PESTANYA PER PROJECTE I 3 SUB-PESTANYES DINS DE CADASCUN) -->
+<!-- ================================================================================= -->
+<div id="modAcad_avaluacions" class="acad-modulo-sec" style="display: none;">
+  <div class="card">
+    <div style="margin-bottom: 16px;">
+      <h2 style="margin: 0;"><i class="fa-solid fa-pen-ruler" style="color: var(--accent); margin-right: 8px;"></i> Avaluació i Gestió de Projectes</h2>
+      <p style="margin: 4px 0 0 0; color: var(--text-muted); font-size: 0.9rem;">Selecciona un projecte actiu per gestionar la seva planificació, introduir qualificacions o generar informes.</p>
+    </div>
+
+    <!-- NIVELL 1: PESTANYES PER PROJECTE (GENERADES DINÀMICAMENT) -->
+    <div id="tabsProjectesAvaluacio" class="admin-tabs" style="overflow-x: auto;">
+      <span style="font-size: 0.85rem; color: var(--text-muted); padding: 8px 0;">
+        <i class="fa-solid fa-spinner fa-spin"></i> Carregant projectes actius...
+      </span>
+    </div>
+
+    <!-- NIVELL 2: CONTINGUT DEL PROJECTE SELECCIONAT (AMB LES SEVES 3 SUB-PESTANYES) -->
+    <div id="contingutProjecteActiu" style="margin-top: 16px;">
+      <div style="padding: 24px; background: #f8fafc; border: 1px dashed var(--border-color, #e2e8f0); border-radius: 8px; text-align: center; color: var(--text-muted, #64748b);">
+        <i class="fa-solid fa-folder-open fa-2x" style="margin-bottom: 8px; display: block;"></i>
+        Selecciona un projecte per visualitzar-ne les opcions.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================================= -->
+<!-- MÒDUL 3: TUTORIA -->
+<!-- ================================================================================= -->
+<div id="modAcad_tutoria" class="acad-modulo-sec" style="display: none;">
+  
+  <div class="admin-tabs">
+    <button class="tab-btn active" id="tabBtnAssistencia" onclick="canviarTabTutoria('assistencia')">
+      <i class="fa-solid fa-user-check"></i> Control d'Assistència
+    </button>
+    <button class="tab-btn" id="tabBtnEntrevistes" onclick="canviarTabTutoria('entrevistes')">
+      <i class="fa-solid fa-comments"></i> Entrevistes i Seguiment
+    </button>
+  </div>
+
+  <div id="secAssistenciaTutoria" class="card">
+    <h2><i class="fa-solid fa-user-check" style="color: #9333ea; margin-right: 8px;"></i> Control d'Assistència i Faltes</h2>
+    <p>Registre diari de retard, faltes justificades i no justificades del grup tutelat.</p>
+
+    <div style="padding: 24px; background: #f8fafc; border: 1px dashed var(--border-color); border-radius: 8px; text-align: center; color: var(--text-muted); margin-top: 16px;">
+      <i class="fa-solid fa-clipboard-user fa-2x" style="margin-bottom: 8px; display: block;"></i>
+      Espai per al registre diari d'assistència.
+    </div>
+  </div>
+
+  <div id="secEntrevistesTutoria" class="card" style="display: none;">
+    <h2><i class="fa-solid fa-comments" style="color: #9333ea; margin-right: 8px;"></i> Registre d'Entrevistes amb Famílies</h2>
+    <p>Anotació de reunions, acords de tutoria i orientació de l'alumnat.</p>
+
+    <div style="padding: 24px; background: #f8fafc; border: 1px dashed var(--border-color); border-radius: 8px; text-align: center; color: var(--text-muted); margin-top: 16px;">
+      <i class="fa-solid fa-users-rectangle fa-2x" style="margin-bottom: 8px; display: block;"></i>
+      Registre privat de seguiment de tutoria.
+    </div>
+  </div>
+
+</div>
+
+<!-- ================================================================================= -->
+<!-- SCRIPTS NATIUS DE NAVEGACIÓ I BDD -->
+<!-- ================================================================================= -->
+<script>
+  var llistaInfoAlumCache = [];
+
+  /**
+   * CANVI DE MÒDUL PRINCIPAL (Alumnes, Avaluacions, Tutoria)
+   */
+  function seleccionarModuloAcad(nomModulo, elementCard) {
+    document.querySelectorAll('.acad-modulo-sec').forEach(function(sec) {
+      sec.style.display = 'none';
+    });
+
+    document.querySelectorAll('.mod-acad-card').forEach(function(card) {
+      card.style.borderLeftColor = '#cbd5e1';
+    });
+
+    var modSeleccionat = document.getElementById('modAcad_' + nomModulo);
+    if (modSeleccionat) {
+      modSeleccionat.style.display = 'block';
+    }
+
+    if (elementCard) {
+      elementCard.style.borderLeftColor = 'var(--accent)';
+    }
+
+    if (nomModulo === 'avaluacions') {
+      var tabsProj = document.getElementById('tabsProjectesAvaluacio');
+      if (tabsProj && !tabsProj.querySelector('.tab-btn') && typeof carregarProjectesActius === 'function') {
+        carregarProjectesActius();
+      }
+    }
+  }
+
+  /**
+   * PESTANYES INTERNES DEL MÒDUL ALUMNES
+   */
+  function canviarTabAlumnes(tab) {
+    var secAf = document.getElementById('secAfegirAlumne');
+    var secInf = document.getElementById('secInfoAlum');
+    var secLl = document.getElementById('secLlistatAlumnes');
+    var secEx = document.getElementById('secExpedientAlumne');
+    
+    var btnAf = document.getElementById('tabBtnAfegirAlumne');
+    var btnInf = document.getElementById('tabBtnInfoAlum');
+    var btnLl = document.getElementById('tabBtnLlistatAlumnes');
+    var btnEx = document.getElementById('tabBtnExpedient');
+
+    if (secAf) secAf.style.display = (tab === 'afegir') ? 'block' : 'none';
+    if (secInf) secInf.style.display = (tab === 'infoAlum') ? 'block' : 'none';
+    if (secLl) secLl.style.display = (tab === 'llistat') ? 'block' : 'none';
+    if (secEx) secEx.style.display = (tab === 'expedient') ? 'block' : 'none';
+
+    if (btnAf) btnAf.classList.toggle('active', tab === 'afegir');
+    if (btnInf) btnInf.classList.toggle('active', tab === 'infoAlum');
+    if (btnLl) btnLl.classList.toggle('active', tab === 'llistat');
+    if (btnEx) btnEx.classList.toggle('active', tab === 'expedient');
+
+    // Carregar dades si entrem a la pestanya Info_Alum
+    if (tab === 'infoAlum') {
+      carregarLlistaAlumnes();
+    }
+  }
+
+  function canviarTabTutoria(tab) {
+    var secAs = document.getElementById('secAssistenciaTutoria');
+    var secEnt = document.getElementById('secEntrevistesTutoria');
+    var btnAs = document.getElementById('tabBtnAssistencia');
+    var btnEnt = document.getElementById('tabBtnEntrevistes');
+
+    if (tab === 'assistencia') {
+      secAs.style.display = 'block';
+      secEnt.style.display = 'none';
+      btnAs.classList.add('active');
+      btnEnt.classList.remove('active');
+    } else {
+      secAs.style.display = 'none';
+      secEnt.style.display = 'block';
+      btnAs.classList.remove('active');
+      btnEnt.classList.add('active');
+    }
+  }
+
+  // =================================================================================
+  // SECCIÓ ALUMNES
+  // =================================================================================
+  function carregarLlistaAlumnes() {
+    var tbody = document.getElementById('tbodyInfoAlum');
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Carregant dades...</td></tr>`;
+
+    google.script.run
+      .withSuccessHandler(function(dades) {
+        llistaInfoAlumCache = dades || [];
+        renderitzarTaulaInfoAlum(llistaInfoAlumCache);
+      })
+      .withFailureHandler(function(err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 24px; color: #ef4444;">Error en carregar: ${err.message}</td></tr>`;
+      })
+      .carregarAlumnes();
+  }
+
+  function renderitzarTaulaInfoAlum(llista) {
+    var tbody = document.getElementById('tbodyInfoAlum');
+    if (!llista || llista.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">No s'han trobat alumnes a Info_Alum.</td></tr>`;
+      return;
+    }
+
+    var html = '';
+    llista.forEach(function(a) {
+      var badgeColor = a.estat === 'ACTIU' ? 'background: #dcfce7; color: #15803d;' : 'background: #fee2e2; color: #b91c1c;';
+      var cognomsText = a.primerCognom ? (a.primerCognom + ' ' + (a.segonCognom || '')).trim() : (a.cognoms || '-');
+
+      html += `
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 12px 16px; font-weight: 600;">${a.id}</td>
+          <td style="padding: 12px 16px;">${a.nom} ${cognomsText}</td>
+          <td style="padding: 12px 16px;">${a.curs || '-'}</td>
+          <td style="padding: 12px 16px;">${a.email || '-'}</td>
+          <td style="padding: 12px 16px;">
+            <span style="padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; ${badgeColor}">${a.estat}</span>
+          </td>
+          <td style="padding: 12px 16px; text-align: center;">
+            <button type="button" class="btn-secondary" style="padding: 6px 10px; font-size: 0.8rem;" onclick="obrirModalAlumne(${a.fila})">
+              <i class="fa-solid fa-pen-to-square"></i> Editar
+            </button>
+          </td>
+        </tr>
+      `;
+    });
+    tbody.innerHTML = html;
+  }
+
+  function filtrarTaulaInfoAlum() {
+    var txt = document.getElementById('cercaInfoAlum').value.toLowerCase();
+    var filtrats = llistaInfoAlumCache.filter(function(a) {
+      var cognomsText = a.primerCognom ? (a.primerCognom + ' ' + (a.segonCognom || '')) : (a.cognoms || '');
+      var nomComplet = (a.nom + " " + cognomsText + " " + a.id + " " + a.curs).toLowerCase();
+      return nomComplet.includes(txt);
+    });
+    renderitzarTaulaInfoAlum(filtrats);
+  }
+
+  function obrirModalAlumne(fila) {
+    document.getElementById('modalAlumne').style.display = 'flex';
+
+    if (fila) {
+      var alumne = llistaInfoAlumCache.find(function(a) { return a.fila === fila; });
+      if (alumne) {
+        document.getElementById('modalAlumneTitol').innerText = "Editar Alumne";
+        document.getElementById('alumFila').value = alumne.fila;
+        document.getElementById('alumIDMod').value = alumne.id;
+        document.getElementById('alumNomMod').value = alumne.nom;
+        document.getElementById('alumPrimerCognomMod').value = alumne.primerCognom || (alumne.cognoms ? alumne.cognoms.split(' ')[0] : '');
+        document.getElementById('alumSegonCognomMod').value = alumne.segonCognom || (alumne.cognoms ? alumne.cognoms.split(' ').slice(1).join(' ') : '');
+        document.getElementById('alumNomLlistaMod').value = alumne.nomLlista || '';
+        document.getElementById('alumCursMod').value = alumne.curs || '';
+        document.getElementById('alumEmailMod').value = alumne.email || '';
+        document.getElementById('alumEstatMod').value = alumne.estat || 'ACTIU';
+        document.getElementById('alumIDCarpetaMod').value = alumne.idCarpeta || '';
+        document.getElementById('alumEvaMod').value = alumne.eva || '';
+        document.getElementById('alumDataAltaMod').value = alumne.dataAlta || '';
+        document.getElementById('alumTutorMod').value = alumne.tutor || '';
+        document.getElementById('alumDesdoblamentMod').value = alumne.desdoblament || '';
+        document.getElementById('alumSaceMod').value = alumne.sace || '';
+        document.getElementById('alumMatriculaMod').value = alumne.matricula || 'Ordinària';
+        document.getElementById('alumMailsFamiliaMod').value = alumne.mailsFamilia || '';
+      }
+    } else {
+      document.getElementById('modalAlumneTitol').innerText = "Nou Registre a Info_Alum";
+      document.getElementById('alumFila').value = "";
+      document.getElementById('alumIDMod').value = "";
+      document.getElementById('alumNomMod').value = "";
+      document.getElementById('alumPrimerCognomMod').value = "";
+      document.getElementById('alumSegonCognomMod').value = "";
+      document.getElementById('alumNomLlistaMod').value = "";
+      document.getElementById('alumCursMod').value = "";
+      document.getElementById('alumEmailMod').value = "";
+      document.getElementById('alumEstatMod').value = "ACTIU";
+      document.getElementById('alumIDCarpetaMod').value = "";
+      document.getElementById('alumEvaMod').value = "";
+      document.getElementById('alumDataAltaMod').value = "";
+      document.getElementById('alumTutorMod').value = "";
+      document.getElementById('alumDesdoblamentMod').value = "";
+      document.getElementById('alumSaceMod').value = "";
+      document.getElementById('alumMatriculaMod').value = "Ordinària";
+      document.getElementById('alumMailsFamiliaMod').value = "";
+    }
+  }
+
+  function tancarModalAlumne() {
+    document.getElementById('modalAlumne').style.display = 'none';
+  }
+
+  function guardarCanvisInfoAlum(e) {
+    e.preventDefault();
+    var btn = document.getElementById('btnDesarInfoAlum');
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Desant...`;
+
+    var pCognom = document.getElementById('alumPrimerCognomMod').value.trim();
+    var sCognom = document.getElementById('alumSegonCognomMod').value.trim();
+
+    var dades = {
+      fila: document.getElementById('alumFila').value,
+      id: document.getElementById('alumIDMod').value,
+      nom: document.getElementById('alumNomMod').value,
+      primerCognom: pCognom,
+      segonCognom: sCognom,
+      cognoms: (pCognom + " " + sCognom).trim(),
+      nomLlista: document.getElementById('alumNomLlistaMod').value,
+      email: document.getElementById('alumEmailMod').value,
+      curs: document.getElementById('alumCursMod').value,
+      famMail: document.getElementById('alumMailsFamiliaMod').value,
+      tutor: document.getElementById('alumTutorMod').value,
+      sace: document.getElementById('alumSaceMod').value,
+      desdoblament: document.getElementById('alumDesdoblamentMod').value,
+      matricula: document.getElementById('alumMatriculaMod').value,
+      eva: document.getElementById('alumEvaMod').value,
+      estat: document.getElementById('alumEstatMod').value,
+      idCarpeta: document.getElementById('alumIDCarpetaMod').value,
+      dataAlta: document.getElementById('alumDataAltaMod').value
+    };
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Desar`;
+        document.getElementById('modAlumForm').reset();
+        tancarModalAlumne();
+        carregarLlistaAlumnes();
+      })
+      .withFailureHandler(function(err) {
+        alert("Error en desar: " + err.message);
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Desar`;
+      })
+      .guardarAlumne(dades);
+  }
+
+  /**
+   * ENVIAMENT FORMULARI D'ALTA + DRIVE
+   */
+  function guardarAlumne(e) {
+    e.preventDefault();
+    var btn = document.getElementById('btnGuardarAlumne');
+    var msgBox = document.getElementById('msgResultatAlumne');
+    
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Creant carpeta Drive i registrant...`;
+    msgBox.style.display = 'none';
+
+    var pCognom = document.getElementById('aluPrimerCognom').value.trim();
+    var sCognom = document.getElementById('aluSegonCognom').value.trim();
+
+    var dades = {
+      nom: document.getElementById('aluNom').value,
+      primerCognom: pCognom,
+      segonCognom: sCognom,
+      cognoms: (pCognom + " " + sCognom).trim(),
+      nomLlista: document.getElementById('aluNomLlista').value,
+      email: document.getElementById('aluEmail').value,
+      curs: document.getElementById('aluCurs').value,
+      famMail: document.getElementById('aluMailsFamilia').value,
+      tutor: document.getElementById('aluTutor').value,
+      sace: document.getElementById('aluSace').value,
+      desdoblament: document.getElementById('aluDesdoblament').value,
+      matricula: document.getElementById('aluMatricula').value,
+      eva: document.getElementById('aluEva').value,
+      estat: document.getElementById('aluEstat').value
+    };
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Desar Alumne i Crear Carpeta`;
+        
+        msgBox.className = "alert-box alert-success";
+        msgBox.style.display = 'block';
+        msgBox.style.backgroundColor = '#dcfce7';
+        msgBox.style.color = '#15803d';
+        msgBox.style.padding = '12px';
+        msgBox.style.borderRadius = '6px';
+        msgBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> S'ha donat d'alta correctament l'alumne/a <strong>${res.nom}</strong> amb ID <strong>${res.id}</strong> i s'ha creat la seva carpeta a Drive!`;
+
+        document.getElementById('formCrearAlumne').reset();
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Desar Alumne i Crear Carpeta`;
+        
+        msgBox.className = "alert-box alert-error";
+        msgBox.style.display = 'block';
+        msgBox.style.backgroundColor = '#fee2e2';
+        msgBox.style.color = '#b91c1c';
+        msgBox.style.padding = '12px';
+        msgBox.style.borderRadius = '6px';
+        msgBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Error: ${err.message}`;
+      })
+      .crearAlumne(dades);
+  }
+
+  var llistaDirectoriCache = [];
+  var llistaFiltradaActual = [];
+
+  var diccionariColumnesLlistat = {
+    id: "ID",
+    nom: "Nom",
+    primerCognom: "Primer Cognom",
+    segonCognom: "Segon Cognom",
+    cognoms: "Cognoms",
+    email: "Email",
+    mailsFamilia: "Mails Família",
+    curs: "Curs",
+    estat: "Estat",
+    dataAlta: "Data Alta",
+    tutor: "Tutor",
+    sace: "SACE",
+    desdoblament: "Desdoblament",
+    matricula: "Matrícula",
+    idCarpeta: "ID Carpeta",
+    eva: "EVA"
+  };
+
+  function carregarLlistaAlumnesDirectori() {
+    var tbody = document.getElementById('tbodyLlistatAlumnes');
+    tbody.innerHTML = `<tr><td colspan="16" style="text-align: center; padding: 24px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Carregant dades...</td></tr>`;
+
+    google.script.run
+      .withSuccessHandler(function(dades) {
+        llistaDirectoriCache = dades || [];
+        poblarDesplegablesLlistat(llistaDirectoriCache);
+        aplicarFiltresLlistat();
+      })
+      .withFailureHandler(function(err) {
+        tbody.innerHTML = `<tr><td colspan="16" style="text-align: center; padding: 24px; color: #ef4444;">Error en carregar: ${err.message}</td></tr>`;
+      })
+      .carregarAlumnes();
+  }
+
+  function poblarDesplegablesLlistat(llista) {
+    var selCurs = document.getElementById('filtreCursLlistat');
+    var selDesd = document.getElementById('filtreDesdoblamentLlistat');
+
+    var cursos = [...new Set(llista.map(a => a.curs).filter(Boolean))].sort();
+    var desdoblaments = [...new Set(llista.map(a => a.desdoblament).filter(Boolean))].sort();
+
+    selCurs.innerHTML = '<option value="">Tots els cursos</option>' + 
+      cursos.map(c => `<option value="${c}">${c}</option>`).join('');
+
+    selDesd.innerHTML = '<option value="">Tots els desdoblaments</option>' + 
+      desdoblaments.map(d => `<option value="${d}">${d}</option>`).join('');
+  }
+
+  function aplicarFiltresLlistat() {
+    var txt = (document.getElementById('inputCercaAlumne').value || '').toLowerCase();
+    var cursSel = document.getElementById('filtreCursLlistat').value;
+    var desdSel = document.getElementById('filtreDesdoblamentLlistat').value;
+    var matrSel = document.getElementById('filtreMatriculaLlistat').value;
+
+    llistaFiltradaActual = llistaDirectoriCache.filter(function(a) {
+      var cognomsStr = a.primerCognom ? (a.primerCognom + " " + (a.segonCognom || "")) : (a.cognoms || "");
+      var compleixText = !txt || (a.nom + " " + cognomsStr + " " + a.id + " " + a.email + " " + a.sace).toLowerCase().includes(txt);
+      var compleixCurs = !cursSel || a.curs === cursSel;
+      var compleixDesd = !desdSel || a.desdoblament === desdSel;
+      var compleixMatr = !matrSel || a.matricula === matrSel;
+
+      return compleixText && compleixCurs && compleixDesd && compleixMatr;
+    });
+
+    document.getElementById('comptadorRegistresLlistat').innerText = `${llistaFiltradaActual.length} alumnes trobats`;
+    renderitzarTaulaLlistat(llistaFiltradaActual);
+  }
+
+  function renderitzarTaulaLlistat(llista) {
+    var thead = document.getElementById('theadLlistatAlumnes');
+    var tbody = document.getElementById('tbodyLlistatAlumnes');
+
+    var colsVisibles = Array.from(document.querySelectorAll('.col-toggle-llistat:checked')).map(cb => cb.value);
+
+    if (colsVisibles.length === 0) {
+      thead.innerHTML = '';
+      tbody.innerHTML = `<tr><td colspan="16" style="text-align: center; padding: 24px; color: var(--text-muted);">Selecciona almenys una columna per mostrar.</td></tr>`;
+      return;
+    }
+
+    var htmlHead = `<tr style="border-bottom: 2px solid var(--border-color); text-align: left; background-color: rgba(0,0,0,0.02);">`;
+    colsVisibles.forEach(colKey => {
+      htmlHead += `<th style="padding: 12px 16px; font-weight: 700;">${diccionariColumnesLlistat[colKey]}</th>`;
+    });
+    htmlHead += `</tr>`;
+    thead.innerHTML = htmlHead;
+
+    if (!llista || llista.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="${colsVisibles.length}" style="text-align: center; padding: 24px; color: var(--text-muted);">No s'han trobat alumnes amb aquests criteris.</td></tr>`;
+      return;
+    }
+
+    var htmlBody = '';
+    llista.forEach(function(a) {
+      htmlBody += `<tr style="border-bottom: 1px solid var(--border-color);">`;
+      colsVisibles.forEach(colKey => {
+        var val = a[colKey] || '-';
+        htmlBody += `<td style="padding: 10px 16px;">${val}</td>`;
+      });
+      htmlBody += `</tr>`;
+    });
+
+    tbody.innerHTML = htmlBody;
+  }
+
+  function toggleSelectorColumnesLlistat() {
+    var panel = document.getElementById('panelSelectorColumnesLlistat');
+    panel.style.display = (panel.style.display === 'none' || !panel.style.display) ? 'block' : 'none';
+  }
+
+  function copiarTaulaLlistat() {
+    var colsVisibles = Array.from(document.querySelectorAll('.col-toggle-llistat:checked')).map(cb => cb.value);
+
+    if (colsVisibles.length === 0 || llistaFiltradaActual.length === 0) {
+      alert("No hi ha dades o columnes per copiar.");
+      return;
+    }
+
+    var linies = [];
+    var capcalera = colsVisibles.map(c => diccionariColumnesLlistat[c]).join("\t");
+    linies.push(capcalera);
+
+    llistaFiltradaActual.forEach(a => {
+      var fila = colsVisibles.map(c => a[c] || "").join("\t");
+      linies.push(fila);
+    });
+
+    var textFinal = linies.join("\n");
+
+    navigator.clipboard.writeText(textFinal).then(function() {
+      alert(`S'han copiat ${llistaFiltradaActual.length} alumnes al porta-retalls en format taula! Ja els pots enganxar a Excel, Google Sheets o Word.`);
+    }).catch(function(err) {
+      alert("Error en copiar: " + err);
+    });
+  }
+
+  function imprimirPDFLlistat() {
+    var colsVisibles = Array.from(document.querySelectorAll('.col-toggle-llistat:checked')).map(cb => cb.value);
+
+    if (colsVisibles.length === 0 || llistaFiltradaActual.length === 0) {
+      alert("No hi ha dades per imprimir.");
+      return;
+    }
+
+    var cursFiltre = document.getElementById('filtreCursLlistat').value || 'Tots els Cursos';
+    var dataAvui = new Date().toLocaleDateString('ca-ES');
+
+    var finestra = window.open('', '_blank');
+    if (!finestra) {
+      alert("El navegador ha bloquejat la finestra emergent. Permet les finestres emergents per imprimir.");
+      return;
+    }
+    
+    var htmlPDF = `
+      <!DOCTYPE html>
+      <html lang="ca">
+      <head>
+        <meta charset="UTF-8">
+        <title>Llistat d'Alumnat - ${cursFiltre}</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 20px; font-size: 12px; color: #333; }
+          .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 15px; }
+          h1 { margin: 0; font-size: 18px; text-transform: uppercase; }
+          .info { font-size: 11px; color: #666; margin-bottom: 15px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+          th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+          th { background-color: #f2f2f2; font-weight: bold; }
+          tr:nth-child(even) { background-color: #fafafa; }
+          @media print {
+            @page { margin: 1.5cm; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <h1>Llistat Oficial d'Alumnat</h1>
+            <div style="margin-top: 4px; font-size: 12px;">Filtre Curs: <strong>${cursFiltre}</strong></div>
+          </div>
+          <div style="text-align: right;">
+            <div>Data: <strong>${dataAvui}</strong></div>
+            <div>Total: <strong>${llistaFiltradaActual.length} alumnes</strong></div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              ${colsVisibles.map(c => `<th>${diccionariColumnesLlistat[c]}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${llistaFiltradaActual.map(a => `
+              <tr>
+                ${colsVisibles.map(c => `<td>${a[c] || '-'}</td>`).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </body>
+      </html>
+    `;
+
+    finestra.document.open();
+    finestra.document.write(htmlPDF);
+    finestra.document.close();
+    finestra.focus();
+    setTimeout(function() {
+      finestra.print();
+    }, 250);
+  }
+
+  function generarPlantilla() {
+    const curs = document.getElementById('selectorCursImport').value;
+    const divMissatge = document.getElementById('missatgePlantilla');
+    const btn = document.getElementById('btnGenerarPlantilla');
+
+    btn.disabled = true;
+    divMissatge.innerHTML = "<small><em>Generant full de càlcul...</em></small>";
+
+    google.script.run
+      .withSuccessHandler(function(resposta) {
+        btn.disabled = false;
+        if (resposta.success) {
+          divMissatge.innerHTML = `<a href="${resposta.url}" target="_blank" style="color: green; font-weight: bold; text-decoration: underline;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Obrir full de càlcul generat (${curs})
+          </a>`;
+        } else {
+          divMissatge.innerHTML = `<span style="color: red;"><i class="fa-solid fa-circle-exclamation"></i> Error: ${resposta.error}</span>`;
+        }
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        divMissatge.innerHTML = `<span style="color: red;"><i class="fa-solid fa-circle-exclamation"></i> Error de connexió: ${err.message}</span>`;
+      })
+      .crearPlantillaImportacio(curs);
+  }
+
+  function executarImportacioMassiva() {
+    const curs = document.getElementById('selectorCursImport').value;
+    const urlFull = document.getElementById('urlFullImport').value.trim();
+    const divEstat = document.getElementById('estatImportacio');
+    const btn = document.getElementById('btnImportarMassiu');
+
+    if (!urlFull) {
+      alert("Si us plau, enganxa la URL del full de càlcul.");
+      return;
+    }
+
+    btn.disabled = true;
+    divEstat.innerHTML = "<small><em>Llegint el full de càlcul i processant les dades...</em></small>";
+
+    google.script.run
+      .withSuccessHandler(function(resposta) {
+        btn.disabled = false;
+        if (resposta.success) {
+          divEstat.innerHTML = `<span style="color: green; font-weight: bold;">
+            <i class="fa-solid fa-circle-check"></i> S'han importat correctament ${resposta.count} alumnes al curs ${curs}.
+          </span>`;
+          document.getElementById('urlFullImport').value = "";
+        } else {
+          divEstat.innerHTML = `<span style="color: red;"><i class="fa-solid fa-circle-exclamation"></i> Error en la importació: ${resposta.error}</span>`;
+        }
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        divEstat.innerHTML = `<span style="color: red;"><i class="fa-solid fa-circle-exclamation"></i> Error de connexió: ${err.message}</span>`;
+      })
+      .importarAlumnesMassiu(urlFull, curs);
+  }
+
+  function toggleImportacioMassiva() {
+    const panell = document.getElementById('panellImportacioMassiva');
+    const icona = document.getElementById('iconaDesplegarImport');
+    
+    if (panell.style.display === 'none' || panell.style.display === '') {
+      panell.style.display = 'block';
+      icona.classList.remove('fa-chevron-down');
+      icona.classList.add('fa-chevron-up');
+    } else {
+      panell.style.display = 'none';
+      icona.classList.remove('fa-chevron-up');
+      icona.classList.add('fa-chevron-down');
+    }
+  }
+
+  // =================================================================================
+  // SECCIÓ AVALUACIÓ (PESTANYA PER PROJECTE I 3 SUB-PESTANYES PER PROJECTE)
+  // =================================================================================
+
+  function carregarProjectesActius() {
+    const tabsContainer = document.getElementById("tabsProjectesAvaluacio");
+    const contentContainer = document.getElementById("contingutProjecteActiu");
+    
+    if (!window.DOCENT_ACTUAL || !window.PROJECTES || !Array.isArray(window.PROJECTES)) {
+      console.warn("Dades no disponibles: window.DOCENT_ACTUAL o window.PROJECTES no estan inicialitzats.");
+      return [];
+    }
+
+    const emailDocent = (window.DOCENT_ACTUAL.email || '').toLowerCase().trim();
+
+    let projectesActius = window.PROJECTES.filter(p => {
+      const estatClean = (p.estat || '').toLowerCase().trim();
+      const estatValid = (estatClean === "actiu");
+      
+      const esLider = Array.isArray(p.liders) && p.liders.some(lider => 
+        (lider.email || '').toLowerCase().trim() === emailDocent
+      );
+
+      return estatValid && esLider;
+    });
+
+    if (!tabsContainer || !contentContainer) return projectesActius;
+
+    if (projectesActius.length === 0) {
+      tabsContainer.innerHTML = '';
+      contentContainer.innerHTML = `
+        <div style="padding: 24px; background: #f8fafc; border: 1px dashed var(--border-color, #e2e8f0); border-radius: 8px; text-align: center; color: var(--text-muted, #64748b);">
+          <i class="fa-solid fa-folder-open fa-2x" style="margin-bottom: 8px; display: block; color: var(--accent);"></i>
+          No tens cap projecte actiu assignat com a líder actualment.
+        </div>
+      `;
+      return projectesActius;
+    }
+
+    window.PROJECTES_CACHE = window.PROJECTES_CACHE || {};
+    let htmlTabs = '';
+
+    projectesActius.forEach((proj, index) => {
+      const projId = proj.id_projectes || `proj_${index}`;
+      window.PROJECTES_CACHE[projId] = proj;
+      const activeClass = index === 0 ? 'active' : '';
+
+      htmlTabs += `
+        <button type="button" class="tab-btn ${activeClass}" id="tabProjBtn_${projId}" onclick="seleccionarProjecteAvaluacio('${projId}')" style="white-space: nowrap;">
+          <i class="fa-solid fa-folder-open"></i> ${proj.nom} (${proj.nivell})
+        </button>
+      `;
+    });
+
+    tabsContainer.innerHTML = htmlTabs;
+
+    const primerProjId = projectesActius[0].id_projectes || 'proj_0';
+    seleccionarProjecteAvaluacio(primerProjId);
+
+    return projectesActius;
+  }
+
+  function seleccionarProjecteAvaluacio(projId, subtabInicial = 'plani') {
+    const tabsContainer = document.getElementById("tabsProjectesAvaluacio");
+    const contentContainer = document.getElementById("contingutProjecteActiu");
+    if (!tabsContainer || !contentContainer) return;
+
+    tabsContainer.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    const btnActiu = document.getElementById(`tabProjBtn_${projId}`);
+    if (btnActiu) {
+      btnActiu.classList.add('active');
+    }
+
+    const proj = (window.PROJECTES_CACHE && window.PROJECTES_CACHE[projId]) ||
+                 (window.PROJECTES || []).find(p => p.id_projectes === projId);
+
+    if (!proj) return;
+    window.PROJECTES_CACHE = window.PROJECTES_CACHE || {};
+    window.PROJECTES_CACHE[projId] = proj;
+
+    contentContainer.innerHTML = `
+      <!-- SUB-PESTANYES DEL PROJECTE -->
+      <div class="admin-tabs" style="background: #f8fafc; padding: 6px 8px 0 8px; border-radius: 8px 8px 0 0; margin-bottom: 16px;">
+        <button type="button" class="tab-btn ${subtabInicial === 'plani' ? 'active' : ''}" id="subTabProjPlani_${projId}" onclick="canviarSubTabProjecte('${projId}', 'plani')">
+          <i class="fa-solid fa-sitemap"></i> Planificació i Organització
+        </button>
+        <button type="button" class="tab-btn ${subtabInicial === 'notes' ? 'active' : ''}" id="subTabProjNotes_${projId}" onclick="canviarSubTabProjecte('${projId}', 'notes')">
+          <i class="fa-solid fa-file-signature"></i> Entrada de Qualificacions
+        </button>
+        <button type="button" class="tab-btn ${subtabInicial === 'informes' ? 'active' : ''}" id="subTabProjInformes_${projId}" onclick="canviarSubTabProjecte('${projId}', 'informes')">
+          <i class="fa-solid fa-file-invoice"></i> Avaluació i Informes
+        </button>
+      </div>
+
+      <!-- 1. PLANIFICACIÓ I ORGANITZACIÓ -->
+      <div id="paneProjPlani_${projId}" class="proj-subpane" style="display: ${subtabInicial === 'plani' ? 'block' : 'none'};">
+        <div style="background: #ffffff; border: 1px solid var(--border-color, #e2e8f0); border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 14px 18px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 style="margin: 0; color: #0f172a; font-size: 1.1rem;">📘 ${proj.nom} - ${proj.bloc || ''} <span style="font-size:0.85rem; color:#64748b;">(${proj.nivell})</span></h3>
+              <span style="font-size: 0.8rem; color: #64748b;">ID: ${projId}</span>
+            </div>
+          </div>
+
+          <h4 style="margin-top: 0; color: #1e293b;">
+            <i class="fa-solid fa-sitemap" style="color: var(--accent); margin-right: 8px;"></i> Organització i Planificació del Projecte
+          </h4>
+          <p style="color: var(--text-muted, #64748b); font-size: 0.9rem;">Espai per planificar el projecte i organitzar el treball cooperatiu.</p>
+
+          <div style="padding: 32px; background: #f8fafc; border: 1px dashed var(--border-color, #cbd5e1); border-radius: 8px; text-align: center; color: var(--text-muted, #64748b); margin-top: 16px;">
+            <i class="fa-solid fa-pen-to-square fa-2x" style="margin-bottom: 8px; display: block; color: var(--accent);"></i>
+            Espai reservat per a la matriu de planificació i organització de <strong>${proj.nom}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. ENTRADA DE QUALIFICACIONS -->
+      <div id="paneProjNotes_${projId}" class="proj-subpane" style="display: ${subtabInicial === 'notes' ? 'block' : 'none'};">
+        ${generarHtmlDetallProjecte(proj, 'notes')}
+      </div>
+
+      <!-- 3. AVALUACIÓ I INFORMES -->
+      <div id="paneProjInformes_${projId}" class="proj-subpane" style="display: ${subtabInicial === 'informes' ? 'block' : 'none'};">
+        ${generarHtmlDetallProjecte(proj, 'bulletins')}
+      </div>
+    `;
+
+    carregarDadesSeguiment(projId);
+    if (proj.seguiment) {
+      carregarDadesSeguimentDiari(projId);
+    }
+  }
+
+  function canviarSubTabProjecte(projId, subtab) {
+    const panePlani = document.getElementById(`paneProjPlani_${projId}`);
+    const paneNotes = document.getElementById(`paneProjNotes_${projId}`);
+    const paneInformes = document.getElementById(`paneProjInformes_${projId}`);
+
+    const btnPlani = document.getElementById(`subTabProjPlani_${projId}`);
+    const btnNotes = document.getElementById(`subTabProjNotes_${projId}`);
+    const btnInformes = document.getElementById(`subTabProjInformes_${projId}`);
+
+    if (panePlani) panePlani.style.display = (subtab === 'plani') ? 'block' : 'none';
+    if (paneNotes) paneNotes.style.display = (subtab === 'notes') ? 'block' : 'none';
+    if (paneInformes) paneInformes.style.display = (subtab === 'informes') ? 'block' : 'none';
+
+    if (btnPlani) btnPlani.classList.toggle('active', subtab === 'plani');
+    if (btnNotes) btnNotes.classList.toggle('active', subtab === 'notes');
+    if (btnInformes) btnInformes.classList.toggle('active', subtab === 'informes');
+  }
+
+  function generarHtmlDetallProjecte(proj, tipus) {
+    if (!proj) return '';
+
+    const projId = proj.id_projectes;
+
+    window.PROJECTES_CACHE = window.PROJECTES_CACHE || {};
+    window.PROJECTES_CACHE[projId] = proj;
+
+    const projAv = proj.avaluacio;
+
+    if (tipus === 'notes') {
+      const infoSeguiment = obtenirInfoArxiuSeguiment(proj);
+      
+      const materies = Array.isArray(proj.materiesavaluables) ? proj.materiesavaluables : [];
+      let optionsMateries = '<option value="" disabled selected>-- Selecciona Matèria / Àmbit --</option>';
+      materies.forEach(m => {
+        optionsMateries += `<option value="${m}">${m}</option>`;
+      });
+
+      const competenciesObj = parsejarCompetencies(proj);
+      const setCEs = new Set();
+      Object.values(competenciesObj).forEach(val => {
+        if (typeof val === 'string') {
+          val.split(',').forEach(ce => {
+            const net = ce.trim();
+            if (net) setCEs.add(net);
+          });
+        }
+      });
+
+      const llistaCEs = Array.from(setCEs).sort();
+      let optionsCompetencies = '<option value="">-- Selecciona Competència (CE) --</option>';
+      llistaCEs.forEach(ce => {
+        optionsCompetencies += `<option value="${ce}">${ce}</option>`;
+      });
+
+      let enllacSheetHTML = infoSeguiment.url ? `
+        <a href="${infoSeguiment.url}" target="_blank" rel="noopener noreferrer" 
+           style="display: inline-flex; align-items: center; gap: 6px; background: #ecfdf5; color: var(--accent, #047857); border: 1px solid #a7f3d0; padding: 6px 12px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; text-decoration: none;">
+          📊 Obrir Full de Càlcul (Sheets) ↗
+        </a>
+      ` : `
+        <span style="font-size: 0.8rem; color: #ef4444; background: #fef2f2; border: 1px solid #fecaca; padding: 4px 8px; border-radius: 6px;">
+          ⚠️ Full no trobat
+        </span>
+      `;
+
+      return `
+        <div style="background: #ffffff; border: 1px solid var(--border-color, #e2e8f0); border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          
+          <!-- TARGETA SUPERIOR -->
+          <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 14px 18px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 style="margin: 0; color: #0f172a; font-size: 1.1rem;">📘 ${proj.nom} - ${proj.bloc} <span style="font-size:0.85rem; color:#64748b;">(${proj.nivell})</span></h3>
+              <span style="font-size: 0.8rem; color: #64748b;">ID: ${projId}</span>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+              ${enllacSheetHTML}
+              <button class="btn-secondary" onclick="carregarDadesSeguiment('${projId}')" style="font-size: 0.82rem; padding: 6px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                🔄 Sincronitzar
+              </button>
+            </div>
+          </div>
+
+          <!-- SUB-PESTANYES PRINCIPALS (ZONA 1 / ZONA 2) -->
+          <div class="subnav-tabs-eval" style="display: flex; background: #f1f5f9; padding: 4px; border-radius: 8px; margin-bottom: 20px; gap: 4px;">
+            <button id="subtabBtnActivitat_${projId}" class="subtab-eval-btn active" onclick="canviarSubTabNotes('activitats', '${projId}')" style="flex: 1; padding: 10px; border: none; border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; background: #ffffff; color: var(--accent, #047857); box-shadow: 0 1px 2px rgba(0,0,0,0.08);">
+              ➕ Zona 1: Configuració d'Activitats i Seguiment
+            </button>
+            <button id="subtabBtnNotes_${projId}" class="subtab-eval-btn" onclick="canviarSubTabNotes('notes', '${projId}')" style="flex: 1; padding: 10px; border: none; border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; background: transparent; color: #64748b;">
+              📝 Zona 2: Posar Notes i Qualificacions
+            </button>
+          </div>
+
+          <!-- ZONA 1: CONFIGURACIÓ (ACTIVITATS + SEGUIMENT) -->
+          <div id="zonaAfegirActivitat_${projId}" class="zona-eval-content" style="display: block;">
+            
+            <!-- SECCIÓ A: AFEGIR NOVA ACTIVITAT PUNTUABLE -->
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px; margin-bottom: 20px;">
+              <h4 style="margin-top: 0; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-square-plus" style="color: var(--accent, #047857);"></i> Afegir Activitat d'Avaluació al Full de Càlcul
+              </h4>
+              <p style="font-size: 0.83rem; color: #64748b; margin-top: -6px;">Aquesta informació s'afegirà automàticament com a nova columna al full de seguiment.</p>
+              
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 15px;">
+                <div>
+                  <label style="font-size: 0.8rem; font-weight: 600; color: #475569;">1. Nom de l'Activitat *</label>
+                  <input type="text" id="actNom_${projId}" class="form-control" placeholder="Ex: ACTIVITAT 3, Dossier, Examen..." style="width:100%; padding:8px; margin-top:4px; border:1px solid #cbd5e1; border-radius:6px;" />
+                </div>
+
+                <div>
+                  <label style="font-size: 0.8rem; font-weight: 600; color: #475569;">2. Matèria / Àmbit *</label>
+                  <select id="actMateria_${projId}" class="form-control" onchange="actualitzarDesplegableCompetencies('${projId}')" style="width:100%; padding:8px; margin-top:4px; border:1px solid #cbd5e1; border-radius:6px;">
+                    ${optionsMateries}
+                  </select>
+                </div>
+
+                <div>
+                  <label style="font-size: 0.8rem; font-weight: 600; color: #475569;">3. Competència Específica (CE)</label>
+                  <select id="actComp_${projId}" class="form-control" style="width:100%; padding:8px; margin-top:4px; border:1px solid #cbd5e1; border-radius:6px;">
+                    ${optionsCompetencies}
+                  </select>
+                </div>
+
+                <div>
+                  <label style="font-size: 0.8rem; font-weight: 600; color: #475569;">4. Corrector / Docent</label>
+                  <input type="text" id="actCorrector_${projId}" class="form-control" value="${window.DOCENT_ACTUAL ? window.DOCENT_ACTUAL.nom + ' ' + window.DOCENT_ACTUAL.cognoms : ''}" style="width:100%; padding:8px; margin-top:4px; border:1px solid #cbd5e1; border-radius:6px;" />
+                </div>
+
+                <div>
+                  <label style="font-size: 0.8rem; font-weight: 600; color: #475569;">5. Tipus d'Avaluació *</label>
+                  <select id="actTipus_${projId}" class="form-control" style="width:100%; padding:8px; margin-top:4px; border:1px solid #cbd5e1; border-radius:6px;">
+                    <option value="Qual">Qualificació (Qual: NP, AS, AN, AE)</option>
+                    <option value="Fet/No fet">Fet / No fet (Fet, Millorable, No fet)</option>
+                    <option value="Numeric">Nota Numèrica (0 - 10)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="margin-top: 18px; display: flex; align-items: center; justify-content: space-between;">
+                <span id="statusAfegirAct_${projId}" style="font-size: 0.85rem; font-weight: 600;"></span>
+                <button type="button" class="btn-primary" onclick="guardarNovaActivitat('${projId}')" style="background: var(--accent, #047857); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                  💾 Afegir Activitat al Full de Càlcul
+                </button>
+              </div>
+            </div>
+
+            <!-- SECCIÓ B: AFEGIR SEGUIMENT DIARI -->
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 18px;">
+              <h4 style="margin-top: 0; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-calendar-check" style="color: var(--accent, #047857);"></i> Generar Full de Seguiment Diari
+              </h4>
+              <p style="font-size: 0.83rem; color: #64748b; margin-top: -6px;">
+                Indica el nombre d'ítems que vols avaluar diàriament i escriu el nom de cadascun. Això crearà la pestanya <strong>"Seguiment Diari"</strong> al full de càlcul.
+              </p>
+
+              <div style="margin: 14px 0 16px 0; max-width: 280px;">
+                <label style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">
+                  Quants ítems vols avaluar diàriament? *
+                </label>
+                <input type="number" id="numItemsSeguiment_${projId}" min="1" max="15" placeholder="Ex: 3" 
+                       oninput="generarInputsItemsSeguiment('${projId}')" 
+                       style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600; font-size: 0.9rem;" />
+              </div>
+
+              <div id="contenidorItemsSeguiment_${projId}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px;"></div>
+
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <span id="statusSeguimentDiari_${projId}" style="font-size: 0.85rem; font-weight: 600;"></span>
+                <button type="button" id="btnCrearSeguiment_${projId}" onclick="guardarSeguimentDiariBackend('${projId}')" 
+                        style="background: var(--accent, #047857); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
+                  <i class="fa-solid fa-table-list"></i> Crear Full de Seguiment Diari
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ZONA 2: POSAR NOTES I QUALIFICACIONS -->
+          <div id="zonaPosarNotes_${projId}" class="zona-eval-content" style="display: none;">
+            
+            <div style="display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px;">
+              <button type="button" id="btnSubZona2Activitats_${projId}" onclick="canviarSubZona2Tab('${projId}', 'activitats')" 
+                      style="padding: 8px 16px; border: none; border-radius: 6px 6px 0 0; font-weight: 600; font-size: 0.88rem; cursor: pointer; background: var(--accent, #047857); color: white;">
+                📋 Activitats Puntuables
+              </button>
+              <button type="button" id="btnSubZona2Seguiment_${projId}" onclick="canviarSubZona2Tab('${projId}', 'seguiment')" 
+                      style="padding: 8px 16px; border: none; border-radius: 6px 6px 0 0; font-weight: 600; font-size: 0.88rem; cursor: pointer; background: #f1f5f9; color: #475569;">
+                📅 Seguiment Diari
+              </button>
+            </div>
+
+            <div id="paneSubZona2Activitats_${projId}" style="display: block;">
+              <div id="accionsNotes_${projId}" style="margin-bottom: 16px; background: #f8fafc; padding: 12px 16px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <span style="font-size:0.85rem; color:#64748b;">Carregant opcions d'avaluació...</span>
+              </div>
+
+              <div class="table-container" style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+                <table class="taskTable" id="taulaNotes_${projId}">
+                  <thead>
+                    <tr id="headersNotes_${projId}">
+                      <th>Alumne / Grup</th>
+                      <th>Grup</th>
+                      <th>Carregant...</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bodyNotes_${projId}">
+                    <tr>
+                      <td colspan="3" style="text-align:center; padding:20px; color:#94a3b8; font-style:italic;">
+                        Fes clic a "Sincronitzar" per carregar les activitats i alumnes.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="paneSubZona2Seguiment_${projId}" style="display: none;">
+              <div style="padding: 40px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; color: #64748b;">
+                <i class="fa-solid fa-calendar-days fa-2x" style="margin-bottom: 12px; display: block; color: #94a3b8;"></i>
+                <h4 style="margin: 0 0 6px 0; color: #334155;">Pestanya de Seguiment Diari</h4>
+                <p style="margin: 0; font-size: 0.85rem;">Aquest apartat es carregarà automàticament quan el full de seguiment diari estigui configurat.</p>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      `;
+
+    } else {
+      if (!projAv) {
+        return `
+          <div style="background: #ffffff; border: 1px solid var(--border-color, #e2e8f0); border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+            
+            <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <h3 style="margin: 0; color: #0f172a; font-size: 1.15rem;">
+                  <i class="fa-solid fa-file-invoice" style="color: var(--accent, #047857); margin-right: 8px;"></i> 
+                  Bulletins i Informes: ${proj.nom}
+                </h3>
+                <span style="font-size: 0.83rem; color: #64748b;">Nivell: <strong>${proj.nivell}</strong> | Bloc: <strong>${proj.bloc}</strong> | ID: ${projId}</span>
+              </div>
+            </div>
+
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 20px; margin-bottom: 20px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                <div>
+                  <h4 style="margin: 0 0 6px 0; color: #1e293b; display: flex; align-items: center; gap: 8px; font-size: 1rem;">
+                    <i class="fa-solid fa-bolt" style="color: var(--accent, #047857);"></i> Preparar la base de dades per a l'avaluació
+                  </h4>
+                  <p style="margin: 0; font-size: 0.83rem; color: #64748b;">
+                    Aquest botó activa l'avaluació al backend de GAS per preparar les pestanyes de les matèries i seleccionar les activitats avaluables.
+                  </p>
+                </div>
+
+                <div>
+                  <button type="button" id="btnActivarAvaluacio_${projId}" class="btn-primary" onclick="activarAvaluacioProjecte('${projId}')" style="background: var(--accent, #047857); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem;">
+                    <i class="fa-solid fa-play"></i> Activar Avaluació de ${proj.nom}
+                  </button>
+                </div>
+              </div>
+
+              <div id="msgStatusActivarAvaluacio_${projId}" style="display: none; margin-top: 16px; padding: 12px 14px; border-radius: 6px; font-size: 0.85rem; font-weight: 600;"></div>
+            </div>
+
+            <div id="contenidorExportacio_${projId}" style="padding: 30px; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 8px; text-align: center; color: #64748b;">
+              <i class="fa-solid fa-print fa-2x" style="margin-bottom: 10px; display: block; color: #94a3b8;"></i>
+              Una vegada activada l'avaluació, aquí apareixeran les opcions per escollir les activitats que qualificaran els àmbits del projecte.
+            </div>
+
+          </div>
+        `;
+      } 
+      
+      setTimeout(() => carregarVistaAvaluacioFinalAutomatica(projId), 100);
+
+      return `
+        <div style="background: #ffffff; border: 1px solid var(--border-color, #e2e8f0); border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+          <div id="contenidorExportacio_${projId}">
+            <div style="padding: 40px; text-align: center; color: #2563eb;">
+              <i class="fa-solid fa-circle-notch fa-spin fa-2x" style="margin-bottom: 12px; display: block;"></i>
+              Carregant la Vista d'Avaluació Final del projecte <strong>${proj.nom}</strong>...
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  function canviarSubZona2Tab(projId, pestanya) {
+    const paneAct = document.getElementById(`paneSubZona2Activitats_${projId}`);
+    const paneSeg = document.getElementById(`paneSubZona2Seguiment_${projId}`);
+    const btnAct = document.getElementById(`btnSubZona2Activitats_${projId}`);
+    const btnSeg = document.getElementById(`btnSubZona2Seguiment_${projId}`);
+
+    if (pestanya === 'activitats') {
+      if (paneAct) paneAct.style.display = 'block';
+      if (paneSeg) paneSeg.style.display = 'none';
+      if (btnAct) { btnAct.style.background = 'var(--accent, #047857)'; btnAct.style.color = 'white'; }
+      if (btnSeg) { btnSeg.style.background = '#f1f5f9'; btnSeg.style.color = '#475569'; }
+    } else {
+      if (paneAct) paneAct.style.display = 'none';
+      if (paneSeg) paneSeg.style.display = 'block';
+      if (btnAct) { btnAct.style.background = '#f1f5f9'; btnAct.style.color = '#475569'; }
+      if (btnSeg) { btnSeg.style.background = 'var(--accent, #047857)'; btnSeg.style.color = 'white'; }
+
+      carregarDadesSeguimentDiari(projId);
+    }
+  }
+
+  function generarInputsItemsSeguiment(projId) {
+    const numInput = document.getElementById(`numItemsSeguiment_${projId}`);
+    const container = document.getElementById(`contenidorItemsSeguiment_${projId}`);
+    if (!numInput || !container) return;
+
+    const quantitat = parseInt(numInput.value, 10) || 0;
+    container.innerHTML = "";
+
+    if (quantitat <= 0) return;
+
+    for (let i = 1; i <= quantitat; i++) {
+      container.innerHTML += `
+        <div style="background: white; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px;">
+          <label style="font-size: 0.78rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">
+            Nom de l'Ítem ${i} *
+          </label>
+          <input type="text" class="input-item-seguiment_${projId}" 
+                 placeholder="Ex: Actitud, Puntualitat..." 
+                 style="width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.85rem;" />
+        </div>
+      `;
+    }
+  }
+
+  function guardarSeguimentDiariBackend(projId) {
+    const proj = window.PROJECTES_CACHE ? window.PROJECTES_CACHE[projId] : null;
+    const infoSeguiment = obtenirInfoArxiuSeguiment(proj);
+    const fileId = infoSeguiment ? infoSeguiment.id : null;
+    const statusBox = document.getElementById(`statusSeguimentDiari_${projId}`);
+    const btn = document.getElementById(`btnCrearSeguiment_${projId}`);
+
+    const container = document.getElementById(`contenidorItemsSeguiment_${projId}`);
+    const inputs = container ? container.querySelectorAll('input') : [];
+    const items = [];
+
+    inputs.forEach(inp => {
+      const val = inp.value.trim();
+      if (val !== '') {
+        items.push(val);
+      }
+    });
+
+    if (items.length === 0) {
+      if (statusBox) {
+        statusBox.style.color = '#dc2626';
+        statusBox.innerText = "⚠️ Indica el nombre d'ítems i omple almenys un dels camps.";
+      }
+      return;
+    }
+
+    const payload = {
+      projId: projId,
+      fileId: fileId,
+      items: items
+    };
+
+    if (btn) btn.disabled = true;
+    if (statusBox) {
+      statusBox.style.color = '#2563eb';
+      statusBox.innerText = '⏳ Generant full de seguiment diari...';
+    }
+
+    google.script.run
+      .withSuccessHandler(function(resposta) {
+        if (btn) btn.disabled = false;
+        if (statusBox) {
+          statusBox.style.color = 'var(--accent, #047857)';
+          statusBox.innerText = '✅ Full de seguiment diari creat i base de dades actualitzada!';
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (btn) btn.disabled = false;
+        if (statusBox) {
+          statusBox.style.color = '#dc2626';
+          statusBox.innerText = '❌ Error: ' + err.message;
+        }
+      })
+      .crearFullSeguimentDiariBackend(payload);
+  }
+
+  function parsejarCompetencies(proj) {
+    if (!proj || !proj.competencies) return {};
+    let comp = proj.competencies;
+    if (typeof comp === 'string') {
+      try {
+        comp = JSON.parse(comp);
+      } catch (e) {
+        console.error("Error en parsejar JSON de competències:", e);
+        return {};
+      }
+    }
+    
+    return (typeof comp === 'object' && comp !== null) ? comp : {};
+  }
+
+  function actualitzarDesplegableCompetencies(projId) {
+    const proj = window.PROJECTES_CACHE ? window.PROJECTES_CACHE[projId] : null;
+    const selectMateria = document.getElementById("actMateria_" + projId);
+    const selectComp = document.getElementById("actComp_" + projId);
+
+    if (!selectComp) return;
+
+    const materiaSel = selectMateria ? selectMateria.value : '';
+    const competenciesObj = parsejarCompetencies(proj);
+
+    let llistaCEs = [];
+
+    if (materiaSel && competenciesObj[materiaSel]) {
+      llistaCEs = competenciesObj[materiaSel].split(',').map(c => c.trim()).filter(Boolean);
+    } else {
+      const setCEs = new Set();
+      Object.values(competenciesObj).forEach(val => {
+        if (typeof val === 'string') {
+          val.split(',').forEach(ce => {
+            const net = ce.trim();
+            if (net) setCEs.add(net);
+          });
+        }
+      });
+      llistaCEs = Array.from(setCEs).sort();
+    }
+
+    let htmlOptions = '<option value="">-- Selecciona Competència (CE) --</option>';
+    llistaCEs.forEach(ce => {
+      htmlOptions += `<option value="${ce}">${ce}</option>`;
+    });
+
+    selectComp.innerHTML = htmlOptions;
+  }
+
+  function obtenirInfoArxiuSeguiment(proj) {
+    if (!proj) return { id: null, url: null };
+
+    const buscarEnLlista = (llista) => {
+      if (!llista) return null;
+      let items = llista;
+      
+      if (typeof llista === 'string') {
+        try { 
+          items = JSON.parse(llista); 
+        } catch (e) { 
+          items = []; 
+        }
+      }
+
+      if (Array.isArray(items)) {
+        for (let item of items) {
+          if (typeof item === 'object' && item !== null) {
+            if (item.nom && item.nom.toLowerCase().includes('seguiment')) {
+              const fileId = item.id;
+              const fileUrl = item.url || ("https://" + "docs.google.com/spreadsheets/d/" + fileId + "/edit");
+              return { id: fileId, url: fileUrl };
+            }
+          } 
+          else if (typeof item === 'string') {
+            return {
+              id: item,
+              url: "https://" + "docs.google.com/spreadsheets/d/" + item + "/edit"
+            };
+          }
+        }
+      }
+      return null;
+    };
+
+    return buscarEnLlista(proj.arxius_visibles) || 
+           buscarEnLlista(proj.arxius_invisibles) || 
+           { id: null, url: null };
+  }
+
+  function obtenirIdArxiuSeguiment(proj) {
+    const info = obtenirInfoArxiuSeguiment(proj);
+    return info ? info.id : null;
+  }
+
+  function canviarSubTabNotes(subtab, projId) {
+    const btnAct = document.getElementById(`subtabBtnActivitat_${projId}`);
+    const btnNotes = document.getElementById(`subtabBtnNotes_${projId}`);
+    const zonaAct = document.getElementById(`zonaAfegirActivitat_${projId}`);
+    const zonaNotes = document.getElementById(`zonaPosarNotes_${projId}`);
+
+    if (!btnAct || !btnNotes || !zonaAct || !zonaNotes) return;
+
+    if (subtab === 'activitats') {
+      btnAct.style.background = '#ffffff';
+      btnAct.style.color = "var(--accent)";
+      btnAct.style.boxShadow = '0 1px 2px rgba(0,0,0,0.08)';
+
+      btnNotes.style.background = 'transparent';
+      btnNotes.style.color = '#64748b';
+      btnNotes.style.boxShadow = 'none';
+
+      zonaAct.style.display = 'block';
+      zonaNotes.style.display = 'none';
+    } else {
+      btnNotes.style.background = '#ffffff';
+      btnNotes.style.color = "var(--accent)";
+      btnNotes.style.boxShadow = '0 1px 2px rgba(0,0,0,0.08)';
+
+      btnAct.style.background = 'transparent';
+      btnAct.style.color = '#64748b';
+      btnAct.style.boxShadow = 'none';
+
+      zonaAct.style.display = 'none';
+      zonaNotes.style.display = 'block';
+    }
+  }
+
+  function guardarNovaActivitat(projId) {
+    const proj = (window.PROJECTES || []).find(p => p.id_projectes === projId) || (window.PROJECTES_CACHE && window.PROJECTES_CACHE[projId]);
+    if (!proj) return;
+
+    const fileId = obtenirIdArxiuSeguiment(proj);
+    if (!fileId) {
+      alert("❌ No s'ha trobat cap arxiu de 'Seguiment' vinculat a aquest projecte.");
+      return;
+    }
+
+    const nomAct = document.getElementById(`actNom_${projId}`).value.trim();
+    const materia = document.getElementById(`actMateria_${projId}`).value;
+    const comp = document.getElementById(`actComp_${projId}`).value.trim();
+    const corrector = document.getElementById(`actCorrector_${projId}`).value.trim();
+    const tipus = document.getElementById(`actTipus_${projId}`).value;
+
+    if (!nomAct || !materia) {
+      alert("Si us plau, omple com a mínim el Nom de l'activitat i la Matèria.");
+      return;
+    }
+
+    const statusEl = document.getElementById(`statusAfegirAct_${projId}`);
+    statusEl.innerText = "⏳ Afegint activitat al full de càlcul...";
+    statusEl.style.color = "#2563eb";
+
+    const dadesActivitat = {
+      nom: nomAct,
+      materia: materia,
+      competencia: comp,
+      corrector: corrector,
+      tipus: tipus
+    };
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          statusEl.innerText = "✅ " + (res || "Activitat afegida correctament!");
+          statusEl.style.color = "#16a34a";
+
+          document.getElementById(`actNom_${projId}`).value = '';
+          document.getElementById(`actComp_${projId}`).value = '';
+
+          carregarDadesSeguiment(projId);
+        })
+        .withFailureHandler(function(err) {
+          statusEl.innerText = "❌ Error: " + err.message;
+          statusEl.style.color = "#dc2626";
+        })
+        .afegirActivitatSeguiment(fileId, dadesActivitat);
+    } else {
+      setTimeout(() => {
+        statusEl.innerText = "✔ Activitat afegida (Mode simulació local)";
+        statusEl.style.color = "#16a34a";
+      }, 1000);
+    }
+  }
+
+  function carregarDadesSeguiment(projId) {
+    const proj = (window.PROJECTES || []).find(p => p.id_projectes === projId) || (window.PROJECTES_CACHE && window.PROJECTES_CACHE[projId]);
+    if (!proj) return;
+
+    const fileId = obtenirIdArxiuSeguiment(proj);
+    if (!fileId) return;
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function(dades) {
+          renderitzarTaulaNotesSeguiment(projId, dades);
+        })
+        .withFailureHandler(function(err) {
+          console.error("Error en carregar dades de seguiment:", err);
+        })
+        .obtenirDadesSeguiment(fileId);
+    }
+  }
+
+  window.DADES_SEGUIMENT_CACHE = {};
+
+  function renderitzarTaulaNotesSeguiment(projId, dades) {
+    if (!dades || !dades.activitats) return;
+
+    window.DADES_SEGUIMENT_CACHE[projId] = dades;
+
+    const grupsSet = new Set();
+    (dades.alumnes || []).forEach(a => {
+      if (a.grup && a.grup.trim() !== '') {
+        grupsSet.add(a.grup.trim());
+      }
+    });
+    const llistaGrups = Array.from(grupsSet).sort();
+
+    const containerAccions = document.getElementById("accionsNotes_" + projId);
+    if (containerAccions) {
+      let selectActHTML = `<option value="TOTES">--- Matriu Completa (Totes les activitats) ---</option>`;
+      dades.activitats.forEach(act => {
+        selectActHTML += `<option value="${act.nom}">${act.nom} (${act.materia || 'Sense matèria'})</option>`;
+      });
+
+      let selectGrupHTML = `<option value="TOTS">--- Tots els Grups ---</option>`;
+      llistaGrups.forEach(g => {
+        selectGrupHTML += `<option value="${g}">${g}</option>`;
+      });
+
+      containerAccions.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          
+          <div>
+            <label style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 2px;">Activitat:</label>
+            <select id="selectActivitatAvaluar_${projId}" onchange="renderitzarFormulariActivitat('${projId}')" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; background: #fff;">
+              ${selectActHTML}
+            </select>
+          </div>
+
+          <div>
+            <label style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 2px;">Grup:</label>
+            <select id="selectGrupAvaluar_${projId}" onchange="renderitzarFormulariActivitat('${projId}')" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; background: #fff;">
+              ${selectGrupHTML}
+            </select>
+          </div>
+
+          <div style="margin-left: auto; align-self: flex-end;">
+            <button type="button" class="btn-primary" onclick="guardarQualificacionsActuals('${projId}')" style="background:var(--accent); color:white; border:none; padding:8px 16px; border-radius:6px; font-size:0.85rem; cursor:pointer; font-weight:600;">
+              💾 Desa les Notes a Google Sheets
+            </button>
+          </div>
+
+        </div>
+      `;
+    }
+
+    renderitzarFormulariActivitat(projId);
+  }
+
+  function obtenirEstilNota(valor) {
+    const valNorm = (valor || '').toString().trim().toLowerCase();
+    
+    switch (valNorm) {
+      case 'ae':
+      case 'fet':
+        return { bg: '#d5e8d4', text: '#000000' };
+      case 'as':
+        return { bg: '#fff2cc', text: '#000000' };
+      case 'an':
+        return { bg: '#ffe6cc', text: '#000000' };
+      case 'na':
+      case 'no fet':
+        return { bg: '#f8cecc', text: '#000000' };
+      case 'np':
+        return { bg: '#8f8f8f', text: '#ffffff' };
+      default:
+        return { bg: '#ffffff', text: '#334155' };
+    }
+  }
+
+  function canviarColorSelectNota(selectEl) {
+    const estil = obtenirEstilNota(selectEl.value);
+    selectEl.style.backgroundColor = estil.bg;
+    selectEl.style.color = estil.text;
+  }
+
+  function renderitzarFormulariActivitat(projId) {
+    const dades = window.DADES_SEGUIMENT_CACHE[projId];
+    if (!dades) return;
+
+    const selectActEl = document.getElementById("selectActivitatAvaluar_" + projId);
+    const selectGrupEl = document.getElementById("selectGrupAvaluar_" + projId);
+
+    const actSeleccionada = selectActEl ? selectActEl.value : 'TOTES';
+    const grupSeleccionat = selectGrupEl ? selectGrupEl.value : 'TOTS';
+
+    const headersRow = document.getElementById("headersNotes_" + projId);
+    const bodyRows = document.getElementById("bodyNotes_" + projId);
+
+    if (!headersRow || !bodyRows) return;
+
+    let alumnesFiltrats = dades.alumnes || [];
+    if (grupSeleccionat !== 'TOTS') {
+      alumnesFiltrats = alumnesFiltrats.filter(a => (a.grup || '').trim() === grupSeleccionat);
+    }
+
+const crearBotoEspai = (espai) => {
+      if (!espai || String(espai).trim() === '') return '<span style="color:#cbd5e1;">-</span>';
+      let url = String(espai).trim();
+      const httpPrefix = 'http:/' + '/';
+      const httpsPrefix = 'https:/' + '/';
+      if (!url.startsWith(httpPrefix) && !url.startsWith(httpsPrefix)) {
+        url = httpsPrefix + url;
+      }
+      return (
+        '<a href="' + url + '" target="_blank" rel="noopener noreferrer" ' +
+        'style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; border-radius: 5px; font-size: 0.78rem; font-weight: 600; text-decoration: none;">' +
+        '📂 Espai ↗</a>'
+      );
+    };
+
+    const generarCampNota = (alumneNom, actNom, tipusAct, notaActual, esMatriu = false) => {
+      const tipusNorm = (tipusAct || '').toString().toLowerCase().trim();
+      const styleAmplada = esMatriu ? 'min-width: 65px;' : 'min-width: 100px;';
+      const stylePadding = esMatriu ? 'padding: 4px;' : 'padding: 6px;';
+      const styleMidaFont = esMatriu ? 'font-size: 0.85rem;' : 'font-size: 0.9rem;';
+      
+      const estilInicial = obtenirEstilNota(notaActual);
+      const styleColorsInicial = `background-color: ${estilInicial.bg}; color: ${estilInicial.text};`;
+
+      if (tipusNorm.includes('qual')) {
+        const opcionsQual = ['', 'AE', 'AN', 'AS', 'NA', 'NP'];
+        let htmlSelect = `<select class="input-nota" data-alumne="${alumneNom}" data-act="${actNom}" onchange="canviarColorSelectNota(this)" style="${styleAmplada} ${stylePadding} ${styleMidaFont} ${styleColorsInicial} text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; font-weight: 600; cursor: pointer;">`;
+        
+        opcionsQual.forEach(op => {
+          const selected = (notaActual || '').toString().trim() === op ? 'selected' : '';
+          const etiqueta = op === '' ? '-' : op;
+          htmlSelect += `<option value="${op}" ${selected}>${etiqueta}</option>`;
+        });
+        
+        htmlSelect += `</select>`;
+        return htmlSelect;
+      }
+
+      if (tipusNorm.includes('fet')) {
+        const opcionsFet = ['', 'Fet', 'No Fet'];
+        let htmlSelect = `<select class="input-nota" data-alumne="${alumneNom}" data-act="${actNom}" onchange="canviarColorSelectNota(this)" style="${styleAmplada} ${stylePadding} ${styleMidaFont} ${styleColorsInicial} text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; font-weight: 600; cursor: pointer;">`;
+        
+        opcionsFet.forEach(op => {
+          const selected = (notaActual || '').toString().trim().toLowerCase() === op.toLowerCase() ? 'selected' : '';
+          const etiqueta = op === '' ? '-' : op;
+          htmlSelect += `<option value="${op}" ${selected}>${etiqueta}</option>`;
+        });
+
+        htmlSelect += `</select>`;
+        return htmlSelect;
+      }
+
+      return `
+        <input type="text" class="input-nota" data-alumne="${alumneNom}" data-act="${actNom}" value="${notaActual || ''}" placeholder="Nota..." style="${styleAmplada} ${stylePadding} ${styleMidaFont} text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; font-weight: 600;" />
+      `;
+    };
+
+    if (actSeleccionada === 'TOTES') {
+      let htmlHeaders = `<th>Alumne / Grup</th><th>Grup</th><th style="text-align:center;">Espai</th>`;
+      dades.activitats.forEach(act => {
+        htmlHeaders += `
+          <th style="text-align:center;">
+            <div>${act.nom}</div>
+            <div style="font-size:0.75rem; font-weight:normal; opacity:0.8;">${act.materia || ''}</div>
+          </th>
+        `;
+      });
+      headersRow.innerHTML = htmlHeaders;
+
+      let htmlBody = ``;
+      if (alumnesFiltrats.length === 0) {
+        htmlBody = `<tr><td colspan="${dades.activitats.length + 3}" style="text-align:center; padding:18px; color:#94a3b8;">No s'han trobat alumnes per al grup seleccionat.</td></tr>`;
+      } else {
+        alumnesFiltrats.forEach(alumne => {
+          htmlBody += `<tr>`;
+          htmlBody += `<td style="font-weight:600;">${alumne.nom}</td>`;
+          htmlBody += `<td style="font-size:0.82rem; color:#64748b;">${alumne.grup || ''}</td>`;
+          htmlBody += `<td style="text-align:center;">${crearBotoEspai(alumne.espai)}</td>`;
+
+          dades.activitats.forEach(act => {
+            const notaActual = alumne.notes ? (alumne.notes[act.nom] || '') : '';
+            const elementControl = generarCampNota(alumne.nom, act.nom, act.tipus, notaActual, true);
+            
+            htmlBody += `<td style="text-align:center;">${elementControl}</td>`;
+          });
+          htmlBody += `</tr>`;
+        });
+      }
+      bodyRows.innerHTML = htmlBody;
+
+    } else {
+      const infoAct = dades.activitats.find(a => a.nom === actSeleccionada);
+      const titulacioMat = infoAct && infoAct.materia ? ` (${infoAct.materia})` : '';
+
+      headersRow.innerHTML = `
+        <th style="width:35%;">Alumne / Grup</th>
+        <th style="width:15%;">Grup</th>
+        <th style="text-align:center; width:15%;">Espai</th>
+        <th style="text-align:center; width:35%;">Qualificació: <strong>${actSeleccionada}${titulacioMat}</strong></th>
+      `;
+
+      let htmlBody = ``;
+      if (alumnesFiltrats.length === 0) {
+        htmlBody = `<tr><td colspan="4" style="text-align:center; padding:18px; color:#94a3b8;">No s'han trobat alumnes per al grup seleccionat.</td></tr>`;
+      } else {
+        alumnesFiltrats.forEach(alumne => {
+          const notaActual = alumne.notes ? (alumne.notes[actSeleccionada] || '') : '';
+          const elementControl = generarCampNota(alumne.nom, actSeleccionada, infoAct ? infoAct.tipus : '', notaActual, false);
+
+          htmlBody += `
+            <tr>
+              <td style="font-weight:600;">${alumne.nom}</td>
+              <td style="font-size:0.82rem; color:#64748b;">${alumne.grup || ''}</td>
+              <td style="text-align:center;">${crearBotoEspai(alumne.espai)}</td>
+              <td style="text-align:center;">${elementControl}</td>
+            </tr>
+          `;
+        });
+      }
+      bodyRows.innerHTML = htmlBody;
+    }
+  }
+
+  function guardarQualificacionsActuals(projId) {
+    const proj = (window.PROJECTES || []).find(p => p.id_projectes === projId) || (window.PROJECTES_CACHE && window.PROJECTES_CACHE[projId]);
+    if (!proj) return;
+
+    const fileId = obtenirIdArxiuSeguiment(proj);
+    if (!fileId) {
+      alert("❌ No s'ha trobat cap arxiu de 'Seguiment' vinculat a aquest projecte.");
+      return;
+    }
+
+    const selectEl = document.getElementById("selectActivitatAvaluar_" + projId);
+    const actSeleccionada = selectEl ? selectEl.value : 'TOTES';
+
+    const bodyNotes = document.getElementById("bodyNotes_" + projId);
+    if (!bodyNotes) {
+      alert("No s'ha trobat la taula de notes.");
+      return;
+    }
+
+    const inputs = bodyNotes.getElementsByClassName("input-nota");
+    if (!inputs || inputs.length === 0) {
+      alert("No hi ha qualificacions per desar.");
+      return;
+    }
+
+    const llistaNotes = [];
+    for (let i = 0; i < inputs.length; i++) {
+      const input = inputs[i];
+      const alumne = input.getAttribute('data-alumne');
+      const act = input.getAttribute('data-act');
+      const nota = input.value.trim();
+
+      if (alumne && act) {
+        llistaNotes.push({
+          alumne: alumne,
+          activitat: act,
+          nota: nota
+        });
+      }
+    }
+
+    if (llistaNotes.length === 0) {
+      alert("No s'han trobat qualificacions vàlides.");
+      return;
+    }
+
+    const accionsDiv = document.getElementById("accionsNotes_" + projId);
+    const btnGuardar = accionsDiv ? accionsDiv.querySelector("button") : null;
+    if (btnGuardar) {
+      btnGuardar.disabled = true;
+      btnGuardar.innerText = "⏳ Desant a Google Sheets...";
+    }
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      if (actSeleccionada !== 'TOTES') {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (btnGuardar) { btnGuardar.disabled = false; btnGuardar.innerText = "💾 Desa les Notes a Google Sheets"; }
+            alert("✅ " + res);
+            carregarDadesSeguiment(projId);
+          })
+          .withFailureHandler(function(err) {
+            if (btnGuardar) { btnGuardar.disabled = false; btnGuardar.innerText = "💾 Desa les Notes a Google Sheets"; }
+            alert("❌ Error: " + err.message);
+          })
+          .guardarQualificacionsActivitat(fileId, actSeleccionada, llistaNotes);
+      } else {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (btnGuardar) { btnGuardar.disabled = false; btnGuardar.innerText = "💾 Desa les Notes a Google Sheets"; }
+            alert("✅ " + res);
+            carregarDadesSeguiment(projId);
+          })
+          .withFailureHandler(function(err) {
+            if (btnGuardar) { btnGuardar.disabled = false; btnGuardar.innerText = "💾 Desa les Notes a Google Sheets"; }
+            alert("❌ Error: " + err.message);
+          })
+          .guardarQualificacionsSeguiment(fileId, llistaNotes);
+      }
+    } else {
+      setTimeout(function() {
+        if (btnGuardar) { btnGuardar.disabled = false; btnGuardar.innerText = "💾 Desa les Notes a Google Sheets"; }
+        alert("✔ Qualificacions desades (Mode simulació local)");
+      }, 1000);
+    }
+  }
+
+  window.canviarProjecteTab = function(seccio, idProjecte) {
+    const subtab = (seccio === 'bulletins' || seccio === 'informes') ? 'informes' :
+                   (seccio === 'notes') ? 'notes' : 'plani';
+    seleccionarProjecteAvaluacio(idProjecte, subtab);
+  };
+
+  function guardarQualificacionsTotes(projId) {
+    const proj = (window.PROJECTES || []).find(p => p.id_projectes === projId) || (window.PROJECTES_CACHE && window.PROJECTES_CACHE[projId]);
+    if (!proj) return;
+
+    const fileId = obtenirIdArxiuSeguiment(proj);
+    if (!fileId) {
+      alert("❌ No s'ha trobat cap arxiu de 'Seguiment' vinculat a aquest projecte.");
+      return;
+    }
+
+    const inputs = document.querySelectorAll(`#bodyNotes_${projId} .input-nota`);
+    if (inputs.length === 0) {
+      alert("No hi ha qualificacions per desar.");
+      return;
+    }
+
+    const llistaNotes = [];
+    inputs.forEach(input => {
+      const alumne = input.getAttribute('data-alumne');
+      const act = input.getAttribute('data-act');
+      const nota = input.value.trim();
+
+      if (alumne && act) {
+        llistaNotes.push({
+          alumne: alumne,
+          activitat: act,
+          nota: nota
+        });
+      }
+    });
+
+    const btnGuardar = document.querySelector(`#zonaPosarNotes_${projId} button[onclick*="guardarQualificacionsTotes"]`);
+    const textOriginal = btnGuardar ? btnGuardar.innerText : '';
+    if (btnGuardar) {
+      btnGuardar.disabled = true;
+      btnGuardar.innerText = "⏳ Desant a Google Sheets...";
+    }
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (btnGuardar) {
+            btnGuardar.disabled = false;
+            btnGuardar.innerText = textOriginal;
+          }
+          alert("✅ " + (res || "Qualificacions desades correctament!"));
+        })
+        .withFailureHandler(function(err) {
+          if (btnGuardar) {
+            btnGuardar.disabled = false;
+            btnGuardar.innerText = textOriginal;
+          }
+          alert("❌ Error en desar qualificacions: " + err.message);
+        })
+        .guardarQualificacionsSeguiment(fileId, llistaNotes);
+    } else {
+      setTimeout(() => {
+        if (btnGuardar) {
+          btnGuardar.disabled = false;
+          btnGuardar.innerText = textOriginal;
+        }
+        alert("✔ Qualificacions desades (Mode simulació local)");
+      }, 1000);
+    }
+  }
+
+  // =================================================================================
+  // SEGUIMENT DIARI
+  // =================================================================================
+  window.DADES_SEGUIMENT_DIARI_CACHE = window.DADES_SEGUIMENT_DIARI_CACHE || {};
+
+  function carregarDadesSeguimentDiari(projId) {
+    const proj = (window.PROJECTES || []).find(p => p.id_projectes === projId) || (window.PROJECTES_CACHE && window.PROJECTES_CACHE[projId]);
+    if (!proj) return;
+
+    const infoSeguiment = obtenirInfoArxiuSeguiment(proj);
+    const fileId = infoSeguiment ? infoSeguiment.id : null;
+    if (!fileId) return;
+
+    const containerSeg = document.getElementById(`paneSubZona2Seguiment_${projId}`);
+    if (containerSeg) {
+      containerSeg.innerHTML = `
+        <div style="padding: 40px; text-align: center; color: #2563eb;">
+          <i class="fa-solid fa-circle-notch fa-spin fa-2x" style="margin-bottom: 12px; display: block;"></i>
+          Carregant dades de <strong>Seguiment Diari</strong>...
+        </div>
+      `;
+    }
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function(dades) {
+          renderitzarTaulaNotesSeguimentDiari(projId, dades);
+        })
+        .withFailureHandler(function(err) {
+          console.error("Error en carregar dades de seguiment diari:", err);
+          if (containerSeg) {
+            containerSeg.innerHTML = `
+              <div style="padding: 20px; text-align: center; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;">
+                ⚠️ Sense dades de seguiment diari o la pestanya encara no s'ha creat.
+              </div>
+            `;
+          }
+        })
+        .obtenirDadesSeguimentDiari(fileId);
+    }
+  }
+
+  function renderitzarTaulaNotesSeguimentDiari(projId, dades) {
+    const containerSeg = document.getElementById(`paneSubZona2Seguiment_${projId}`);
+    if (!containerSeg || !dades) return;
+
+    window.DADES_SEGUIMENT_DIARI_CACHE[projId] = dades;
+
+    const grupsSet = new Set();
+    (dades.alumnes || []).forEach(a => {
+      if (a.grup && a.grup.trim() !== '') {
+        grupsSet.add(a.grup.trim());
+      }
+    });
+    const llistaGrups = Array.from(grupsSet).sort();
+
+    let selectGrupHTML = `<option value="TOTS">--- Tots els Grups ---</option>`;
+    llistaGrups.forEach(g => {
+      selectGrupHTML += `<option value="${g}">${g}</option>`;
+    });
+
+    containerSeg.innerHTML = `
+      <div style="margin-bottom: 16px; background: #f8fafc; padding: 14px 18px; border-radius: 8px; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+        
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <div>
+            <label style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 2px;">Grup:</label>
+            <select id="selectGrupSeguimentDiari_${projId}" onchange="renderitzarFormulariSeguimentDiari('${projId}')" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; background: #fff;">
+              ${selectGrupHTML}
+            </select>
+          </div>
+
+          <div style="align-self: flex-end;">
+            <button type="button" onclick="obrirModalAfegirEntradaSeguiment('${projId}')" 
+                    style="background: #ffffff; color: var(--accent, #047857); border: 1px solid var(--accent, #047857); padding: 7px 14px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+              <i class="fa-solid fa-plus-circle"></i> Afegir Nova Entrada / Data
+            </button>
+          </div>
+        </div>
+
+        <div style="align-self: flex-end;">
+          <button type="button" class="btn-primary" onclick="guardarSeguimentDiariNotesActuals('${projId}')" 
+                  style="background: var(--accent, #047857); color: white; border: none; padding: 8px 18px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+            💾 Desar Seguiment Diari
+          </button>
+        </div>
+
+      </div>
+
+      <div class="table-container" style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+        <table class="taskTable" id="taulaSeguimentDiari_${projId}" style="width: 100%; border-collapse: collapse; font-size: 0.88rem;">
+          <thead>
+            <tr id="headersSeguimentDiari_${projId}" style="background: #f1f5f9; color: #334155;">
+              <th>Alumne / Grup</th>
+              <th>Grup</th>
+              <th>Carregant ítems...</th>
+            </tr>
+          </thead>
+          <tbody id="bodySeguimentDiari_${projId}">
+            <tr>
+              <td colspan="3" style="text-align:center; padding:20px; color:#94a3b8; font-style:italic;">
+                Carregant la graella de seguiment...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="modalNovaEntradaSeguiment_${projId}" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.5); z-index: 9999; justify-content: center; align-items: center;">
+        <div style="background: #ffffff; border-radius: 10px; width: 90%; max-width: 440px; padding: 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); border: 1px solid #e2e8f0;">
+          
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+            <h3 style="margin: 0; color: #0f172a; font-size: 1.05rem; display: flex; align-items: center; gap: 8px;">
+              <i class="fa-solid fa-calendar-plus" style="color: var(--accent, #047857);"></i> 
+              Afegir Entrada de Seguiment
+            </h3>
+            <button type="button" onclick="tancarModalAfegirEntradaSeguiment('${projId}')" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #94a3b8;">&times;</button>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">
+                Tipus de registre *
+              </label>
+              <select id="selectTipusRegistre_${projId}" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.88rem; background: #fff;">
+                <option value="dia">Registre Diari (Per data concreta)</option>
+                <option value="setmana">Registre Setmanal (Ex: Setmana 3 / Data inici)</option>
+              </select>
+            </div>
+
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">
+                Data o Identificador de la sessió *
+              </label>
+              <input type="date" id="inputDataRegistre_${projId}" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.88rem;" />
+            </div>
+          </div>
+
+          <div id="msgModalEntradaSeguiment_${projId}" style="display: none; margin-top: 12px; padding: 8px; border-radius: 6px; font-size: 0.82rem; font-weight: 600;"></div>
+
+          <div style="margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
+            <button type="button" onclick="tancarModalAfegirEntradaSeguiment('${projId}')" style="padding: 7px 14px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-weight: 600; color: #475569; cursor: pointer;">
+              Cancelar
+            </button>
+            <button type="button" id="btnEnviarEntrada_${projId}" onclick="enviarNovaEntradaSeguimentBackend('${projId}')" style="padding: 7px 16px; border: none; background: var(--accent, #047857); color: white; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+              <i class="fa-solid fa-plus"></i> Afegir Columnes
+            </button>
+          </div>
+
+        </div>
+      </div>
+    `;
+
+    renderitzarFormulariSeguimentDiari(projId);
+  }
+
+  function renderitzarFormulariSeguimentDiari(projId) {
+    const dades = window.DADES_SEGUIMENT_DIARI_CACHE ? window.DADES_SEGUIMENT_DIARI_CACHE[projId] : null;
+    if (!dades) return;
+
+    const selectGrupEl = document.getElementById(`selectGrupSeguimentDiari_${projId}`);
+    const grupSeleccionat = selectGrupEl ? selectGrupEl.value : 'TOTS';
+
+    const headersRow = document.getElementById(`headersSeguimentDiari_${projId}`);
+    const bodyRows = document.getElementById(`bodySeguimentDiari_${projId}`);
+
+    if (!headersRow || !bodyRows) return;
+
+    let alumnesFiltrats = dades.alumnes || [];
+    if (grupSeleccionat !== 'TOTS') {
+      alumnesFiltrats = alumnesFiltrats.filter(a => (a.grup || '').trim() === grupSeleccionat);
+    }
+
+    const entrades = dades.entrades || [];
+
+    let htmlHeaders = `<th style="padding:10px; text-align:left;">Alumne / Alumna</th><th style="padding:10px; width:100px;">Grup</th>`;
+    
+    if (entrades.length === 0) {
+      htmlHeaders += `
+        <th style="padding:8px 10px; text-align:center; min-width:160px;">
+          <button type="button" onclick="obrirModalAfegirEntradaSeguiment('${projId}')" 
+                  style="background: var(--accent, #047857); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-plus-circle"></i> Afegir Entrada / Data
+          </button>
+        </th>
+      `;
+    } else {
+      entrades.forEach(col => {
+        htmlHeaders += `
+          <th style="padding:8px 10px; text-align:center; min-width:90px;">
+            <div style="font-size:0.88rem; font-weight:700; color:#0f172a;">${col.item}</div>
+            <div style="font-size:0.75rem; font-weight:normal; opacity:0.85; color:#64748b;">${col.data}</div>
+          </th>
+        `;
+      });
+    }
+    headersRow.innerHTML = htmlHeaders;
+
+    let htmlBody = ``;
+    const totalCols = entrades.length > 0 ? entrades.length + 2 : 3;
+
+    if (alumnesFiltrats.length === 0) {
+      htmlBody = `<tr><td colspan="${totalCols}" style="text-align:center; padding:18px; color:#94a3b8;">No s'han trobat alumnes per al grup seleccionat.</td></tr>`;
+    } else {
+      alumnesFiltrats.forEach(alumne => {
+        htmlBody += `<tr style="border-bottom: 1px solid #f1f5f9;">`;
+        htmlBody += `<td style="padding:8px 10px; font-weight:600; color:#1e293b;">${alumne.nom}</td>`;
+        htmlBody += `<td style="padding:8px 10px; font-size:0.82rem; color:#64748b;">${alumne.grup || ''}</td>`;
+
+        if (entrades.length === 0) {
+          htmlBody += `
+            <td style="text-align:center; color:#94a3b8; font-size:0.82rem; font-style:italic;">
+              Sense sessions registrades
+            </td>
+          `;
+        } else {
+          entrades.forEach(col => {
+            const keyNota = col.idCol;
+            const notaActual = alumne.notes ? (alumne.notes[keyNota] || '') : '';
+            
+            const opcions = ['', 'AE', 'AN', 'AS', 'NA', 'NP', 'Fet', 'No Fet'];
+            const estilInicial = obtenirEstilNota(notaActual);
+            
+            let selectHtml = `
+              <select class="input-nota-seguiment-diari" 
+                      data-alumne="${alumne.nom}" 
+                      data-colid="${keyNota}" 
+                      onchange="canviarColorSelectNota(this)" 
+                      style="width:100%; padding:4px 6px; text-align:center; border:1px solid #cbd5e1; border-radius:4px; font-weight:600; cursor:pointer; background-color:${estilInicial.bg}; color:${estilInicial.text};">
+            `;
+            
+            opcions.forEach(op => {
+              const selected = (notaActual || '').toString().trim().toLowerCase() === op.toLowerCase() ? 'selected' : '';
+              const label = op === '' ? '-' : op;
+              selectHtml += `<option value="${op}" ${selected}>${label}</option>`;
+            });
+            
+            selectHtml += `</select>`;
+
+            htmlBody += `<td style="padding:6px; text-align:center;">${selectHtml}</td>`;
+          });
+        }
+        htmlBody += `</tr>`;
+      });
+    }
+    bodyRows.innerHTML = htmlBody;
+  }
+
+  function obrirModalAfegirEntradaSeguiment(projId) {
+    const modal = document.getElementById(`modalNovaEntradaSeguiment_${projId}`);
+    const inputData = document.getElementById(`inputDataRegistre_${projId}`);
+    const msgBox = document.getElementById(`msgModalEntradaSeguiment_${projId}`);
+
+    if (!modal) return;
+
+    if (inputData) {
+      const avui = new Date().toISOString().split('T')[0];
+      inputData.value = avui;
+    }
+    if (msgBox) msgBox.style.display = 'none';
+
+    modal.style.display = 'flex';
+  }
+
+  function tancarModalAfegirEntradaSeguiment(projId) {
+    const modal = document.getElementById(`modalNovaEntradaSeguiment_${projId}`);
+    if (modal) modal.style.display = 'none';
+  }
+
+  function enviarNovaEntradaSeguimentBackend(projId) {
+    const selectTipus = document.getElementById(`selectTipusRegistre_${projId}`);
+    const inputData = document.getElementById(`inputDataRegistre_${projId}`);
+    const btn = document.getElementById(`btnEnviarEntrada_${projId}`);
+    const msgBox = document.getElementById(`msgModalEntradaSeguiment_${projId}`);
+
+    const tipus = selectTipus ? selectTipus.value : 'dia';
+    const dataVal = inputData ? inputData.value : '';
+
+    if (!dataVal) {
+      if (msgBox) {
+        msgBox.style.display = 'block';
+        msgBox.style.backgroundColor = '#fef2f2';
+        msgBox.style.color = '#dc2626';
+        msgBox.innerText = '⚠️ Selecciona una data vàlida.';
+      }
+      return;
+    }
+
+    const proj = window.PROJECTES_CACHE ? window.PROJECTES_CACHE[projId] : null;
+    const infoSeguiment = obtenirInfoArxiuSeguiment(proj);
+    const fileId = infoSeguiment ? infoSeguiment.id : null;
+
+    const payload = {
+      projId: projId,
+      fileId: fileId,
+      tipus: tipus,
+      data: dataVal
+    };
+
+    if (btn) btn.disabled = true;
+    if (msgBox) {
+      msgBox.style.display = 'block';
+      msgBox.style.backgroundColor = '#eff6ff';
+      msgBox.style.color = '#2563eb';
+      msgBox.innerText = '⏳ Afegint noves columnes al full...';
+    }
+
+    google.script.run
+      .withSuccessHandler(function(resposta) {
+        if (btn) btn.disabled = false;
+        tancarModalAfegirEntradaSeguiment(projId);
+        carregarDadesSeguimentDiari(projId);
+      })
+      .withFailureHandler(function(err) {
+        if (btn) btn.disabled = false;
+        if (msgBox) {
+          msgBox.style.backgroundColor = '#fef2f2';
+          msgBox.style.color = '#dc2626';
+          msgBox.innerText = '❌ Error: ' + err.message;
+        }
+      })
+      .afegirColumnesSeguimentDiariBackend(payload);
+  }
+
+  function guardarSeguimentDiariNotesActuals(projId) {
+    const containerSeg = document.getElementById(`paneSubZona2Seguiment_${projId}`);
+    const inputs = containerSeg ? containerSeg.querySelectorAll('.input-nota-seguiment-diari') : [];
+    
+    const notesAlumnes = [];
+    inputs.forEach(selectEl => {
+      const alumneNom = selectEl.getAttribute('data-alumne');
+      const colId = selectEl.getAttribute('data-colid');
+      const valor = selectEl.value;
+
+      if (alumneNom && colId) {
+        notesAlumnes.push({
+          alumne: alumneNom,
+          colId: colId,
+          valor: valor
+        });
+      }
+    });
+
+    const proj = window.PROJECTES_CACHE ? window.PROJECTES_CACHE[projId] : null;
+    const infoSeguiment = obtenirInfoArxiuSeguiment(proj);
+    const fileId = infoSeguiment ? infoSeguiment.id : null;
+
+    const payload = {
+      projId: projId,
+      fileId: fileId,
+      notes: notesAlumnes
+    };
+
+    google.script.run
+      .withSuccessHandler(function(msg) {
+        alert("✅ Notes de seguiment diari desades amb èxit!");
+      })
+      .withFailureHandler(function(err) {
+        alert("❌ Error en desar el seguiment: " + err.message);
+      })
+      .guardarNotesSeguimentDiariBackend(payload);
+  }
+
+  // =================================================================================
+  // BULLETINS, AVALUACIÓ FINAL I ACTIVITATS EXTRA
+  // =================================================================================
+  function activarAvaluacioProjecte(projId) {
+    var btnIniciarAv = document.getElementById("btnActivarAvaluacio_" + projId);
+    const textOriginal = btnIniciarAv ? btnIniciarAv.innerText : '';
+    btnIniciarAv.innerText = "⏳ Preparant base de dades...";
+    const proj = (window.PROJECTES || []).find(p => p.id_projectes === projId) || (window.PROJECTES_CACHE && window.PROJECTES_CACHE[projId]);
+    const fileId = obtenirIdArxiuSeguiment(proj);
+    if (!fileId) {
+      alert("❌ No s'ha trobat cap arxiu de 'Seguiment' vinculat a aquest projecte.");
+      return;
+    }
+    google.script.run.withSuccessHandler(function(materies) {
+      renderitzarSeleccioActivitatsAvaluacio(projId, materies);
+      btnIniciarAv.innerText = textOriginal;
+    }).withFailureHandler(function(err) {
+      btnIniciarAv.innerText = textOriginal;
+    }).activarAvaluacio(fileId);
+  }
+
+  function renderitzarSeleccioActivitatsAvaluacio(projId, llistaMateriesActivitats) {
+    const container = document.getElementById("contenidorExportacio_" + projId);
+    if (!container) return;
+
+    if (!llistaMateriesActivitats || llistaMateriesActivitats.length === 0) {
+      container.innerHTML = `
+        <div style="padding: 24px; text-align: center; color: #64748b;">
+          ⚠️ No s'han trobat matèries o activitats registrades per a aquest projecte.
+        </div>
+      `;
+      return;
+    }
+
+    let html = `
+      <div style="text-align: left; background: #ffffff; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+        
+        <div style="margin-bottom: 18px;">
+          <h4 style="margin: 0; color: #0f172a; display: flex; align-items: center; gap: 8px; font-size: 1.05rem;">
+            <i class="fa-solid fa-list-check" style="color: var(--accent);"></i> 
+            Selecció d'Activitats d'Avaluació per Matèria
+          </h4>
+          <p style="font-size: 0.83rem; color: #64748b; margin-top: 4px;">
+            Marca les activitats que s'utilitzaran per al càlcul de la qualificació final del projecte.
+          </p>
+        </div>
+
+        <form id="formSeleccioActivitats_${projId}" onsubmit="event.preventDefault(); enviarActivitatsAvaluacioBackend('${projId}');">
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+    `;
+
+    llistaMateriesActivitats.forEach(item => {
+      const teActivitats = Array.isArray(item.activitats) && item.activitats.length > 0;
+
+      html += `
+        <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px 16px;">
+          
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <h5 style="margin: 0; color: #1e293b; font-size: 0.95rem; font-weight: 600;">
+              📘 ${item.materia} 
+              <span style="font-size: 0.78rem; color: #475569; background: #e2e8f0; padding: 2px 6px; border-radius: 4px; margin-left: 6px;">${item.codi}</span>
+            </h5>
+            ${teActivitats ? `<span style="font-size: 0.78rem; color: #047857; font-weight: 600; background: #ecfdf5; padding: 2px 8px; border-radius: 12px; border: 1px solid #a7f3d0;">${item.activitats.length} activitat(s)</span>` : ''}
+          </div>
+      `;
+
+      if (teActivitats) {
+        html += `<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">`;
+        
+        item.activitats.forEach((act, idx) => {
+          const inputId = `chk_${projId}_${item.codi}_${idx}`;
+          html += `
+            <label for="${inputId}" style="display: inline-flex; align-items: center; gap: 8px; background: #ffffff; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; user-select: none; transition: border-color 0.2s ease;">
+              <input type="checkbox" id="${inputId}" name="act_${item.codi}" value="${act}" data-materia="${item.materia}" data-codi="${item.codi}" checked style="accent-color: #16a34a; width: 16px; height: 16px; cursor: pointer;" />
+              <span style="color: #334155; font-weight: 500;">${act}</span>
+            </label>
+          `;
+        });
+
+        html += `</div>`;
+      } else {
+        html += `
+          <p style="margin: 4px 0 0 0; font-size: 0.82rem; color: #94a3b8; font-style: italic;">
+            Sense activitats registrades en aquesta matèria.
+          </p>
+        `;
+      }
+
+      html += `</div>`;
+    });
+
+    html += `
+          </div>
+
+          <div style="margin-top: 20px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #e2e8f0; padding-top: 16px; flex-wrap: wrap; gap: 10px;">
+            <span id="statusGuardarSeleccio_${projId}" style="font-size: 0.85rem; font-weight: 600;"></span>
+            
+            <button type="submit" id="btnGuardarSeleccio_${projId}" class="btn-primary" style="background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem;">
+              <i class="fa-solid fa-floppy-disk"></i> Desar Selecció d'Activitats
+            </button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    container.innerHTML = html;
+  }
+
+  function enviarActivitatsAvaluacioBackend(projId) {
+    const proj = (window.PROJECTES || []).find(p => p.id_projectes === projId) || (window.PROJECTES_CACHE && window.PROJECTES_CACHE[projId]);
+    var id = projId;
+    const fileId = obtenirIdArxiuSeguiment(proj);
+    if (!fileId) {
+      alert("❌ No s'ha trobat cap arxiu de 'Seguiment' vinculat a aquest projecte.");
+      return;
+    }
+    const form = document.getElementById("formSeleccioActivitats_" + projId);
+    const btn = document.getElementById("btnGuardarSeleccio_" + projId);
+    const statusBox = document.getElementById("statusGuardarSeleccio_" + projId);
+
+    if (!form) return;
+
+    const checkboxes = form.querySelectorAll('input[type="checkbox"]:checked');
+    const mapSeleccio = {};
+
+    checkboxes.forEach(chk => {
+      const codiMat = chk.getAttribute('data-codi');
+      const nomMat = chk.getAttribute('data-materia');
+      const nomAct = chk.value;
+
+      if (!mapSeleccio[codiMat]) {
+        mapSeleccio[codiMat] = {
+          materia: nomMat,
+          codi: codiMat,
+          activitats: []
+        };
+      }
+      mapSeleccio[codiMat].activitats.push(nomAct);
+    });
+
+    const payload = Object.values(mapSeleccio);
+
+    if (btn) {
+      btn.disabled = true;
+      btn.style.opacity = "0.7";
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Desant selecció...`;
+    }
+    if (statusBox) {
+      statusBox.style.color = "#2563eb";
+      statusBox.innerHTML = "⏳ Enviant selecció al full de càlcul...";
+    }
+
+    google.script.run
+      .withSuccessHandler(function(dadesAvaluacio) {
+        renderitzarVistaAvaluacioFinal(projId, dadesAvaluacio);
+      })
+      .withFailureHandler(function(err) {
+        if (btn) {
+          btn.disabled = false;
+          btn.style.opacity = "1";
+          btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Desar Selecció d'Activitats`;
+        }
+        if (statusBox) {
+          statusBox.style.color = "#dc2626";
+          statusBox.innerHTML = "❌ Error: " + err.message;
+        }
+      })
+      .guardarSeleccioActivitatsAvaluacio(fileId, payload, id);
+  }
+
+  function renderitzarVistaAvaluacioFinal(projId, dadesAvaluacio) {
+    const container = document.getElementById("contenidorExportacio_" + projId);
+    if (!container) return;
+
+    const codisMateries = Object.keys(dadesAvaluacio);
+    if (codisMateries.length === 0) {
+      container.innerHTML = `
+        <div style="padding: 20px; text-align: center; color: #64748b;">
+          ⚠️ No s'han trobat dades d'avaluació per a les matèries d'aquest projecte.
+        </div>
+      `;
+      return;
+    }
+
+    window.EVAL_FINAL_CACHE = window.EVAL_FINAL_CACHE || {};
+    window.EVAL_FINAL_CACHE[projId] = dadesAvaluacio;
+
+    let htmlTabs = `<div style="display: flex; gap: 6px; border-bottom: 2px solid #e2e8f0; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px;">`;
+    codisMateries.forEach((codi, idx) => {
+      const mat = dadesAvaluacio[codi];
+      const activeClass = idx === 0 ? 'background: var(--accent); color: white;' : 'background: #f1f5f9; color: #475569;';
+      htmlTabs += `
+        <button type="button" id="tabBtnEval_${projId}_${codi}" class="tab-eval-materia-btn" onclick="canviarPestanyaMateriaEval('${projId}', '${codi}')" 
+                style="padding: 8px 16px; border: none; border-radius: 6px 6px 0 0; font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: all 0.2s ease; ${activeClass}">
+          📘 ${mat.nomMateria} (${codi})
+        </button>
+      `;
+    });
+    htmlTabs += `</div>`;
+
+    let htmlContent = '';
+    codisMateries.forEach((codi, idx) => {
+      const mat = dadesAvaluacio[codi];
+      const displayStyle = idx === 0 ? 'block' : 'none';
+
+      htmlContent += `
+        <div id="paneEval_${projId}_${codi}" class="pane-eval-materia" style="display: ${displayStyle}; text-align: left;">
+          
+          <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+              <h4 style="margin: 0; color: #0f172a; font-size: 1rem; display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-percent" style="color: #16a34a;"></i> Assignació de Percentatges (%) per Activitat
+              </h4>
+              <span id="badgeTotalPonderacio_${projId}_${codi}" style="font-size: 0.82rem; font-weight: 700; padding: 4px 10px; border-radius: 12px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
+                Suma Total: 100%
+              </span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+      `;
+
+      mat.activitats.forEach(act => {
+        htmlContent += `
+          <div style="background: white; border: 1px solid #e2e8f0; padding: 10px; border-radius: 6px;">
+            <label style="font-size: 0.8rem; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">
+              ${act.id} <span style="font-size: 0.75rem; color: #64748b;">(${act.ce || 'CE'})</span>
+            </label>
+            <div style="display: flex; align-items: center; gap: 4px;">
+              <input type="number" min="0" max="100" step="1" 
+                     id="inputPct_${projId}_${codi}_${act.id}" 
+                     class="input-pct-${projId}-${codi}"
+                     data-actid="${act.id}"
+                     value="${act.percentatge || 0}" 
+                     oninput="recalcularNotesPonderades('${projId}', '${codi}')"
+                     style="width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-weight: 600; font-size: 0.88rem;" />
+              <span style="font-weight: 600; color: #64748b;">%</span>
+            </div>
+          </div>
+        `;
+      });
+
+      htmlContent += `
+            </div>
+          </div>
+
+          <div class="table-container" style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 20px;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem;">
+              <thead>
+                <tr style="background: var(--accent); color: white; text-align: left;">
+                  <th style="padding: 10px; min-width: 200px;">Alumne / Alumna</th>
+                  <th style="padding: 10px; width: 130px; text-align: center;">Nota Ponderada</th>
+                  <th style="padding: 10px; width: 160px; text-align: center;">Qualificació Final (X)</th>
+                  <th style="padding: 10px; min-width: 250px;">Comentari d'Avaluació (Y)</th>
+                </tr>
+              </thead>
+              <tbody>
+      `;
+
+      mat.alumnes.forEach(alumne => {
+        const notaPondVal = (alumne.notaPonderada !== undefined && alumne.notaPonderada !== null) 
+                            ? Number(alumne.notaPonderada).toFixed(1) : '0.0';
+
+        htmlContent += `
+          <tr id="rowAlumne_${projId}_${codi}_${alumne.fila}" style="border-bottom: 1px solid #f1f5f9;">
+            <td style="padding: 10px; font-weight: 600; color: #1e293b;">${alumne.nom}</td>
+            <td style="padding: 10px; text-align: center; font-weight: 700; color: var(--accent);">
+              <span id="valPond_${projId}_${codi}_${alumne.fila}">${notaPondVal}</span>
+            </td>
+            <td style="padding: 10px; text-align: center;">
+              <select id="selectAssoliment_${projId}_${codi}_${alumne.fila}" style="padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-weight: 600; background: white; width: 100%;">
+                <option value="" ${!alumne.assoliment ? 'selected' : ''}>-- Selecciona --</option>
+                <option value="NA" ${alumne.assoliment === 'NA' ? 'selected' : ''}>NA (No Assolit)</option>
+                <option value="AS" ${alumne.assoliment === 'AS' ? 'selected' : ''}>AS (Assoliment Satis.)</option>
+                <option value="AN" ${alumne.assoliment === 'AN' ? 'selected' : ''}>AN (Assoliment Notable)</option>
+                <option value="AE" ${alumne.assoliment === 'AE' ? 'selected' : ''}>AE (Assoliment Excel·lent)</option>
+              </select>
+            </td>
+            <td style="padding: 10px;">
+              <input type="text" id="inputComentari_${projId}_${codi}_${alumne.fila}" 
+                     value="${alumne.comentari || ''}" 
+                     placeholder="Escriu un comentari..." 
+                     style="width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.83rem;" />
+            </td>
+          </tr>
+        `;
+      });
+
+      htmlContent += `
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <span id="statusGuardarFinal_${projId}_${codi}" style="font-size: 0.85rem; font-weight: 600;"></span>
+            <button type="button" id="btnGuardarFinal_${projId}_${codi}" onclick="enviarAvaluacioFinalBackend('${projId}', '${codi}')" 
+                    style="background: var(--accent); color: white; border: none; padding: 10px 22px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Desar Avaluació Final (${codi})
+            </button>
+          </div>
+
+        </div>
+      `;
+    });
+
+    container.innerHTML = `
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+          <h3 style="margin: 0; color: #0f172a; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-graduation-cap" style="color: var(--accent);"></i> Vista d'Avaluació Final del Projecte
+          </h3>
+
+          <button type="button" onclick="obrirModalActivitatExtra('${projId}')" 
+                  style="background: #ffffff; color: var(--accent); border: 1px solid var(--accent); padding: 8px 14px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-plus"></i> Afegir Activitat Extra
+          </button>
+        </div>
+
+        ${htmlTabs}
+        ${htmlContent}
+
+        <div id="modalActivitatExtra_${projId}" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.5); z-index: 9999; justify-content: center; align-items: center;">
+          <div style="background: #ffffff; border-radius: 10px; width: 90%; max-width: 460px; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); border: 1px solid #e2e8f0;">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px;">
+              <h3 style="margin: 0; color: #0f172a; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-folder-plus" style="color: #16a34a;"></i> 
+                Afegir Activitat Extra
+              </h3>
+              <button type="button" onclick="tancarModalActivitatExtra('${projId}')" style="background: none; border: none; font-size: 1.25rem; cursor: pointer; color: #94a3b8; line-height: 1;">&times;</button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+              <div>
+                <label for="selectMateriaExtra_${projId}" style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">
+                  1. Matèria / Àmbit *
+                </label>
+                <select id="selectMateriaExtra_${projId}" onchange="actualitzarDesplegableActivitatsExtra('${projId}')" style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.88rem; background: #ffffff;">
+                  <option value="" disabled selected>-- Selecciona una matèria --</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="selectActivitatExtra_${projId}" style="font-size: 0.8rem; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">
+                  2. Activitat disponible *
+                </label>
+                <select id="selectActivitatExtra_${projId}" style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.88rem; background: #ffffff;">
+                  <option value="" disabled selected>-- Primer selecciona una matèria --</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="msgModalExtra_${projId}" style="display: none; margin-top: 14px; padding: 10px; border-radius: 6px; font-size: 0.83rem; font-weight: 600;"></div>
+
+            <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #f1f5f9; padding-top: 14px;">
+              <button type="button" onclick="tancarModalActivitatExtra('${projId}')" style="padding: 8px 16px; border: 1px solid #cbd5e1; background: var(--accent); border-radius: 6px; font-weight: 600; color: #475569; cursor: pointer;">
+                Cancelar
+              </button>
+              <button type="button" id="btnEnviarExtra_${projId}" onclick="enviarActivitatExtraBackend('${projId}')" style="padding: 8px 18px; border: none; background: var(--accent); color: white; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-plus"></i> Afegir
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    `;
+
+    recalcularNotesPonderades(projId, codisMateries[0]);
+  }
+
+  function canviarPestanyaMateriaEval(projId, codiSeleccionat) {
+    document.querySelectorAll(`.pane-eval-materia`).forEach(el => el.style.display = 'none');
+    document.querySelectorAll(`.tab-eval-materia-btn`).forEach(btn => {
+      btn.style.background = '#f1f5f9';
+      btn.style.color = '#475569';
+    });
+
+    const pane = document.getElementById(`paneEval_${projId}_${codiSeleccionat}`);
+    const btn = document.getElementById(`tabBtnEval_${projId}_${codiSeleccionat}`);
+    
+    if (pane) pane.style.display = 'block';
+    if (btn) {
+      btn.style.background = 'var(--accent)';
+      btn.style.color = 'white';
+    }
+  }
+
+  function recalcularNotesPonderades(projId, codiMateria) {
+    const dadesMateria = window.EVAL_FINAL_CACHE && window.EVAL_FINAL_CACHE[projId] && window.EVAL_FINAL_CACHE[projId][codiMateria];
+    if (!dadesMateria) return;
+
+    const pane = document.getElementById(`paneEval_${projId}_${codiMateria}`);
+    if (!pane) return;
+
+    const inputsPct = pane.querySelectorAll('input[data-actid]');
+    const mapPct = {};
+    let sumaPct = 0;
+
+    inputsPct.forEach(inp => {
+      const actId = inp.getAttribute('data-actid');
+      const val = parseFloat(inp.value) || 0;
+      mapPct[actId] = val;
+      sumaPct += val;
+    });
+
+    const badge = document.getElementById(`badgeTotalPonderacio_${projId}_${codiMateria}`);
+    if (badge) {
+      badge.innerText = `Suma Total: ${sumaPct}%`;
+      badge.style.background = sumaPct === 100 ? '#ecfdf5' : '#fef2f2';
+      badge.style.color = sumaPct === 100 ? '#047857' : '#dc2626';
+      badge.style.borderColor = sumaPct === 100 ? '#a7f3d0' : '#fecaca';
+    }
+
+    dadesMateria.alumnes.forEach(alumne => {
+      let notaPonderadaTotal = 0;
+
+      dadesMateria.activitats.forEach(act => {
+        const pct = mapPct[act.id] || 0;
+        const rawNota = alumne.notes ? alumne.notes[act.id] : 0;
+        let notaNum = 0;
+        if (typeof rawNota === 'number' && !isNaN(rawNota)) {
+          notaNum = rawNota;
+        } else if (typeof rawNota === 'string') {
+          notaNum = parseFloat(rawNota) || 0;
+        }
+
+        notaPonderadaTotal += (notaNum * (pct / 100));
+      });
+
+      alumne.notaPonderada = notaPonderadaTotal.toFixed(1);
+
+      const elemVal = document.getElementById(`valPond_${projId}_${codiMateria}_${alumne.fila}`);
+      if (elemVal) {
+        elemVal.innerText = notaPonderadaTotal.toFixed(1);
+      }
+    });
+  }
+
+  function carregarVistaAvaluacioFinalAutomatica(projId) {
+    const proj = window.PROJECTES_CACHE ? window.PROJECTES_CACHE[projId] : null;
+    if (!proj) return;
+
+    const infoSeguiment = obtenirInfoArxiuSeguiment(proj);
+    const fileId = infoSeguiment ? infoSeguiment.id : null;
+    const materies = Array.isArray(proj.materiesavaluables) ? proj.materiesavaluables : [];
+
+    if (!fileId) {
+      const container = document.getElementById("contenidorExportacio_" + projId);
+      if (container) {
+        container.innerHTML = `
+          <div style="padding: 20px; text-align: center; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;">
+            ⚠️ No s'ha trobat l'ID de l'arxiu de seguiment per al projecte.
+          </div>
+        `;
+      }
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(dadesAvaluacio) {
+        renderitzarVistaAvaluacioFinal(projId, dadesAvaluacio);
+      })
+      .withFailureHandler(function(err) {
+        const container = document.getElementById("contenidorExportacio_" + projId);
+        if (container) {
+          container.innerHTML = `
+            <div style="padding: 20px; text-align: center; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;">
+              ❌ Error en carregar les dades d'avaluació: ${err.message}
+            </div>
+          `;
+        }
+      })
+      .obtenirDadesAvaluacioFinal(fileId, materies);
+  }
+
+  function obrirModalActivitatExtra(projId) {
+    const modal = document.getElementById("modalActivitatExtra_" + projId);
+    const selectMat = document.getElementById("selectMateriaExtra_" + projId);
+    const selectAct = document.getElementById("selectActivitatExtra_" + projId);
+    const msgBox = document.getElementById("msgModalExtra_" + projId);
+
+    if (!modal || !selectMat) return;
+
+    selectMat.innerHTML = '<option value="" disabled selected>⏳ Carregant matèries des del full...</option>';
+    selectAct.innerHTML = '<option value="" disabled selected>-- Primer selecciona una matèria --</option>';
+    selectMat.disabled = true;
+    selectAct.disabled = true;
+    if (msgBox) msgBox.style.display = 'none';
+
+    modal.style.display = "flex";
+
+    const proj = window.PROJECTES_CACHE ? window.PROJECTES_CACHE[projId] : null;
+    const infoSeguiment = obtenirInfoArxiuSeguiment(proj);
+    const fileId = infoSeguiment ? infoSeguiment.id : null;
+
+    if (!fileId) {
+      mostrarMsgModalExtra(projId, "⚠️ No s'ha trobat l'ID de l'arxiu de seguiment per a aquest projecte.", "#fef2f2", "#dc2626", "#fecaca");
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function(resposta) {
+        window.EXTRA_ACTIVITATS_CACHE = window.EXTRA_ACTIVITATS_CACHE || {};
+        window.EXTRA_ACTIVITATS_CACHE[projId] = resposta;
+
+        selectMat.disabled = false;
+        selectMat.innerHTML = '<option value="" disabled selected>-- Selecciona una matèria --</option>';
+
+        if (resposta && Array.isArray(resposta.materies) && resposta.materies.length > 0) {
+          resposta.materies.forEach(item => {
+            selectMat.innerHTML += `<option value="${item.codi}" data-nom="${item.materia}">${item.materia} (${item.codi})</option>`;
+          });
+        } else {
+          selectMat.innerHTML = '<option value="" disabled selected>⚠️ Sense matèries trobades</option>';
+        }
+      })
+      .withFailureHandler(function(err) {
+        selectMat.innerHTML = '<option value="" disabled selected>❌ Error en carregar</option>';
+        mostrarMsgModalExtra(projId, "❌ Error en carregar activitats: " + err.message, "#fef2f2", "#dc2626", "#fecaca");
+      })
+      .obtenirTotesActivitatsIMateriesProjecte(fileId, projId);
+  }
+
+  function tancarModalActivitatExtra(projId) {
+    const modal = document.getElementById("modalActivitatExtra_" + projId);
+    if (modal) modal.style.display = "none";
+  }
+
+  function actualitzarDesplegableActivitatsExtra(projId) {
+    const selectMat = document.getElementById("selectMateriaExtra_" + projId);
+    const selectAct = document.getElementById("selectActivitatExtra_" + projId);
+
+    if (!selectMat || !selectAct) return;
+
+    const codiMat = selectMat.value;
+    const dadesCache = window.EXTRA_ACTIVITATS_CACHE ? window.EXTRA_ACTIVITATS_CACHE[projId] : null;
+
+    selectAct.innerHTML = '<option value="" disabled selected>-- Selecciona una activitat --</option>';
+    selectAct.disabled = false;
+
+    if (dadesCache && Array.isArray(dadesCache.materies)) {
+      const matTrobada = dadesCache.materies.find(m => m.codi === codiMat);
+
+      if (matTrobada && Array.isArray(matTrobada.activitats) && matTrobada.activitats.length > 0) {
+        matTrobada.activitats.forEach(actNom => {
+          selectAct.innerHTML += `<option value="${actNom}">${actNom}</option>`;
+        });
+      } else {
+        selectAct.innerHTML = '<option value="" disabled selected>⚠️ Sense activitats disponibles per a aquesta matèria</option>';
+      }
+    }
+  }
+
+  function enviarActivitatExtraBackend(projId) {
+    const proj = (window.PROJECTES || []).find(p => p.id_projectes === projId) || (window.PROJECTES_CACHE && window.PROJECTES_CACHE[projId]);
+    const fileId = obtenirIdArxiuSeguiment(proj);
+    if (!fileId) {
+      alert("❌ No s'ha trobat cap arxiu de 'Seguiment' vinculat a aquest projecte.");
+      return;
+    }
+    const selectMat = document.getElementById("selectMateriaExtra_" + projId);
+    const selectAct = document.getElementById("selectActivitatExtra_" + projId);
+    const btn = document.getElementById("btnEnviarExtra_" + projId);
+
+    const codiMateria = selectMat ? selectMat.value : '';
+    const nomMateria = (selectMat && selectMat.options[selectMat.selectedIndex]) ? (selectMat.options[selectMat.selectedIndex].getAttribute('data-nom') || '') : '';
+    const nomActivitat = selectAct ? selectAct.value : '';
+
+    if (!codiMateria || !nomActivitat) {
+      mostrarMsgModalExtra(projId, "⚠️ Selecciona una matèria i una activitat.", "#fef2f2", "#dc2626", "#fecaca");
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Afegint...`;
+    }
+    mostrarMsgModalExtra(projId, "⏳ Afegint activitat extra al full...", "#eff6ff", "#2563eb", "#bfdbfe");
+
+    const payload = {
+      projId: projId,
+      codiMateria: codiMateria,
+      nomMateria: nomMateria,
+      activitat: nomActivitat
+    };
+
+    google.script.run
+      .withSuccessHandler(function(resposta) {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-plus"></i> Afegir`;
+        }
+        mostrarMsgModalExtra(projId, "✅ Activitat afegida correctament!", "#ecfdf5", "#047857", "#a7f3d0");
+
+        setTimeout(() => {
+          tancarModalActivitatExtra(projId);
+          if (typeof carregarVistaAvaluacioFinalAutomatica === 'function') {
+            carregarVistaAvaluacioFinalAutomatica(projId);
+          }
+        }, 1000);
+      })
+      .withFailureHandler(function(err) {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-plus"></i> Afegir`;
+        }
+        mostrarMsgModalExtra(projId, "❌ Error: " + err.message, "#fef2f2", "#dc2626", "#fecaca");
+      })
+      .afegirActivitatExtraBackend(payload, fileId);
+  }
+
+  function mostrarMsgModalExtra(projId, text, bg, color, border) {
+    const msgBox = document.getElementById("msgModalExtra_" + projId);
+    if (!msgBox) return;
+
+    msgBox.style.display = "block";
+    msgBox.style.backgroundColor = bg;
+    msgBox.style.color = color;
+    msgBox.style.border = "1px solid " + border;
+    msgBox.innerHTML = text;
+  }
+
+  function enviarAvaluacioFinalBackend(projId, codiMateria) {
+    const proj = (window.PROJECTES || []).find(p => p.id_projectes === projId) || (window.PROJECTES_CACHE && window.PROJECTES_CACHE[projId]);
+    const fileId = obtenirIdArxiuSeguiment(proj);
+    if (!fileId) {
+      alert("❌ No s'ha trobat cap arxiu de 'Seguiment' vinculat a aquest projecte.");
+      return;
+    }
+    const dadesMateria = window.EVAL_FINAL_CACHE && window.EVAL_FINAL_CACHE[projId] && window.EVAL_FINAL_CACHE[projId][codiMateria];
+    const btn = document.getElementById(`btnGuardarFinal_${projId}_${codiMateria}`);
+    const statusBox = document.getElementById(`statusGuardarFinal_${projId}_${codiMateria}`);
+
+    if (!dadesMateria) return;
+
+    const pane = document.getElementById(`paneEval_${projId}_${codiMateria}`);
+    const inputsPct = pane ? pane.querySelectorAll('input[data-actid]') : [];
+
+    const percentatges = {};
+    inputsPct.forEach(inp => {
+      const actId = inp.getAttribute('data-actid');
+      if (actId) {
+        percentatges[actId] = parseFloat(inp.value) || 0;
+      }
+    });
+
+    const avaluacioAlumnes = dadesMateria.alumnes.map(alumne => {
+      const selectAssoliment = document.getElementById(`selectAssoliment_${projId}_${codiMateria}_${alumne.fila}`);
+      const inputComentari = document.getElementById(`inputComentari_${projId}_${codiMateria}_${alumne.fila}`);
+
+      return {
+        fila: alumne.fila,
+        nom: alumne.nom,
+        assoliment: selectAssoliment ? selectAssoliment.value : '',
+        comentari: inputComentari ? inputComentari.value : ''
+      };
+    });
+
+    const payload = {
+      projId: projId,
+      codiMateria: codiMateria,
+      nomMateria: dadesMateria.nomMateria,
+      percentatges: percentatges,
+      avaluacioAlumnes: avaluacioAlumnes
+    };
+
+    if (btn) {
+      btn.disabled = true;
+      btn.style.opacity = "0.7";
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Desant al full...`;
+    }
+    if (statusBox) {
+      statusBox.style.color = "#2563eb";
+      statusBox.innerText = "⏳ Enviant informació al full de càlcul...";
+    }
+
+    google.script.run
+      .withSuccessHandler(function(resposta) {
+        if (btn) {
+          btn.disabled = false;
+          btn.style.opacity = "1";
+          btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> Desar Avaluació Final (${codiMateria})`;
+        }
+        if (statusBox) {
+          statusBox.style.color = "#047857";
+          statusBox.innerText = "✅ " + resposta;
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (btn) {
+          btn.disabled = false;
+          btn.style.opacity = "1";
+          btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> Desar Avaluació Final (${codiMateria})`;
+        }
+        if (statusBox) {
+          statusBox.style.color = "#dc2626";
+          statusBox.innerText = "❌ Error: " + err.message;
+        }
+      })
+      .guardarAvaluacioFinalMateria(payload, fileId);
+  }
+</script>
