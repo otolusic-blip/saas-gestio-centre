@@ -6,6 +6,7 @@ import {
   crearUsuariAdminAction,
   actualitzarUsuariAdminAction,
   desarConfigCentreAction,
+  desconnectarCalendariCentreAction,
 } from "./actions";
 
 export interface UsuariAdminItem {
@@ -831,9 +832,49 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
                     </label>
                   </div>
                   <p className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
-                    La connexió OAuth i la sincronització amb {agendaProvider === "GOOGLE" ? "Google" : "Microsoft"} encara no estan activades. L&apos;agenda continuarà desant les dades a l&apos;aplicació.
+                    Els esdeveniments del calendari extern es mostraran a l&apos;agenda del centre. Desa aquesta configuració abans de connectar el compte OAuth.
                   </p>
+                  {agendaProvider === centre.agendaProvider ? (
+                    <Link
+                      prefetch={false}
+                      href={`/api/calendars/connect/${agendaProvider.toLowerCase()}?target=centre`}
+                      className="mt-3 inline-flex rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                    >
+                      {centre.calendarConnection?.proveidor === agendaProvider
+                        ? "Reautoritzar calendari"
+                        : `Connectar ${agendaProvider === "GOOGLE" ? "Google" : "Microsoft"} Calendar`}
+                    </Link>
+                  ) : (
+                    <p className="mt-3 text-xs text-slate-500">
+                      Desa primer el proveïdor seleccionat per poder connectar-lo.
+                    </p>
+                  )}
                 </>
+              )}
+              {centre.calendarConnection && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-emerald-50 p-3">
+                  <p className="text-xs text-emerald-900">
+                    Connexió activa:{" "}
+                    <strong>
+                      {centre.calendarConnection.proveidor === "GOOGLE"
+                        ? "Google Calendar"
+                        : "Microsoft Calendar"}
+                    </strong>
+                    {centre.calendarConnection.compteEmail
+                      ? ` (${centre.calendarConnection.compteEmail})`
+                      : ""}
+                    {centre.calendarConnection.proveidor !== agendaProvider
+                      ? " — no coincideix amb el proveïdor seleccionat."
+                      : ""}
+                  </p>
+                  <button
+                    type="submit"
+                    formAction={desconnectarCalendariCentreAction}
+                    className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-emerald-900"
+                  >
+                    Desconnectar
+                  </button>
+                </div>
               )}
             </div>
 

@@ -26,6 +26,8 @@ export interface AgendaEventItem {
     llegidaAt: string | null;
     resoltaAt: string | null;
   } | null;
+  calendarLabel?: string;
+  url?: string | null;
 }
 
 export interface DocentAgendaOption {
@@ -42,12 +44,14 @@ export default function AgendaClient({
   docents = [],
   initialTab = "CALENDARI",
   notifications = 0,
+  calendarErrors = [],
 }: {
   mode: AgendaMode;
   events: AgendaEventItem[];
   docents?: DocentAgendaOption[];
   initialTab?: AgendaTab;
   notifications?: number;
+  calendarErrors?: string[];
 }) {
   const router = useRouter();
   const esDocentCentre = mode === "CENTRE_DOCENT";
@@ -146,6 +150,14 @@ export default function AgendaClient({
               : "Consulta els esdeveniments del centre."}
         </p>
       </header>
+
+      {calendarErrors.length > 0 && (
+        <div className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          {calendarErrors.map((error) => (
+            <p key={error}>{error}</p>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <ModuleCard
@@ -519,6 +531,11 @@ function EventList({
                   <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800">
                     {labelTipus(event.tipus)}
                   </span>
+                  {event.calendarLabel && (
+                    <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-800">
+                      {event.calendarLabel}
+                    </span>
+                  )}
                   {assignment && !assignment.llegidaAt && (
                     <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
                       Nova assignació
@@ -539,6 +556,16 @@ function EventList({
                   <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">
                     {event.descripcio}
                   </p>
+                )}
+                {event.url && (
+                  <a
+                    href={event.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-2 inline-flex text-xs font-medium text-blue-700 hover:underline"
+                  >
+                    Obrir al calendari
+                  </a>
                 )}
                 {mode === "CENTRE_DOCENT" && event.creadorNom && (
                   <p className="mt-2 text-xs text-slate-500">Creat per {event.creadorNom}</p>

@@ -96,3 +96,43 @@ export async function desarMarcaPersonalAction(formData: FormData) {
   revalidatePath("/compte");
   return { ok: true };
 }
+
+export async function desconnectarCalendariPersonalAction(): Promise<void> {
+  const session = await auth();
+  const user = getUser(session?.user);
+  const compteId = String(user.id || "");
+  const tipus = String(user.tipus || "");
+  if (!compteId || tipus !== "DOCENT") {
+    throw new Error("No tens permisos per desconnectar aquest calendari.");
+  }
+
+  const validPersonalContext =
+    (user.contextType === "PERSONAL" &&
+      Boolean(
+        await prisma.espaiPersonal.findFirst({
+          where: { compteId },
+          select: { id: true },
+        }),
+      )) ||
+    (user.contextType === "CENTRE" &&
+      Boolean(
+        await prisma.usuari.findFirst({
+          where: {
+            id: String(user.membershipId || ""),
+            compteId,
+            centreId: String(user.centreId || ""),
+            tipus: "DOCENT",
+            actiu: true,
+          },
+          select: { id: true },
+        }),
+      ));
+  if (!validPersonalContext) {
+    throw new Error("No tens permisos per desconnectar aquest calendari.");
+  }
+
+  await prisma.connexioCalendari.deleteMany({ where: { compteId } });
+  revalidatePath("/compte");
+  revalidatePath("/agenda-personal");
+  revalidatePath("/agenda-horaris");
+}

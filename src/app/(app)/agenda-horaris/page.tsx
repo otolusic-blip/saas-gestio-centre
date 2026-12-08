@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { getExternalCalendarEvents } from "@/lib/calendar-events";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import AgendaClient from "../agenda/AgendaClient";
@@ -29,7 +30,7 @@ export default async function AgendaHorarisPage({
   const esDocent = tipus === "DOCENT" || tipus === "SUPERADMIN";
   const query = await searchParams;
   const initialTab = query.tab === "pendents" ? "PENDENTS" : "CALENDARI";
-  const [eventsDb, docentsDb] = await Promise.all([
+  const [eventsDb, docentsDb, centreCalendar, personalCalendar] = await Promise.all([
     prisma.esdevenimentCentre.findMany({
       where: esDocent
         ? {
@@ -61,9 +62,34 @@ export default async function AgendaHorarisPage({
           orderBy: { nom: "asc" },
         })
       : Promise.resolve([] as DocentAgendaOption[]),
+    prisma.centre.findUnique({
+      where: { id: centreId },
+      select: {
+        agendaProvider: true,
+        connexioCalendari: true,
+      },
+    }),
+    tipus === "DOCENT"
+      ? prisma.connexioCalendari.findUnique({ where: { compteId: String(user.id) } })
+      : Promise.resolve(null),
   ]);
 
-  const events: AgendaEventItem[] = eventsDb.map((event) => {
+  const [centreExternal, personalExternal] = await Promise.all([
+    centreCalendar &&
+    esDocent &&
+    centreCalendar.agendaProvider !== "APP" &&
+    centreCalendar.connexioCalendari?.proveidor === centreCalendar.agendaProvider
+      ? getExternalCalendarEvents(
+          centreCalendar.connexioCalendari,
+          "el calendari del centre",
+        )
+      : Promise.resolve({ events: [], error: null }),
+    esDocent && personalCalendar
+      ? getExternalCalendarEvents(personalCalendar, "el teu calendari personal")
+      : Promise.resolve({ events: [], error: null }),
+  ]);
+
+  const eventsInterns: AgendaEventItem[] = eventsDb.map((event) => {
     const assignment = event.assignacions.find(
       (item) => item.destinatariId === membershipId,
     );
@@ -89,6 +115,13 @@ export default async function AgendaHorarisPage({
         : null,
     };
   });
+  const externalEvents: AgendaEventItem[] = [
+    ...centreExternal.events,
+    ...personalExternal.events,
+  ];
+  const events = [...eventsInterns, ...externalEvents].sort(
+    (a, b) => new Date(a.inici).getTime() - new Date(b.inici).getTime(),
+  );
 
   const docents: DocentAgendaOption[] = docentsDb.map((docent) => ({
     id: docent.id,
@@ -111,6 +144,9 @@ export default async function AgendaHorarisPage({
       docents={docents}
       initialTab={initialTab}
       notifications={notifications}
+      calendarErrors={[centreExternal.error, personalExternal.error].filter(
+        (error): error is string => Boolean(error),
+      )}
     />
   );
 }

@@ -58,3 +58,29 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Calendar OAuth setup
+
+Set these server-side environment variables before enabling Google Calendar or
+Microsoft Outlook Calendar connections:
+
+- `APP_URL` (recommended), `AUTH_URL`, or `NEXTAUTH_URL`: the application
+  origin, such as `https://app.example.org`
+- `AUTH_SECRET`: the NextAuth signing secret
+- `CALENDAR_TOKEN_ENCRYPTION_KEY`: a private 32-byte key, encoded as base64 or
+  64 hexadecimal characters. Generate one with `openssl rand -base64 32`.
+- `GOOGLE_CALENDAR_CLIENT_ID` and `GOOGLE_CALENDAR_CLIENT_SECRET`
+- `MICROSOFT_CALENDAR_CLIENT_ID` and `MICROSOFT_CALENDAR_CLIENT_SECRET`
+- `MICROSOFT_CALENDAR_TENANT_ID` (optional; defaults to `common`)
+
+Register these redirect URIs with the corresponding OAuth applications, using
+the configured application origin:
+
+- `<application-origin>/api/calendars/callback/google`
+- `<application-origin>/api/calendars/callback/microsoft`
+
+Google needs the `openid`, `email`, and read-only Calendar API scopes. Microsoft
+needs delegated `User.Read`, `Calendars.Read`, and `offline_access` permissions.
+The application stores OAuth tokens encrypted with AES-256-GCM and requests
+read-only calendar access. Calendar connections require the schema migration
+`prisma/manual-migrations/20261208_calendar_oauth_connections.sql`.

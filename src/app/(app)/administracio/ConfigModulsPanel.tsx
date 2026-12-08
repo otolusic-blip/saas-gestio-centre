@@ -15,6 +15,10 @@ export interface CentreConfigProps {
   agendaProvider: string;
   agendaCalendarId: string | null;
   agendaCalendarAccount: string | null;
+  calendarConnection: {
+    proveidor: string;
+    compteEmail: string | null;
+  } | null;
   hasGestio: boolean;
   hasDrive: boolean;
   hasHoraris: boolean;

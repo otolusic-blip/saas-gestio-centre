@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getDashboardModules, getVisibleDashboardIds } from "../dashboard-modules";
 import DashboardSettingsForm from "./DashboardSettingsForm";
 import PersonalBrandingForm from "./PersonalBrandingForm";
+import CalendarAccountSettings from "./CalendarAccountSettings";
 
 const AVAILABLE_MODULES = [
   { key: "hasGestio", name: "Gestió acadèmica", description: "Avaluació, llistes i gestions del centre." },
@@ -35,7 +36,7 @@ export default async function ComptePage() {
     hasHorarios: Boolean(user.hasHorarios),
   });
 
-  const [compte, espai, centre] = await Promise.all([
+  const [compte, espai, centre, calendarConnection] = await Promise.all([
     prisma.compteUsuari.findUnique({
       where: { id: compteId },
       select: { dashboardConfig: true },
@@ -56,6 +57,12 @@ export default async function ComptePage() {
       ? prisma.centre.findUnique({
           where: { id: String(user.centreId) },
           select: { hasGestio: true, hasHoraris: true, hasDrive: true },
+        })
+      : null,
+    tipus === "DOCENT" && contextType !== "PLATAFORMA"
+      ? prisma.connexioCalendari.findUnique({
+          where: { compteId },
+          select: { proveidor: true, compteEmail: true },
         })
       : null,
   ]);
@@ -90,6 +97,10 @@ export default async function ComptePage() {
         </p>
         <DashboardSettingsForm modules={modules} visibleIds={visibleIds} />
       </section>
+
+      {tipus === "DOCENT" && contextType !== "PLATAFORMA" && (
+        <CalendarAccountSettings connection={calendarConnection} />
+      )}
 
       {contextType === "PERSONAL" && espai && (
         <>

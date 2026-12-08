@@ -33,6 +33,7 @@ model Centre {
   agendaProvider String @default("APP")
   agendaCalendarId String?
   agendaCalendarAccount String?
+  connexioCalendari     ConnexioCalendari?
 
   // 1. Grans mòduls contractats / actius al centre
   hasGestio  Boolean @default(true)
@@ -67,6 +68,7 @@ model CompteUsuari {
   espaiPersonal     EspaiPersonal?
   personalAplicacio PersonalAplicacio?
   invitacions       InvitacioCompte[]
+  connexioCalendari ConnexioCalendari?
 }
 
 model EspaiPersonal {
@@ -220,6 +222,25 @@ model PersonalAplicacio {
   createdAt DateTime @default(now())
 
   compte CompteUsuari @relation(fields: [compteId], references: [id], onDelete: Cascade)
+}
+
+model ConnexioCalendari {
+  id                    String    @id @default(cuid())
+  centreId              String?   @unique
+  compteId              String?   @unique
+  proveidor             String
+  calendarId            String
+  compteEmail           String?
+  accessTokenEncrypted  String
+  refreshTokenEncrypted String?
+  tokenExpiresAt        DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  centre Centre?       @relation(fields: [centreId], references: [id], onDelete: Cascade)
+  compte CompteUsuari? @relation(fields: [compteId], references: [id], onDelete: Cascade)
+
+  @@index([proveidor])
 }
 
 // 1. VINCULACIÓ D'UN COMPTE AMB UN CENTRE I EL SEU ROL EN AQUEST CENTRE

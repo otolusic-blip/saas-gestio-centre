@@ -346,20 +346,51 @@ export async function desarConfigCentreAction(formData: FormData) {
       return { success: false, error: "Les dades del calendari són massa llargues." };
     }
 
-    await prisma.centre.update({
+    const currentCentre = await prisma.centre.findUnique({
       where: { id: centreId },
-      data: {
-        ...(nom ? { nom } : {}),
-        ...(cursActiu ? { cursActiu } : {}),
-        ...branding,
-        agendaProvider,
-        agendaCalendarId: agendaProvider === "APP" ? null : agendaCalendarId || null,
-        agendaCalendarAccount: agendaProvider === "APP" ? null : agendaCalendarAccount || null,
+      select: {
+        agendaProvider: true,
+        connexioCalendari: { select: { compteEmail: true } },
       },
+    });
+    if (!currentCentre) {
+      return { success: false, error: "No s'ha trobat el centre." };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.centre.update({
+        where: { id: centreId },
+        data: {
+          ...(nom ? { nom } : {}),
+          ...(cursActiu ? { cursActiu } : {}),
+          ...branding,
+          agendaProvider,
+          agendaCalendarId: agendaProvider === "APP" ? null : agendaCalendarId || null,
+          agendaCalendarAccount: agendaProvider === "APP" ? null : agendaCalendarAccount || null,
+        },
+      });
+
+      const emailCanviat =
+        Boolean(agendaCalendarAccount) &&
+        agendaCalendarAccount.toLowerCase() !==
+          currentCentre.connexioCalendari?.compteEmail?.toLowerCase();
+      if (
+        agendaProvider === "APP" ||
+        agendaProvider !== currentCentre.agendaProvider ||
+        emailCanviat
+      ) {
+        await tx.connexioCalendari.deleteMany({ where: { centreId } });
+      } else if (currentCentre.connexioCalendari) {
+        await tx.connexioCalendari.update({
+          where: { centreId },
+          data: { calendarId: agendaCalendarId || "primary" },
+        });
+      }
     });
 
     revalidatePath("/administracio");
     revalidatePath("/inici");
+    revalidatePath("/agenda-horaris");
     revalidatePath("/", "layout");
     return { success: true };
   } catch (err: unknown) {
@@ -367,6 +398,14 @@ export async function desarConfigCentreAction(formData: FormData) {
     return { success: false, error: msg };
   }
 }
+
+export async function desconnectarCalendariCentreAction(): Promise<void> {
+  const { centreId } = await validarAdmin();
+  await prisma.connexioCalendari.deleteMany({ where: { centreId } });
+  revalidatePath("/administracio");
+  revalidatePath("/agenda-horaris");
+}
+
 export interface OpcionsGestio {
   llistes: boolean;
   assistencia: boolean;

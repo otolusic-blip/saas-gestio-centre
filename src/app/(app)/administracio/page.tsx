@@ -22,7 +22,14 @@ export default async function AdministracioPage() {
   const centreId = String(user.centreId);
 
   const [centre, usuarisDb, grupsDb, alumnesDb] = await Promise.all([
-    prisma.centre.findUnique({ where: { id: centreId } }),
+    prisma.centre.findUnique({
+      where: { id: centreId },
+      include: {
+        connexioCalendari: {
+          select: { proveidor: true, compteEmail: true },
+        },
+      },
+    }),
     prisma.usuari.findMany({
       where: { centreId },
       orderBy: { createdAt: "desc" },
@@ -84,6 +91,7 @@ export default async function AdministracioPage() {
         agendaProvider: centre.agendaProvider,
         agendaCalendarId: centre.agendaCalendarId,
         agendaCalendarAccount: centre.agendaCalendarAccount,
+        calendarConnection: centre.connexioCalendari,
         hasGestio: centre.hasGestio,
         hasDrive: centre.hasDrive,
         hasHoraris: centre.hasHoraris,
