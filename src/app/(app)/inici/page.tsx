@@ -1,6 +1,8 @@
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import DashboardModuleCards from "../DashboardModuleCards";
+import { getDashboardModules, getVisibleDashboardIds } from "../dashboard-modules";
 
 export default async function IniciPage() {
   const session = await auth();
@@ -9,10 +11,186 @@ export default async function IniciPage() {
   if (!user) redirect("/login");
 
   const tipus = String(user.tipus || "DOCENT");
+  const contextType = String(user.contextType || "CENTRE");
   const nivellDocent = user.nivellDocent ? String(user.nivellDocent) : null;
-  const esAdmin =
-    tipus === "SUPERADMIN" ||
-    (tipus === "DOCENT" && nivellDocent === "ADMINISTRADOR");
+  const contextId =
+    contextType === "PERSONAL"
+      ? String(user.personalWorkspaceId || "")
+      : contextType === "PLATAFORMA"
+        ? String(user.personalStaffId || "")
+        : String(user.membershipId || "");
+  const compte = await prisma.compteUsuari.findUnique({
+    where: { id: String(user.id || "") },
+    select: {
+      dashboardConfig: true,
+      espaiPersonal: { select: { pla: true } },
+    },
+  });
+  const modules = getDashboardModules({
+    contextType,
+    tipus,
+    nivellDocent,
+    hasGestion: Boolean(user.hasGestion),
+    hasHorarios: Boolean(user.hasHorarios),
+  });
+  const visibleIds = getVisibleDashboardIds(compte?.dashboardConfig, contextId);
+  if (contextType === "PERSONAL") {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Hola, {String(user.name || "docent")}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Aquest és el teu espai personal de docent. Les dades d&apos;aquí només són visibles per a tu.
+          </p>
+        </div>
+        <DashboardModuleCards modules={modules} visibleIds={visibleIds} />
+        <p className="text-xs text-slate-500">
+          Pla actual: {compte?.espaiPersonal?.pla === "PREMIUM" ? "Premium" : "Bàsic"}
+        </p>
+      </div>
+    );
+  }
+
+  if (contextType === "PLATAFORMA") {
+    return (
+      <div className="space-y-5">
+        <h1 className="text-2xl font-bold text-slate-900">
+          Consola interna de la plataforma
+        </h1>
+        <p className="text-sm text-slate-600">
+          Gestiona la plataforma des d&apos;una àrea separada de les administracions dels centres.
+        </p>
+        <DashboardModuleCards modules={modules} visibleIds={visibleIds} />
+      </div>
+    );
+  }
+
+  if (tipus === "FAMILIA") {
+    const membershipId = String(user.membershipId || "");
+    const familia = membershipId
+      ? await prisma.usuari.findFirst({
+          where: {
+            id: membershipId,
+            compteId: String(user.id),
+            actiu: true,
+            tipus: "FAMILIA",
+          },
+          select: {
+            fills: {
+              orderBy: [{ primerCognom: "asc" }, { nom: "asc" }],
+              select: {
+                nom: true,
+                primerCognom: true,
+                segonCognom: true,
+                grup: { select: { nom: true } },
+                centre: { select: { nom: true } },
+              },
+            },
+          },
+        })
+      : null;
+
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Hola, {String(user.name || "família")}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">Resum familiar i informació dels centres vinculats.</p>
+        </div>
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-slate-900">Els meus fills/es</h2>
+          {!familia?.fills.length ? (
+            <p className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
+              Encara no hi ha alumnes vinculats a aquest compte.
+            </p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {familia.fills.map((fill, index) => (
+                <article key={`${fill.nom}-${fill.primerCognom}-${index}`} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <h3 className="font-semibold text-slate-900">
+                    {fill.nom} {fill.primerCognom} {fill.segonCognom}
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    {fill.grup?.nom || "Sense grup"} · {fill.centre.nom}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">El teu espai</h2>
+          <DashboardModuleCards modules={modules} visibleIds={visibleIds} />
+        </section>
+      </div>
+    );
+  }
+
+  if (tipus === "ALUMNE") {
+    const membershipId = String(user.membershipId || "");
+    const alumne = membershipId
+      ? await prisma.alumne.findFirst({
+          where: {
+            usuariId: membershipId,
+            usuari: { compteId: String(user.id), actiu: true },
+          },
+          select: {
+            nom: true,
+            primerCognom: true,
+            segonCognom: true,
+            centre: { select: { nom: true, cursActiu: true } },
+            grup: { select: { nom: true } },
+            materies: { select: { nom: true, codi: true }, orderBy: { nom: "asc" } },
+          },
+        })
+      : null;
+
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Hola, {String(user.name || "alumne/a")}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {alumne
+              ? `${alumne.centre.nom} · Curs ${alumne.centre.cursActiu}`
+              : "Aquest és el teu espai d'alumne."}
+          </p>
+        </div>
+        {alumne ? (
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="font-semibold text-slate-900">
+              {alumne.nom} {alumne.primerCognom} {alumne.segonCognom}
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">Grup: {alumne.grup?.nom || "Sense grup"}</p>
+            <h3 className="mt-4 text-sm font-semibold text-slate-800">Matèries</h3>
+            {alumne.materies.length ? (
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {alumne.materies.map((materia) => (
+                  <li key={materia.codi} className="rounded-full bg-blue-50 px-3 py-1 text-xs text-blue-800">
+                    {materia.nom}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-sm text-slate-500">Encara no hi ha matèries assignades.</p>
+            )}
+          </section>
+        ) : (
+          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
+            Encara no s&apos;ha completat el teu perfil d&apos;alumne. Contacta amb el centre.
+          </p>
+        )}
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">Els teus mòduls</h2>
+          <DashboardModuleCards modules={modules} visibleIds={visibleIds} />
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -26,94 +204,10 @@ export default async function IniciPage() {
       </div>
 
       {(tipus === "DOCENT" || tipus === "SUPERADMIN") && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <h2 className="font-semibold text-slate-900">📅 El meu horari</h2>
-            <p className="text-sm text-slate-500 mt-1">
-              Consulta les teves classes, aules i guàrdies assignades.
-            </p>
-          </div>
-
-          {(nivellDocent === "TUTOR" ||
-            nivellDocent === "COORDINADOR" ||
-            esAdmin) && (
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-              <h2 className="font-semibold text-slate-900">
-                👥 Acció Tutorial i Alumnat
-              </h2>
-              <p className="text-sm text-slate-500 mt-1">
-                Seguiment del grup tutoritzat, faltes i entrevistes amb famílies.
-              </p>
-            </div>
-          )}
-
-          {(nivellDocent === "COORDINADOR" || esAdmin) && (
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-              <h2 className="font-semibold text-slate-900">
-                📊 Coordinació Pedagògica
-              </h2>
-              <p className="text-sm text-slate-500 mt-1">
-                Programacions didàctiques, reunions de departament i avaluacions.
-              </p>
-            </div>
-          )}
-
-          {esAdmin && (
-            <Link
-              href="/administracio"
-              className="bg-blue-50 hover:bg-blue-100 p-5 rounded-xl border border-blue-200 transition-colors block"
-            >
-              <h2 className="font-semibold text-blue-900">
-                ⚙️ Administració i Usuaris →
-              </h2>
-              <p className="text-sm text-blue-700 mt-1">
-                Dona d&apos;alta docents, alumnes, famílies i configura el centre.
-              </p>
-            </Link>
-          )}
-        </div>
+        <DashboardModuleCards modules={modules} visibleIds={visibleIds} />
       )}
-
-      {tipus === "FAMILIA" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <h2 className="font-semibold text-slate-900">
-              👨‍👩‍👧‍👦 Seguiment dels fills/es
-            </h2>
-            <p className="text-sm text-slate-500 mt-1">
-              Consulta l&apos;assistència, justificants de faltes i butlletins de notes.
-            </p>
-          </div>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <h2 className="font-semibold text-slate-900">
-              ✉️ Comunicacions del centre
-            </h2>
-            <p className="text-sm text-slate-500 mt-1">
-              Autoritzacions de sortides, circulars i missatges amb la tutoria.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {tipus === "ALUMNE" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <h2 className="font-semibold text-slate-900">
-              📚 El meu horari i assignatures
-            </h2>
-            <p className="text-sm text-slate-500 mt-1">
-              Consulta les classes d&apos;avui, l&apos;aula i el professorat.
-            </p>
-          </div>
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <h2 className="font-semibold text-slate-900">
-              📝 Qualificacions i tasques
-            </h2>
-            <p className="text-sm text-slate-500 mt-1">
-              Revisa les teves notes parcials i l&apos;expedient del curs.
-            </p>
-          </div>
-        </div>
+      {!["DOCENT", "SUPERADMIN", "FAMILIA", "ALUMNE"].includes(tipus) && (
+        <DashboardModuleCards modules={modules} visibleIds={visibleIds} />
       )}
     </div>
   );

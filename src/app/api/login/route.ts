@@ -17,10 +17,11 @@ export async function POST(request: Request) {
       email?: unknown;
       password?: unknown;
       membershipId?: unknown;
+      contextId?: unknown;
     };
     const email = String(payload.email || "").trim().toLowerCase();
     const password = String(payload.password || "");
-    const membershipId = String(payload.membershipId || "");
+    const contextId = String(payload.contextId || payload.membershipId || "");
 
     if (!email || !password) {
       return NextResponse.json(
@@ -36,13 +37,14 @@ export async function POST(request: Request) {
           where: { actiu: true },
           include: { centre: { select: { id: true, nom: true } } },
         },
+        espaiPersonal: { select: { id: true, nom: true } },
+        personalAplicacio: { select: { id: true, actiu: true } },
       },
     });
 
     if (
       !compte?.password ||
-      !(await bcrypt.compare(password, compte.password)) ||
-      compte.membresies.length === 0
+      !(await bcrypt.compare(password, compte.password))
     ) {
       return NextResponse.json(
         { error: "Correu o contrasenya incorrectes." },
@@ -50,24 +52,54 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!membershipId && compte.membresies.length > 1) {
+    const contextes = [
+      ...compte.membresies.map((membership) => ({
+        id: membership.id,
+        nom: membership.centre.nom,
+        tipus: membership.tipus,
+        contextType: "CENTRE",
+      })),
+      ...(compte.espaiPersonal
+        ? [
+            {
+              id: `personal:${compte.espaiPersonal.id}`,
+              nom: compte.espaiPersonal.nom,
+              tipus: "DOCENT",
+              contextType: "PERSONAL",
+            },
+          ]
+        : []),
+      ...(compte.personalAplicacio?.actiu
+        ? [
+            {
+              id: `plataforma:${compte.personalAplicacio.id}`,
+              nom: "Administració de l'aplicació",
+              tipus: "PERSONAL_APP",
+              contextType: "PLATAFORMA",
+            },
+          ]
+        : []),
+    ];
+
+    if (contextes.length === 0) {
+      return NextResponse.json(
+        { error: "Correu o contrasenya incorrectes." },
+        { status: 401 }
+      );
+    }
+
+    if (!contextId && contextes.length > 1) {
       return NextResponse.json({
-        requiresCentreSelection: true,
-        centres: compte.membresies.map((membership) => ({
-          id: membership.id,
-          nom: membership.centre.nom,
-          tipus: membership.tipus,
-        })),
+        requiresContextSelection: true,
+        contexts: contextes,
       });
     }
 
-    const membership = membershipId
-      ? compte.membresies.find((item) => item.id === membershipId)
-      : compte.membresies[0];
+    const context = contextId ? contextes.find((item) => item.id === contextId) : contextes[0];
 
-    if (!membership) {
+    if (!context) {
       return NextResponse.json(
-        { error: "No tens accés actiu a aquest centre." },
+        { error: "No tens accés actiu a aquest espai." },
         { status: 403 }
       );
     }
@@ -75,7 +107,7 @@ export async function POST(request: Request) {
     await signIn("credentials", {
       email,
       password,
-      membershipId: membership.id,
+      contextId: context.id,
       redirect: false,
     });
 

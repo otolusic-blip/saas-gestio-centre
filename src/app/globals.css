@@ -24,3 +24,18 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.app-shell {
+  --color-blue-600: var(--app-accent);
+  --color-blue-700: var(--app-accent-hover);
+}
+
+.app-shell .bg-blue-600 {
+  background-color: var(--app-accent);
+  color: var(--app-accent-foreground);
+}
+
+.app-shell .hover\:bg-blue-700:hover {
+  background-color: var(--app-accent-hover);
+  color: var(--app-accent-foreground);
+}

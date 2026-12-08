@@ -8,6 +8,13 @@ export interface CentreConfigProps {
   nom: string;
   codi: string;
   cursActiu: string;
+  logoUrl: string | null;
+  sidebarColor: string;
+  backgroundColor: string;
+  accentColor: string;
+  agendaProvider: string;
+  agendaCalendarId: string | null;
+  agendaCalendarAccount: string | null;
   hasGestio: boolean;
   hasDrive: boolean;
   hasHoraris: boolean;

@@ -26,6 +26,13 @@ model Centre {
   nom       String
   codi      String @unique
   cursActiu String @default("2026-2027")
+  logoUrl   String?
+  sidebarColor String @default("#0f172a")
+  backgroundColor String @default("#f8fafc")
+  accentColor String @default("#2563eb")
+  agendaProvider String @default("APP")
+  agendaCalendarId String?
+  agendaCalendarAccount String?
 
   // 1. Grans mòduls contractats / actius al centre
   hasGestio  Boolean @default(true)
@@ -44,6 +51,7 @@ model Centre {
   grups    Grup[]
   materies Materia[]
   equips   EquipInformatic[]
+  agendaEsdeveniments EsdevenimentCentre[]
 }
 
 // Identitat global; els permisos i l'accés a cada centre viuen a Usuari.
@@ -51,10 +59,167 @@ model CompteUsuari {
   id        String   @id @default(cuid())
   email     String   @unique
   password  String?
+  dashboardConfig Json @default("{}")
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  membresies Usuari[]
+  membresies        Usuari[]
+  espaiPersonal     EspaiPersonal?
+  personalAplicacio PersonalAplicacio?
+  invitacions       InvitacioCompte[]
+}
+
+model EspaiPersonal {
+  id        String   @id @default(cuid())
+  compteId  String   @unique
+  nom       String
+  pla       String   @default("BASIC")
+  logoUrl   String?
+  sidebarColor String @default("#0f172a")
+  backgroundColor String @default("#f8fafc")
+  accentColor String @default("#2563eb")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  compte   CompteUsuari           @relation(fields: [compteId], references: [id], onDelete: Cascade)
+  agenda   EsdevenimentPersonal[]
+  quaderns QuadernPersonal[]
+}
+
+model EsdevenimentPersonal {
+  id         String    @id @default(cuid())
+  espaiId    String
+  titol      String
+  descripcio String?
+  inici      DateTime
+  final      DateTime?
+  tipus      String    @default("PERSONAL")
+  totElDia   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+
+  espai EspaiPersonal @relation(fields: [espaiId], references: [id], onDelete: Cascade)
+
+  @@index([espaiId, inici])
+}
+
+model EsdevenimentCentre {
+  id              String   @id @default(cuid())
+  centreId        String
+  creadorId       String
+  titol           String
+  descripcio      String?
+  inici            DateTime
+  final            DateTime?
+  tipus            String   @default("TASCA")
+  totElDia         Boolean  @default(false)
+  visibleAlumnat   Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  centre       Centre                @relation(fields: [centreId], references: [id], onDelete: Cascade)
+  creador      Usuari                @relation("CreadorEsdevenimentCentre", fields: [creadorId], references: [id], onDelete: Cascade)
+  assignacions AssignacioEsdeveniment[]
+
+  @@index([centreId, inici])
+  @@index([creadorId, inici])
+}
+
+model AssignacioEsdeveniment {
+  id              String    @id @default(cuid())
+  esdevenimentId  String
+  destinatariId   String
+  llegidaAt       DateTime?
+  resoltaAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  esdeveniment EsdevenimentCentre @relation(fields: [esdevenimentId], references: [id], onDelete: Cascade)
+  destinatari  Usuari             @relation("DestinatariEsdeveniment", fields: [destinatariId], references: [id], onDelete: Cascade)
+
+  @@unique([esdevenimentId, destinatariId])
+  @@index([destinatariId, llegidaAt, resoltaAt])
+}
+
+model QuadernPersonal {
+  id        String   @id @default(cuid())
+  espaiId   String
+  nom       String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  espai       EspaiPersonal       @relation(fields: [espaiId], references: [id], onDelete: Cascade)
+  alumnes     AlumnePersonal[]
+  avaluacions AvaluacioPersonal[]
+
+  @@index([espaiId])
+}
+
+model AlumnePersonal {
+  id        String   @id @default(cuid())
+  quadernId String
+  nom       String
+  cognoms   String?
+  createdAt DateTime @default(now())
+
+  quadern QuadernPersonal @relation(fields: [quadernId], references: [id], onDelete: Cascade)
+  notes   NotaPersonal[]
+
+  @@index([quadernId, cognoms, nom])
+}
+
+model AvaluacioPersonal {
+  id              String    @id @default(cuid())
+  quadernId       String
+  nom             String
+  data            DateTime?
+  pes             Decimal   @default(1) @db.Decimal(5, 2)
+  puntuacioMaxima Decimal   @default(10) @db.Decimal(6, 2)
+  createdAt       DateTime  @default(now())
+
+  quadern QuadernPersonal @relation(fields: [quadernId], references: [id], onDelete: Cascade)
+  notes   NotaPersonal[]
+
+  @@index([quadernId, data])
+}
+
+model NotaPersonal {
+  id          String   @id @default(cuid())
+  avaluacioId String
+  alumneId    String
+  valor       Decimal? @db.Decimal(6, 2)
+  comentari   String?
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  avaluacio AvaluacioPersonal @relation(fields: [avaluacioId], references: [id], onDelete: Cascade)
+  alumne    AlumnePersonal    @relation(fields: [alumneId], references: [id], onDelete: Cascade)
+
+  @@unique([avaluacioId, alumneId])
+  @@index([alumneId])
+}
+
+model InvitacioCompte {
+  id          String    @id @default(cuid())
+  compteId    String
+  membresiaId String?
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usatAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  compte    CompteUsuari @relation(fields: [compteId], references: [id], onDelete: Cascade)
+  membresia Usuari?      @relation(fields: [membresiaId], references: [id], onDelete: Cascade)
+
+  @@index([compteId, expiresAt])
+  @@index([membresiaId])
+}
+
+model PersonalAplicacio {
+  id        String   @id @default(cuid())
+  compteId  String   @unique
+  actiu     Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  compte CompteUsuari @relation(fields: [compteId], references: [id], onDelete: Cascade)
 }
 
 // 1. VINCULACIÓ D'UN COMPTE AMB UN CENTRE I EL SEU ROL EN AQUEST CENTRE
@@ -77,7 +242,10 @@ model Usuari {
   fitxaAlumne Alumne?
 
   // Per a usuaris FAMILIA: llista de fills vinculats
-  fills Alumne[] @relation("FamiliaAlumnes")
+  fills       Alumne[]          @relation("FamiliaAlumnes")
+  invitacions InvitacioCompte[]
+  agendaCreats EsdevenimentCentre[] @relation("CreadorEsdevenimentCentre")
+  agendaAssignada AssignacioEsdeveniment[] @relation("DestinatariEsdeveniment")
 
   createdAt DateTime @default(now()) // Equival a "Data_Alta"
   updatedAt DateTime @default(now()) @updatedAt

@@ -18,7 +18,31 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Account types and onboarding
+
+- Independent teachers can register at `/registre`. Registration creates a private personal workspace with an agenda and gradebook.
+- Public personal registration currently does not verify email ownership; configure an email provider before relying on verified email identities.
+- School, family, and student memberships are created by centre administrators; the platform console creates centres and their first administrator. Imported memberships remain inactive until their one-time activation link is used.
+- There is no email delivery provider configured yet. Centre administrators must distribute activation links privately; links expire after seven days. Existing account holders must sign in before accepting a new centre membership.
+- To grant an existing account access to the internal platform console, use `npm run platform:grant -- person@example.com`. The account must already exist and have an activated password.
+
+## Centre CSV imports
+
+Centre administrators can import teachers, students, families, groups, and subjects from `/administracio/importacio`. Import one CSV per data type, use the downloadable template, validate the preview, and then confirm the atomic import. Family rows reference existing student codes separated by semicolons in `codisAlumnes`.
+
+## Database schema changes
+
+The personal-workspace schema was applied to the configured Neon database using the additive SQL migration at `prisma/manual-migrations/20261208_personal_workspaces.sql`. Apply it once to other databases that already have the current global-account schema:
+
+```bash
+npx prisma db execute --file prisma/manual-migrations/20261208_personal_workspaces.sql --schema prisma/schema.prisma
+```
+
+The migration adds tables and relations; it does not remove existing centre or account data.
+
+## Learn More
+
+To learn more about Next.js, take a look at the [Next.js Documentation](https://nextjs.org/docs).
 
 ## Learn More
 

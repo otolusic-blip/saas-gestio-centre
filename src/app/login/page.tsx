@@ -2,15 +2,21 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
-type CentreOption = { id: string; nom: string; tipus: string };
+type ContextOption = {
+  id: string;
+  nom: string;
+  tipus: string;
+  contextType: string;
+};
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [centres, setCentres] = useState<CentreOption[]>([]);
-  const [membershipId, setMembershipId] = useState("");
+  const [contexts, setContexts] = useState<ContextOption[]>([]);
+  const [contextId, setContextId] = useState("");
   const [error, setError] = useState("");
   const [carregant, setCarregant] = useState(false);
 
@@ -28,14 +34,14 @@ export default function LoginPage() {
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, membershipId }),
+        body: JSON.stringify({ email, password, contextId }),
       });
 
       const data = await res.json();
 
-      if (res.ok && data.requiresCentreSelection) {
-        setCentres(data.centres);
-        setMembershipId(data.centres[0]?.id || "");
+      if (res.ok && data.requiresContextSelection) {
+        setContexts(data.contexts);
+        setContextId(data.contexts[0]?.id || "");
         setCarregant(false);
         return;
       }
@@ -83,8 +89,8 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
-                setCentres([]);
-                setMembershipId("");
+                setContexts([]);
+                setContextId("");
               }}
               placeholder="admin@demo.cat"
               className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
@@ -104,19 +110,17 @@ export default function LoginPage() {
             />
           </div>
 
-          {centres.length > 0 && (
+          {contexts.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Centre
-              </label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Espai</label>
               <select
-                value={membershipId}
-                onChange={(e) => setMembershipId(e.target.value)}
+                value={contextId}
+                onChange={(e) => setContextId(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"
               >
-                {centres.map((centre) => (
-                  <option key={centre.id} value={centre.id}>
-                    {centre.nom} · {centre.tipus}
+                {contexts.map((context) => (
+                  <option key={context.id} value={context.id}>
+                    {context.nom} · {context.tipus}
                   </option>
                 ))}
               </select>
@@ -131,6 +135,13 @@ export default function LoginPage() {
             {carregant ? "Comprovant credencials..." : "Entrar al sistema"}
           </button>
         </form>
+
+        <p className="mt-5 text-center text-sm text-slate-600">
+          Ets docent independent?{" "}
+          <Link href="/registre" className="font-semibold text-blue-700 hover:underline">
+            Crea un compte personal
+          </Link>
+        </p>
       </div>
     </div>
   );

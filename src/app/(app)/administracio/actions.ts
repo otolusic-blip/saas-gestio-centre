@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { NivellDocent, TipusUsuari } from "@prisma/client";
+import { readBranding } from "@/lib/branding";
 
 async function validarAdmin() {
   const session = await auth();
@@ -331,21 +332,35 @@ export async function desarConfigCentreAction(formData: FormData) {
     const { centreId } = await validarAdmin();
     const nom = String(formData.get("nomCentre") || "").trim();
     const cursActiu = String(formData.get("cursActiu") || "").trim();
-    const hasGestion = formData.get("hasGestion") === "on";
-    const hasHorarios = formData.get("hasHorarios") === "on";
+    const branding = readBranding(formData);
+    if (!branding) {
+      return { success: false, error: "Revisa el logotip i els colors introduïts." };
+    }
+    const agendaProvider = String(formData.get("agendaProvider") || "APP");
+    const agendaCalendarId = String(formData.get("agendaCalendarId") || "").trim();
+    const agendaCalendarAccount = String(formData.get("agendaCalendarAccount") || "").trim();
+    if (!["APP", "GOOGLE", "MICROSOFT"].includes(agendaProvider)) {
+      return { success: false, error: "El proveïdor del calendari no és vàlid." };
+    }
+    if (agendaCalendarId.length > 255 || agendaCalendarAccount.length > 254) {
+      return { success: false, error: "Les dades del calendari són massa llargues." };
+    }
 
     await prisma.centre.update({
       where: { id: centreId },
       data: {
         ...(nom ? { nom } : {}),
         ...(cursActiu ? { cursActiu } : {}),
-        hasGestion,
-        hasHorarios,
+        ...branding,
+        agendaProvider,
+        agendaCalendarId: agendaProvider === "APP" ? null : agendaCalendarId || null,
+        agendaCalendarAccount: agendaProvider === "APP" ? null : agendaCalendarAccount || null,
       },
     });
 
     revalidatePath("/administracio");
     revalidatePath("/inici");
+    revalidatePath("/", "layout");
     return { success: true };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Error desant configuració";
@@ -385,7 +400,7 @@ export async function desarConfigModulsAction(data: {
         hasGestio: data.hasGestio,
         hasDrive: data.hasDrive,
         hasHoraris: data.hasHoraris,
-        opcionsGestio: data.opcionsGestio as any,
+        opcionsGestio: { ...data.opcionsGestio },
       },
     });
 

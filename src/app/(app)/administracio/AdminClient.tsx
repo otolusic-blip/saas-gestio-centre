@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { ConfigModulsPanel, CentreConfigProps } from "./ConfigModulsPanel";
 import { useState, useTransition } from "react";
 import {
@@ -48,6 +49,7 @@ const ROLS_PER_NIVELL: Record<string, string[]> = {
 export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) {
   const [modulActiu, setModulActiu] = useState<"usuaris" | "carpetes" | "centre">("usuaris");
   const [tabUsuaris, setTabUsuaris] = useState<"afegir" | "modificar">("afegir");
+  const [agendaProvider, setAgendaProvider] = useState(centre.agendaProvider);
   const [tipusNou, setTipusNou] = useState<"DOCENT" | "ALUMNE" | "FAMILIA">("DOCENT");
   const [nivellNou, setNivellNou] = useState<string>("DOCENT");
   const [cerca, setCerca] = useState("");
@@ -109,6 +111,19 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Administració del centre</h1>
+          <p className="mt-1 text-sm text-slate-500">Gestiona usuaris, permisos i mòduls.</p>
+        </div>
+        <Link
+          href="/administracio/importacio"
+          className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+        >
+          Importació massiva CSV
+        </Link>
+      </div>
+
       {/* 1. TARGETES DE SELECCIÓ DE MÒDUL */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <button
@@ -746,8 +761,80 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
               />
             </div>
 
-            <div className="pt-2 space-y-2">
-              
+            <div className="border-t border-slate-100 pt-4">
+              <h3 className="text-sm font-semibold text-slate-900">Identitat visual de l&apos;aplicació</h3>
+              <p className="mt-1 text-xs text-slate-500">
+                El logotip i els colors es mostraran als membres d&apos;aquest centre.
+              </p>
+              <label className="mt-3 block text-xs font-semibold text-slate-700">
+                URL del logotip (opcional)
+                <input
+                  type="text"
+                  name="logoUrl"
+                  defaultValue={centre.logoUrl || ""}
+                  placeholder="https://... o /logo.png"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal"
+                />
+              </label>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <AdminColorInput label="Color del menú" name="sidebarColor" value={centre.sidebarColor} />
+                <AdminColorInput label="Fons principal" name="backgroundColor" value={centre.backgroundColor} />
+                <AdminColorInput label="Accent dels botons" name="accentColor" value={centre.accentColor} />
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 pt-4">
+              <h3 className="text-sm font-semibold text-slate-900">Calendari del centre</h3>
+              <p className="mt-1 text-xs text-slate-500">
+                Tria on es gestionarà l&apos;agenda compartida del centre.
+              </p>
+              <label className="mt-3 block text-xs font-semibold text-slate-700">
+                Proveïdor del calendari
+                <select
+                  name="agendaProvider"
+                  value={agendaProvider}
+                  onChange={(event) => setAgendaProvider(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"
+                >
+                  <option value="APP">Calendari propi de l&apos;aplicació</option>
+                  <option value="GOOGLE">Google Calendar</option>
+                  <option value="MICROSOFT">Microsoft Outlook Calendar</option>
+                </select>
+              </label>
+              {agendaProvider === "APP" ? (
+                <p className="mt-2 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">
+                  L&apos;agenda del centre es desarà a l&apos;aplicació i estarà disponible per al professorat.
+                </p>
+              ) : (
+                <>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Identificador del calendari (opcional)
+                      <input
+                        name="agendaCalendarId"
+                        defaultValue={centre.agendaCalendarId || ""}
+                        maxLength={255}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal"
+                        placeholder="ID del calendari"
+                      />
+                    </label>
+                    <label className="text-xs font-semibold text-slate-700">
+                      Compte del centre (opcional)
+                      <input
+                        name="agendaCalendarAccount"
+                        type="email"
+                        defaultValue={centre.agendaCalendarAccount || ""}
+                        maxLength={254}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal"
+                        placeholder="calendari@centre.cat"
+                      />
+                    </label>
+                  </div>
+                  <p className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+                    La connexió OAuth i la sincronització amb {agendaProvider === "GOOGLE" ? "Google" : "Microsoft"} encara no estan activades. L&apos;agenda continuarà desant les dades a l&apos;aplicació.
+                  </p>
+                </>
+              )}
             </div>
 
             <button
@@ -765,5 +852,22 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
           </div>
       )}
     </div>
+  );
+}
+
+function AdminColorInput({
+  label,
+  name,
+  value,
+}: {
+  label: string;
+  name: string;
+  value: string;
+}) {
+  return (
+    <label className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-xs font-medium text-slate-700">
+      {label}
+      <input type="color" name={name} defaultValue={value} className="h-8 w-10 cursor-pointer" />
+    </label>
   );
 }
