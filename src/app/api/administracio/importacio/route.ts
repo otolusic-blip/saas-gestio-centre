@@ -250,11 +250,20 @@ async function checkDatabaseConflicts(
     if (groupNames.length) {
       const groups = await prisma.grup.findMany({
         where: { centreId, nom: { in: groupNames } },
-        select: { nom: true },
+        select: { id: true, nom: true, desdoblaments: true },
       });
-      const found = new Set(groups.map(({ nom }) => nom));
+      const groupsByName = new Map(groups.map((group) => [group.nom, group]));
       for (const name of groupNames) {
-        if (!found.has(name)) errors.push(`El grup «${name}» no existeix al centre.`);
+        if (!groupsByName.has(name)) errors.push(`El grup «${name}» no existeix al centre.`);
+      }
+      for (const { values, line } of rows) {
+        if (!values.desdoblament) continue;
+        const group = values.grup ? groupsByName.get(values.grup) : undefined;
+        if (!group || !group.desdoblaments.includes(values.desdoblament)) {
+          errors.push(
+            `Línia ${line}: el desdoblament «${values.desdoblament}» no està configurat per al grup seleccionat.`,
+          );
+        }
       }
     }
   }
@@ -413,11 +422,19 @@ async function importRows(
         const group = values.grup
           ? await tx.grup.findUnique({
               where: { centreId_nom: { centreId, nom: values.grup } },
-              select: { id: true },
+              select: { id: true, desdoblaments: true },
             })
           : null;
         if (values.grup && !group) {
           throw new ImportConflictError(`El grup «${values.grup}» ja no existeix al centre.`);
+        }
+        if (
+          values.desdoblament &&
+          !group?.desdoblaments.includes(values.desdoblament)
+        ) {
+          throw new ImportConflictError(
+            `El desdoblament «${values.desdoblament}» ja no està configurat per al grup seleccionat.`,
+          );
         }
         const email = normalizedEmail(values.email || "");
         const account = email ? await getOrCreateAccount(tx, email) : null;

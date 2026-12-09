@@ -45,9 +45,14 @@ The administration module also supports a multi-level subject catalog and centre
 ```bash
 npx prisma db execute --file prisma/manual-migrations/20261209_subject_enrollment_groups.sql --schema prisma/schema.prisma
 npx prisma db execute --file prisma/manual-migrations/20261209_legacy_subject_catalog_fields.sql --schema prisma/schema.prisma
+npx prisma db execute --file prisma/manual-migrations/20261209_group_splits_and_subgroups.sql --schema prisma/schema.prisma
 ```
 
 The administration page configures the subject catalog only; student enrollment and coordinator review belong in the student/coordinator workflows. Subjects marked as whole-group are assigned to class groups at the selected level.
+
+Centre management is organized into general settings, class-group creation, and module activation. Group creation supports I3-I5, primary, ESO, and batxillerat levels, with automatic A-Z names or custom group names. Each level can also define group splits and selectable subgroups; students can be assigned to a configured split, and subjects can be marked as whole-group or split-based. Reducing configured groups or removing splits assigned to students is blocked to protect existing assignments.
+
+Transversal competencies are not subjects in the catalog. Administrators can select them as assessable competencies when adding subjects (including subjects in a subject grouping) or editing an existing subject. A matriculable subject can be available to the whole level or restricted to selected class groups; this scope is stored using the existing subject-to-group relation.
 
 ## Learn More
 

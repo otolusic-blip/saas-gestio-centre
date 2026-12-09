@@ -350,6 +350,8 @@ model Grup {
   id       String  @id @default(cuid())
   nom      String // Ex: "1r ESO A", "2n ESO B"
   nivell   String? // Ex: "1r ESO"
+  desdoblaments String[] @default([])
+  subconjunts   String[] @default([])
   centreId String
   centre   Centre  @relation(fields: [centreId], references: [id], onDelete: Cascade)
 
@@ -372,6 +374,7 @@ model Materia {
   materiesAvaluables String?
   interdisciplinari Boolean @default(false)
   esMatriculable Boolean  @default(true)
+  perDesdoblaments Boolean @default(false)
   centreId       String
   centre         Centre   @relation(fields: [centreId], references: [id], onDelete: Cascade)
 

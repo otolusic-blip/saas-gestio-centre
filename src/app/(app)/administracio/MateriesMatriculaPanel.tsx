@@ -7,6 +7,10 @@ import {
   desarMateriaAction,
   eliminarMateriaAction,
 } from "./actions";
+import {
+  COMPETENCIES_TRANSVERSALS,
+  inferirNivellGrup,
+} from "@/lib/education-configuration";
 
 export interface MateriaAdminItem {
   id: string;
@@ -17,22 +21,17 @@ export interface MateriaAdminItem {
   materiesAvaluables: string | null;
   interdisciplinari: boolean;
   esMatriculable: boolean;
-  grups: { id: string; nom: string }[];
+  perDesdoblaments: boolean;
+  grups: { id: string; nom: string; nivell: string | null }[];
 }
 
 type Props = {
   materies: MateriaAdminItem[];
   nivells: string[];
+  grups: { id: string; nom: string; nivell: string | null }[];
 };
 
 type ActionResult = { success: boolean; error?: string; message?: string };
-
-const COMPETENCIES_TRANSVERSALS = [
-  "Competència Personal, Social i d'Aprendre a Aprendre",
-  "Competència Digital",
-  "Competència ciutadana",
-  "Competència emprenedora",
-];
 
 const CATALOGS_PER_NIVELL: Record<string, string[]> = {
   ESO: [
@@ -40,7 +39,6 @@ const CATALOGS_PER_NIVELL: Record<string, string[]> = {
     "Llengua Estrangera (Anglès)", "Geografia i Història", "Biologia i Geologia",
     "Física i Química", "Tecnologia i Digitalització", "Educació Física",
     "Educació Plàstica, Visual i Audiovisual", "Música", "Cultura i Valors Ètics",
-    ...COMPETENCIES_TRANSVERSALS,
   ],
   "4t ESO": [
     "Matemàtiques", "Llengua Catalana i Literatura", "Lengua Castellana y Literatura",
@@ -49,7 +47,6 @@ const CATALOGS_PER_NIVELL: Record<string, string[]> = {
     "Emprenedoria", "Formació i Orientació Personal i Professional", "Digitalització",
     "Tecnologia", "Música", "Expressió Artística", "Segona Llengua Estrangera (Francès)",
     "Arts Escèniques i Dansa", "Cultura clàssica", "Filosofia",
-    ...COMPETENCIES_TRANSVERSALS,
   ],
   BATX: [
     "Llengua Catalana I", "Llengua Catalana II", "Lengua Castellana I", "Lengua Castellana II",
@@ -84,7 +81,7 @@ function catalegPerNivell(nivell: string): string[] {
   return [];
 }
 
-export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
+export default function MateriesMatriculaPanel({ materies, nivells, grups }: Props) {
   const router = useRouter();
   const [nivellsSeleccionats, setNivellsSeleccionats] = useState<string[]>([]);
   const [agrupacio, setAgrupacio] = useState("__individuals__");
@@ -93,6 +90,10 @@ export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
   const [catalogSelections, setCatalogSelections] = useState<string[]>([]);
   const [modeEntrada, setModeEntrada] = useState<"catalog" | "manual">("catalog");
   const [esMatriculable, setEsMatriculable] = useState(true);
+  const [perDesdoblaments, setPerDesdoblaments] = useState(false);
+  const [abastMatricula, setAbastMatricula] = useState<"nivell" | "grups">("nivell");
+  const [grupsMatriculaSeleccionats, setGrupsMatriculaSeleccionats] = useState<Record<string, string[]>>({});
+  const [competenciesSeleccionades, setCompetenciesSeleccionades] = useState<string[]>([]);
   const [filtreNivell, setFiltreNivell] = useState("Tots");
   const [materiaEditant, setMateriaEditant] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,6 +113,13 @@ export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
       catalegPerNivell(nivell).map((nom) => ({ clau: `${nivell}::${nom}`, nivell, nom })),
     ),
     [nivellsSeleccionats],
+  );
+  const grupsPerNivell = useMemo(
+    () => new Map(nivells.map((nivell) => [
+      nivell,
+      grups.filter((grup) => inferirNivellGrup(grup.nom, grup.nivell) === nivell),
+    ])),
+    [grups, nivells],
   );
 
   const materiesFiltrades = materies.filter(
@@ -356,10 +364,103 @@ export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
               <span>
                 <strong>Matèria matriculable</strong>
                 <span className="block text-xs text-slate-500">
-                  Si no es marca, s&apos;assignarà automàticament a tots els grups dels cursos seleccionats.
+                  Si no es marca, s&apos;assignarà a tots els grups dels nivells seleccionats. Si es marca, podràs limitar la matrícula a grups concrets.
                 </span>
               </span>
             </label>
+            <label className="flex items-start gap-2 text-sm text-slate-700 md:col-span-2">
+              <input
+                type="checkbox"
+                checked={perDesdoblaments}
+                onChange={(event) => setPerDesdoblaments(event.target.checked)}
+                className="mt-1"
+              />
+              <span>
+                <strong>Impartida per desdoblaments</strong>
+                <span className="block text-xs text-slate-500">
+                  Si no es marca, la matèria funciona amb el grup classe sencer.
+                </span>
+              </span>
+            </label>
+            {esMatriculable && (
+              <fieldset className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 md:col-span-2">
+                <legend className="px-1 text-sm font-semibold text-slate-800">Disponibilitat per a matrícula</legend>
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="radio"
+                    name="abastMatriculaNova"
+                    checked={abastMatricula === "nivell"}
+                    onChange={() => setAbastMatricula("nivell")}
+                  />
+                  Disponible a tot el nivell
+                </label>
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="radio"
+                    name="abastMatriculaNova"
+                    checked={abastMatricula === "grups"}
+                    onChange={() => setAbastMatricula("grups")}
+                  />
+                  Només per als grups seleccionats
+                </label>
+                {abastMatricula === "grups" && (
+                  <div className="space-y-3">
+                    {nivellsSeleccionats.map((nivell) => {
+                      const grupsDelNivell = grupsPerNivell.get(nivell) || [];
+                      const seleccionats = grupsMatriculaSeleccionats[nivell] || [];
+                      return (
+                        <fieldset key={nivell} className="rounded-lg border border-slate-200 p-3">
+                          <legend className="px-1 text-xs font-semibold text-slate-700">{nivell}</legend>
+                          {grupsDelNivell.length ? (
+                            <div className="flex flex-wrap gap-2">
+                              {grupsDelNivell.map((grup) => (
+                                <label key={grup.id} className="flex items-center gap-2 rounded border border-slate-200 px-2 py-1.5 text-xs">
+                                  <input
+                                    type="checkbox"
+                                    checked={seleccionats.includes(grup.id)}
+                                    onChange={(event) => setGrupsMatriculaSeleccionats((current) => ({
+                                      ...current,
+                                      [nivell]: event.target.checked
+                                        ? [...(current[nivell] || []), grup.id]
+                                        : (current[nivell] || []).filter((id) => id !== grup.id),
+                                    }))}
+                                  />
+                                  {grup.nom}
+                                </label>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-xs text-amber-800">
+                              Encara no hi ha grups per a aquest nivell. Crea&apos;ls a Gestió de Centre → Crear grups.
+                            </p>
+                          )}
+                        </fieldset>
+                      );
+                    })}
+                  </div>
+                )}
+              </fieldset>
+            )}
+            <fieldset className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 md:col-span-2">
+              <legend className="px-1 text-sm font-semibold text-slate-800">Competències transversals avaluables</legend>
+              <p className="text-xs text-slate-500">
+                No formen part del catàleg de matèries. Selecciona les que vols vincular a totes les matèries d&apos;aquesta operació.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {COMPETENCIES_TRANSVERSALS.map((competencia) => (
+                  <label key={competencia} className="flex items-start gap-2 rounded border border-slate-200 p-2 text-sm text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={competenciesSeleccionades.includes(competencia)}
+                      onChange={(event) => setCompetenciesSeleccionades((current) => event.target.checked
+                        ? [...current, competencia]
+                        : current.filter((value) => value !== competencia))}
+                    />
+                    {competencia}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           </div>
           <button
             type="button"
@@ -378,6 +479,23 @@ export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
                 });
                 return;
               }
+              const nivellsAmbMateries = modeEntrada === "catalog"
+                ? [...new Set(seleccioCatalog.map((item) => item.nivell))]
+                : nivellsSeleccionats;
+              if (esMatriculable && abastMatricula === "grups") {
+                const nivellsSenseGrupSeleccionat = nivellsAmbMateries.filter(
+                  (nivell) =>
+                    !(grupsPerNivell.get(nivell) || []).length ||
+                    !(grupsMatriculaSeleccionats[nivell] || []).length,
+                );
+                if (nivellsSenseGrupSeleccionat.length) {
+                  setFeedback({
+                    ok: false,
+                    text: `Selecciona com a mínim un grup per a cada nivell: ${nivellsSenseGrupSeleccionat.join(", ")}.`,
+                  });
+                  return;
+                }
+              }
               const formData = new FormData();
               nivellsSeleccionats.forEach((nivell) => formData.append("nivells", nivell));
               if (modeEntrada === "catalog") {
@@ -387,6 +505,18 @@ export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
               }
               formData.set("ambit", agrupacioFinal);
               formData.set("esMatriculable", esMatriculable ? "true" : "false");
+              formData.set("perDesdoblaments", perDesdoblaments ? "true" : "false");
+              formData.set("abastMatricula", abastMatricula);
+              if (esMatriculable && abastMatricula === "grups") {
+                nivellsAmbMateries.forEach((nivell) =>
+                  (grupsMatriculaSeleccionats[nivell] || []).forEach((id) =>
+                    formData.append("grupIdsMatricula", id),
+                  ),
+                );
+              }
+              competenciesSeleccionades.forEach((competencia) =>
+                formData.append("competenciesTransversals", competencia),
+              );
               formData.set("interdisciplinari", agrupacio !== "__individuals__" ? "true" : "false");
               formData.set("isCataleg", modeEntrada === "catalog" ? "true" : "false");
               const saved = await executar(
@@ -434,7 +564,23 @@ export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {materiesFiltrades.map((materia) => (
+              {materiesFiltrades.map((materia) => {
+                const avaluablesGuardades = materia.materiesAvaluables
+                  ?.split(";")
+                  .map((item) => item.trim())
+                  .filter(Boolean) || [];
+                const competenciesGuardades = new Set(
+                  avaluablesGuardades.map((item) => item.toLocaleLowerCase("ca")),
+                );
+                const altresAvaluables = avaluablesGuardades.filter(
+                  (item) => !COMPETENCIES_TRANSVERSALS.some(
+                    (competencia) => competencia.toLocaleLowerCase("ca") === item.toLocaleLowerCase("ca"),
+                  ),
+                );
+                const grupsDelNivell = materia.nivell
+                  ? grups.filter((grup) => inferirNivellGrup(grup.nom, grup.nivell) === materia.nivell)
+                  : [];
+                return (
                 <tr key={materia.id} className="align-top">
                   <td className="px-3 py-3 font-medium">{materia.nivell || "—"}</td>
                   <td className="px-3 py-3 font-semibold text-blue-700">{materia.ambit || "Individual"}</td>
@@ -445,8 +591,8 @@ export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
                   </td>
                   <td className="px-3 py-3 text-xs">
                     {materia.esMatriculable
-                      ? "Matriculable"
-                      : `Grup complet${materia.grups.length ? ` · ${materia.grups.map((grup) => grup.nom).join(", ")}` : ""}`}
+                      ? `Matriculable · ${materia.perDesdoblaments ? "per desdoblaments" : "grup sencer"}${materia.grups.length ? ` · ${materia.grups.map((grup) => grup.nom).join(", ")}` : " · tot el nivell"}`
+                      : `${materia.perDesdoblaments ? "Per desdoblaments" : "Grup complet"}${materia.grups.length ? ` · ${materia.grups.map((grup) => grup.nom).join(", ")}` : ""}`}
                   </td>
                   <td className="space-x-2 whitespace-nowrap px-3 py-3 text-right">
                     <button
@@ -454,7 +600,7 @@ export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
                       onClick={() => setMateriaEditant((current) => current === materia.id ? null : materia.id)}
                       className="rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700"
                     >
-                      Avaluables
+                      Editar
                     </button>
                     <button
                       type="button"
@@ -484,14 +630,28 @@ export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
                       >
                         <input type="hidden" name="materiaId" value={materia.id} />
                         <label className="block text-sm font-medium text-slate-700">
-                          Matèries avaluables (separades per punt i coma)
+                          Altres matèries avaluables (separades per punt i coma)
                           <textarea
                             name="materiesAvaluables"
                             rows={4}
-                            defaultValue={materia.materiesAvaluables || ""}
+                            defaultValue={altresAvaluables.join("; ")}
                             className="mt-1 w-full rounded border border-slate-300 p-2 text-xs"
                           />
                         </label>
+                        <fieldset className="space-y-2">
+                          <legend className="text-sm font-medium text-slate-700">Competències transversals</legend>
+                          {COMPETENCIES_TRANSVERSALS.map((competencia) => (
+                            <label key={competencia} className="flex items-start gap-2 text-xs text-slate-700">
+                              <input
+                                type="checkbox"
+                                name="competenciesTransversals"
+                                value={competencia}
+                                defaultChecked={competenciesGuardades.has(competencia.toLocaleLowerCase("ca"))}
+                              />
+                              {competencia}
+                            </label>
+                          ))}
+                        </fieldset>
                         <label className="flex items-center gap-2 text-sm">
                           <input
                             type="checkbox"
@@ -501,6 +661,53 @@ export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
                           />
                           Matèria matriculable
                         </label>
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            name="perDesdoblaments"
+                            value="true"
+                            defaultChecked={materia.perDesdoblaments}
+                          />
+                          Impartida per desdoblaments
+                        </label>
+                        <fieldset className="space-y-2">
+                          <legend className="text-sm font-medium text-slate-700">Disponibilitat per a matrícula</legend>
+                          <label className="flex items-center gap-2 text-xs text-slate-700">
+                            <input
+                              type="radio"
+                              name="abastMatricula"
+                              value="nivell"
+                              defaultChecked={!materia.esMatriculable || materia.grups.length === 0}
+                            />
+                            Tot el nivell
+                          </label>
+                          <label className="flex items-center gap-2 text-xs text-slate-700">
+                            <input
+                              type="radio"
+                              name="abastMatricula"
+                              value="grups"
+                              defaultChecked={materia.esMatriculable && materia.grups.length > 0}
+                            />
+                            Grups específics
+                          </label>
+                          {grupsDelNivell.length ? (
+                            <div className="max-h-32 space-y-1 overflow-y-auto rounded border border-slate-200 p-2">
+                              {grupsDelNivell.map((grup) => (
+                                <label key={grup.id} className="flex items-center gap-2 text-xs text-slate-700">
+                                  <input
+                                    type="checkbox"
+                                    name="grupIdsMatricula"
+                                    value={grup.id}
+                                    defaultChecked={materia.grups.some((item) => item.id === grup.id)}
+                                  />
+                                  {grup.nom}
+                                </label>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-xs text-slate-500">No hi ha grups creats per a aquest nivell.</p>
+                          )}
+                        </fieldset>
                         <div className="flex gap-2">
                           <button type="submit" disabled={busy} className="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
                             Desar
@@ -513,7 +720,8 @@ export default function MateriesMatriculaPanel({ materies, nivells }: Props) {
                     )}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
               {materiesFiltrades.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-3 py-8 text-center text-sm text-slate-500">

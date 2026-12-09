@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import { ConfigModulsPanel, CentreConfigProps } from "./ConfigModulsPanel";
+import GrupsCentrePanel from "./GrupsCentrePanel";
 import MateriesMatriculaPanel from "./MateriesMatriculaPanel";
 import type { MateriaAdminItem } from "./MateriesMatriculaPanel";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { inferirNivellGrup } from "@/lib/education-configuration";
 import {
   crearUsuariAdminAction,
   actualitzarUsuariAdminAction,
@@ -39,7 +41,13 @@ export interface UsuariAdminItem {
 interface Props {
   centre: CentreConfigProps;
   usuaris: UsuariAdminItem[];
-  grups: { id: string; nom: string }[];
+  grups: {
+    id: string;
+    nom: string;
+    nivell: string | null;
+    desdoblaments: string[];
+    subconjunts: string[];
+  }[];
   alumnes: { id: string; nom: string; primerCognom: string; grupNom?: string }[];
   materies: MateriaAdminItem[];
   nivells: string[];
@@ -52,6 +60,18 @@ const ROLS_PER_NIVELL: Record<string, string[]> = {
   ADMINISTRADOR: ["Director/a", "Cap d'Estudis", "Secretari/a", "Administrador/a TIC"],
 };
 
+function etiquetaDesdoblament(
+  grup: Props["grups"][number],
+  desdoblament: string,
+  grups: Props["grups"],
+) {
+  const nivell = inferirNivellGrup(grup.nom, grup.nivell);
+  const teMesGrups = grups.filter(
+    (item) => inferirNivellGrup(item.nom, item.nivell) === nivell,
+  ).length > 1;
+  return `${teMesGrups ? `${grup.nom.split(" ").at(-1)}.` : ""}${desdoblament}`;
+}
+
 export default function AdminClient({
   centre,
   usuaris,
@@ -63,11 +83,16 @@ export default function AdminClient({
   const router = useRouter();
   const [modulActiu, setModulActiu] = useState<"usuaris" | "materies" | "drive" | "centre">("usuaris");
   const [tabUsuaris, setTabUsuaris] = useState<"afegir" | "modificar">("afegir");
+  const [tabCentre, setTabCentre] = useState<"parametres" | "grups" | "moduls">("parametres");
   const [agendaProvider, setAgendaProvider] = useState(centre.agendaProvider);
   const [tipusNou, setTipusNou] = useState<"DOCENT" | "ALUMNE" | "FAMILIA">("DOCENT");
   const [nivellNou, setNivellNou] = useState<string>("DOCENT");
   const [cerca, setCerca] = useState("");
   const [usuariEditant, setUsuariEditant] = useState<UsuariAdminItem | null>(null);
+  const [grupIdNou, setGrupIdNou] = useState("");
+  const [desdoblamentNou, setDesdoblamentNou] = useState("");
+  const [grupIdEditant, setGrupIdEditant] = useState("");
+  const [desdoblamentEditant, setDesdoblamentEditant] = useState("");
   const [feedback, setFeedback] = useState<{ tipus: "ok" | "err"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const [isCreating, setIsCreating] = useState(false);
@@ -94,6 +119,8 @@ export default function AdminClient({
         setFeedback({ tipus: "ok", text: "Usuari creat correctament a Neon!" });
         const form = document.getElementById("formCrearUsuari") as HTMLFormElement | null;
         form?.reset();
+        setGrupIdNou("");
+        setDesdoblamentNou("");
         router.refresh();
       } else {
         setFeedback({ tipus: "err", text: res.error || "Error creant l'usuari" });
@@ -423,6 +450,11 @@ export default function AdminClient({
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Curs / Grup Classe</label>
                       <select
                         name="grupId"
+                        value={grupIdNou}
+                        onChange={(event) => {
+                          setGrupIdNou(event.target.value);
+                          setDesdoblamentNou("");
+                        }}
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                       >
                         <option value="">-- Sense grup assignat --</option>
@@ -433,12 +465,22 @@ export default function AdminClient({
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Desdoblament</label>
-                      <input
-                        type="text"
+                      <select
                         name="desdoblament"
-                        placeholder="Ex: Desdoblament A"
+                        value={desdoblamentNou}
+                        onChange={(event) => setDesdoblamentNou(event.target.value)}
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                      />
+                      >
+                        <option value="">-- Sense desdoblament --</option>
+                        {grups.find((grup) => grup.id === grupIdNou)?.desdoblaments.map((desdoblament) => {
+                          const grup = grups.find((item) => item.id === grupIdNou);
+                          return (
+                            <option key={desdoblament} value={desdoblament}>
+                              {grup ? etiquetaDesdoblament(grup, desdoblament, grups) : desdoblament}
+                            </option>
+                          );
+                        })}
+                      </select>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">ID_carpeta (Drive)</label>
@@ -558,7 +600,11 @@ export default function AdminClient({
                           <td className="px-4 py-3 text-right">
                             <button
                               type="button"
-                              onClick={() => setUsuariEditant(u)}
+                              onClick={() => {
+                                setUsuariEditant(u);
+                                setGrupIdEditant(u.fitxaAlumne?.grupId || "");
+                                setDesdoblamentEditant(u.fitxaAlumne?.desdoblament || "");
+                              }}
                               className="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded-lg cursor-pointer"
                             >
                               Editar
@@ -700,7 +746,11 @@ export default function AdminClient({
                           <label className="block text-xs font-semibold text-slate-700 mb-1">Grup Classe</label>
                           <select
                             name="grupId"
-                            defaultValue={usuariEditant.fitxaAlumne?.grupId || ""}
+                            value={grupIdEditant}
+                            onChange={(event) => {
+                              setGrupIdEditant(event.target.value);
+                              setDesdoblamentEditant("");
+                            }}
                             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                           >
                             <option value="">-- Sense grup --</option>
@@ -711,12 +761,26 @@ export default function AdminClient({
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-slate-700 mb-1">Desdoblament</label>
-                          <input
-                            type="text"
+                          <select
                             name="desdoblament"
-                            defaultValue={usuariEditant.fitxaAlumne?.desdoblament || ""}
+                            value={desdoblamentEditant}
+                            onChange={(event) => setDesdoblamentEditant(event.target.value)}
                             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                          />
+                          >
+                            <option value="">-- Sense desdoblament --</option>
+                            {grups.find((grup) => grup.id === grupIdEditant)?.desdoblaments.map((desdoblament) => {
+                              const grup = grups.find((item) => item.id === grupIdEditant);
+                              return (
+                                <option key={desdoblament} value={desdoblament}>
+                                  {grup ? etiquetaDesdoblament(grup, desdoblament, grups) : desdoblament}
+                                </option>
+                              );
+                            })}
+                            {desdoblamentEditant &&
+                              !grups.find((grup) => grup.id === grupIdEditant)?.desdoblaments.includes(desdoblamentEditant) && (
+                                <option value={desdoblamentEditant}>{desdoblamentEditant} (anterior)</option>
+                              )}
+                          </select>
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-slate-700 mb-1">ID_carpeta</label>
@@ -761,6 +825,7 @@ export default function AdminClient({
         <MateriesMatriculaPanel
           materies={materies}
           nivells={nivells}
+          grups={grups}
         />
       )}
 
@@ -778,7 +843,32 @@ export default function AdminClient({
       {/* ================================================================= */}
       {modulActiu === "centre" && (
         <div className="space-y-6">
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+          <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2" role="tablist" aria-label="Gestió de Centre">
+            {([
+              ["parametres", "Paràmetres generals"],
+              ["grups", "Crear grups"],
+              ["moduls", "Activació de mòduls"],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tabCentre === id}
+                aria-controls={`panel-centre-${id}`}
+                onClick={() => { setTabCentre(id); setFeedback(null); }}
+                className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                  tabCentre === id
+                    ? "bg-blue-600 text-white"
+                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+        {tabCentre === "parametres" && (
+        <div id="panel-centre-parametres" role="tabpanel" className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
           <h2 className="text-lg font-bold text-slate-900">Paràmetres Generals del Centre</h2>
           <p className="text-sm text-slate-500 mt-1 mb-5">
             Configura el nom oficial, el curs lectiu actiu i els mòduls contractats.
@@ -932,10 +1022,18 @@ export default function AdminClient({
             </button>
           </form>
         </div>
-        <div className="space-y-6">
-          <ConfigModulsPanel centre={centre} />
+        )}
+        {tabCentre === "grups" && (
+          <div id="panel-centre-grups" role="tabpanel" tabIndex={0}>
+            <GrupsCentrePanel grups={grups} />
           </div>
+        )}
+        {tabCentre === "moduls" && (
+          <div id="panel-centre-moduls" role="tabpanel" tabIndex={0}>
+            <ConfigModulsPanel centre={centre} />
           </div>
+        )}
+        </div>
       )}
     </div>
   );

@@ -47,7 +47,13 @@ export default async function AdministracioPage() {
     prisma.grup.findMany({
       where: { centreId },
       orderBy: { nom: "asc" },
-      select: { id: true, nom: true, nivell: true },
+      select: {
+        id: true,
+        nom: true,
+        nivell: true,
+        desdoblaments: true,
+        subconjunts: true,
+      },
     }),
     prisma.alumne.findMany({
       where: { centreId },
@@ -58,7 +64,7 @@ export default async function AdministracioPage() {
       where: { centreId },
       orderBy: [{ nivell: "asc" }, { ambit: "asc" }, { nom: "asc" }],
       include: {
-        grups: { select: { id: true, nom: true } },
+        grups: { select: { id: true, nom: true, nivell: true } },
       },
     }),
   ]);
@@ -93,6 +99,7 @@ export default async function AdministracioPage() {
     materiesAvaluables: materia.materiesAvaluables,
     interdisciplinari: materia.interdisciplinari,
     esMatriculable: materia.esMatriculable,
+    perDesdoblaments: materia.perDesdoblaments,
     grups: materia.grups,
   }));
 
