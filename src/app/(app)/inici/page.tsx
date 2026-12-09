@@ -142,11 +142,31 @@ export default async function IniciPage() {
             primerCognom: true,
             segonCognom: true,
             centre: { select: { nom: true, cursActiu: true } },
-            grup: { select: { nom: true } },
-            materies: { select: { nom: true, codi: true }, orderBy: { nom: "asc" } },
+            grup: {
+              select: {
+                nom: true,
+                materies: {
+                  where: { esMatriculable: false },
+                  select: { nom: true, codi: true },
+                },
+              },
+            },
+            materies: {
+              where: { esMatriculable: true },
+              select: { nom: true, codi: true },
+              orderBy: { nom: "asc" },
+            },
           },
         })
       : null;
+    const materiesAlumne = alumne
+      ? [...new Map(
+          [...alumne.materies, ...(alumne.grup?.materies || [])].map((materia) => [
+            materia.codi,
+            materia,
+          ]),
+        ).values()].sort((a, b) => a.nom.localeCompare(b.nom, "ca"))
+      : [];
 
     return (
       <div className="space-y-6">
@@ -167,9 +187,9 @@ export default async function IniciPage() {
             </h2>
             <p className="mt-1 text-sm text-slate-600">Grup: {alumne.grup?.nom || "Sense grup"}</p>
             <h3 className="mt-4 text-sm font-semibold text-slate-800">Matèries</h3>
-            {alumne.materies.length ? (
+            {materiesAlumne.length ? (
               <ul className="mt-2 flex flex-wrap gap-2">
-                {alumne.materies.map((materia) => (
+                {materiesAlumne.map((materia) => (
                   <li key={materia.codi} className="rounded-full bg-blue-50 px-3 py-1 text-xs text-blue-800">
                     {materia.nom}
                   </li>

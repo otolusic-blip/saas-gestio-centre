@@ -40,6 +40,15 @@ npx prisma db execute --file prisma/manual-migrations/20261208_personal_workspac
 
 The migration adds tables and relations; it does not remove existing centre or account data.
 
+The administration module also supports a multi-level subject catalog and centre-defined subject groupings. If the enrollment/group migration has not already been applied, run it once, then apply the catalog-fields migration before deploying the updated schema:
+
+```bash
+npx prisma db execute --file prisma/manual-migrations/20261209_subject_enrollment_groups.sql --schema prisma/schema.prisma
+npx prisma db execute --file prisma/manual-migrations/20261209_legacy_subject_catalog_fields.sql --schema prisma/schema.prisma
+```
+
+The administration page configures the subject catalog only; student enrollment and coordinator review belong in the student/coordinator workflows. Subjects marked as whole-group are assigned to class groups at the selected level.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the [Next.js Documentation](https://nextjs.org/docs).

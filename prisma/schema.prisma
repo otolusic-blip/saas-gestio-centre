@@ -51,6 +51,7 @@ model Centre {
   alumnes  Alumne[]
   grups    Grup[]
   materies Materia[]
+  agrupacionsMateria AgrupacioMateria[]
   equips   EquipInformatic[]
   agendaEsdeveniments EsdevenimentCentre[]
 }
@@ -355,23 +356,49 @@ model Grup {
   tutorId String? @unique
   tutor   Docent? @relation("TutorGrup", fields: [tutorId], references: [id], onDelete: SetNull)
 
-  alumnes Alumne[]
+  alumnes  Alumne[]
+  materies Materia[] @relation("GrupMateries")
 
   @@unique([centreId, nom])
 }
 
-// 5. MATÈRIES ("Matrícula")
+// 5. MATÈRIES I AGRUPACIONS ("Matrícula")
 model Materia {
-  id       String @id @default(cuid())
-  codi     String // Ex: "MAT", "ANG", "TEC"
-  nom      String
-  centreId String
-  centre   Centre @relation(fields: [centreId], references: [id], onDelete: Cascade)
+  id             String   @id @default(cuid())
+  codi           String // Ex: "MAT", "ANG", "TEC"
+  nom            String
+  nivell         String?
+  ambit          String?
+  materiesAvaluables String?
+  interdisciplinari Boolean @default(false)
+  esMatriculable Boolean  @default(true)
+  centreId       String
+  centre         Centre   @relation(fields: [centreId], references: [id], onDelete: Cascade)
 
-  alumnes Alumne[] @relation("AlumneMateries")
-  docents Docent[] @relation("DocentMateries")
+  alumnes     Alumne[]           @relation("AlumneMateries")
+  docents     Docent[]           @relation("DocentMateries")
+  grups       Grup[]             @relation("GrupMateries")
+  agrupacions AgrupacioMateria[] @relation("AgrupacioMateries")
 
   @@unique([centreId, codi])
+  @@index([centreId, nivell, ambit])
+}
+
+model AgrupacioMateria {
+  id                String   @id @default(cuid())
+  nom               String
+  nivell            String?
+  ambit             String?
+  tipus             String   @default("MATERIES")
+  interdisciplinari Boolean  @default(false)
+  centreId          String
+  centre            Centre   @relation(fields: [centreId], references: [id], onDelete: Cascade)
+  materies          Materia[] @relation("AgrupacioMateries")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @default(now()) @updatedAt
+
+  @@unique([centreId, nom, nivell])
+  @@index([centreId, nivell])
 }
 
 // 6. INVENTARI D'EQUIPS SACE ("SACE")

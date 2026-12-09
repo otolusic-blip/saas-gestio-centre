@@ -21,7 +21,7 @@ export default async function AdministracioPage() {
 
   const centreId = String(user.centreId);
 
-  const [centre, usuarisDb, grupsDb, alumnesDb] = await Promise.all([
+  const [centre, usuarisDb, grupsDb, alumnesDb, materiesDb] = await Promise.all([
     prisma.centre.findUnique({
       where: { id: centreId },
       include: {
@@ -47,12 +47,19 @@ export default async function AdministracioPage() {
     prisma.grup.findMany({
       where: { centreId },
       orderBy: { nom: "asc" },
-      select: { id: true, nom: true },
+      select: { id: true, nom: true, nivell: true },
     }),
     prisma.alumne.findMany({
       where: { centreId },
       orderBy: [{ primerCognom: "asc" }, { nom: "asc" }],
       include: { grup: { select: { nom: true } } },
+    }),
+    prisma.materia.findMany({
+      where: { centreId },
+      orderBy: [{ nivell: "asc" }, { ambit: "asc" }, { nom: "asc" }],
+      include: {
+        grups: { select: { id: true, nom: true } },
+      },
     }),
   ]);
 
@@ -76,6 +83,30 @@ export default async function AdministracioPage() {
     primerCognom: a.primerCognom,
     grupNom: a.grup?.nom,
   }));
+
+  const materies = materiesDb.map((materia) => ({
+    id: materia.id,
+    codi: materia.codi,
+    nom: materia.nom,
+    nivell: materia.nivell,
+    ambit: materia.ambit,
+    materiesAvaluables: materia.materiesAvaluables,
+    interdisciplinari: materia.interdisciplinari,
+    esMatriculable: materia.esMatriculable,
+    grups: materia.grups,
+  }));
+
+  const nivellsConfigurats = [...new Set([
+    "1r ESO",
+    "2n ESO",
+    "3r ESO",
+    "4t ESO",
+    "1r Batxillerat",
+    "2n Batxillerat",
+    ...grupsDb.map((grup) => grup.nivell || grup.nom),
+    ...materiesDb.map((materia) => materia.nivell).filter((nivell): nivell is string => Boolean(nivell)),
+  ])].sort((a, b) => a.localeCompare(b, "ca"));
+  const nivells = nivellsConfigurats;
 
   return (
     <AdminClient
@@ -108,6 +139,8 @@ export default async function AdministracioPage() {
       usuaris={usuaris}
       grups={grupsDb}
       alumnes={alumnes}
+      materies={materies}
+      nivells={nivells}
     />
   );
 }

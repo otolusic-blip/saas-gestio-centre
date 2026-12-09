@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -194,7 +195,6 @@ export async function crearUsuariAdminAction(formData: FormData) {
       }
     });
 
-    revalidatePath("/administracio");
     return { success: true };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Error desconegut creant l'usuari";
@@ -324,6 +324,206 @@ export async function actualitzarUsuariAdminAction(formData: FormData) {
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Error actualitzant l'usuari";
     return { success: false, error: msg };
+  }
+}
+
+export async function desarMateriaAction(formData: FormData) {
+  try {
+    const { centreId } = await validarAdmin();
+    const id = String(formData.get("materiaId") || "").trim();
+    const esMatriculable = formData.get("esMatriculable") === "true";
+    const materiesAvaluables = String(formData.get("materiesAvaluables") || "").trim();
+    if (!id) return { success: false, error: "No s'ha indicat la matèria." };
+    if (materiesAvaluables.length > 4_000) {
+      return { success: false, error: "La llista de matèries avaluables és massa llarga." };
+    }
+
+    const materia = await prisma.materia.findFirst({
+      where: { id, centreId },
+      select: { id: true, nivell: true },
+    });
+    if (!materia) return { success: false, error: "No s'ha trobat la matèria." };
+
+    const grupsDelNivell = materia.nivell
+      ? await prisma.grup.findMany({
+          where: {
+            centreId,
+            OR: [
+              { nivell: materia.nivell },
+              { nivell: null, nom: materia.nivell },
+            ],
+          },
+          select: { id: true },
+        })
+      : [];
+    await prisma.materia.update({
+      where: { id },
+      data: {
+        materiesAvaluables: materiesAvaluables || null,
+        esMatriculable,
+        grups: {
+          set: esMatriculable ? [] : grupsDelNivell.map((grup) => ({ id: grup.id })),
+        },
+        ...(!esMatriculable ? { alumnes: { set: [] } } : {}),
+      },
+    });
+
+    return { success: true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Error desant la matèria.";
+    return { success: false, error: message };
+  }
+}
+
+export async function afegirMateriesMultiplesAction(formData: FormData) {
+  try {
+    const { centreId } = await validarAdmin();
+    const nivells = [...new Set(formData.getAll("nivells").map(String).map((value) => value.trim()).filter(Boolean))];
+    const ambit = String(formData.get("ambit") || "").trim();
+    const esMatriculable = formData.get("esMatriculable") === "true";
+    const interdisciplinari = formData.get("interdisciplinari") === "true";
+    const isCataleg = formData.get("isCataleg") === "true";
+    const items = [...new Set(formData.getAll("materies").map(String).map((value) => value.trim()).filter(Boolean))];
+    const rawPerNivell = String(formData.get("materiesPerNivell") || "");
+    let materiesPerNivell: { nivell: string; nom: string }[] = [];
+    if (rawPerNivell) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(rawPerNivell);
+      } catch {
+        return { success: false, error: "La selecció del catàleg no és vàlida." };
+      }
+      if (!Array.isArray(parsed)) {
+        return { success: false, error: "La selecció del catàleg no és vàlida." };
+      }
+      materiesPerNivell = parsed.flatMap((item: unknown) => {
+        if (
+          typeof item === "object" &&
+          item !== null &&
+          "nivell" in item &&
+          "nom" in item &&
+          typeof item.nivell === "string" &&
+          typeof item.nom === "string"
+        ) {
+          return [{ nivell: item.nivell.trim(), nom: item.nom.trim() }];
+        }
+        return [];
+      }).filter((item) => item.nivell && item.nom);
+    } else {
+      materiesPerNivell = nivells.flatMap((nivell) =>
+        items.map((nom) => ({ nivell, nom })),
+      );
+    }
+    materiesPerNivell = [
+      ...new Map(materiesPerNivell.map((item) => [`${item.nivell}\u0000${item.nom}`, item])).values(),
+    ];
+
+    if (!nivells.length || !materiesPerNivell.length) {
+      return { success: false, error: "Dades de la petició incompletes." };
+    }
+    if (nivells.some((nivell) => nivell.length > 80) || ambit.length > 80) {
+      return { success: false, error: "El curs o l'àmbit és massa llarg." };
+    }
+    if (materiesPerNivell.some((item) => item.nivell.length > 80 || item.nom.length > 120)) {
+      return { success: false, error: "El curs o el nom d'una matèria supera la longitud permesa." };
+    }
+    if (
+      nivells.length > 30 ||
+      materiesPerNivell.length > 1_000 ||
+      materiesPerNivell.some((item) => !nivells.includes(item.nivell))
+    ) {
+      return { success: false, error: "La selecció supera el límit permès." };
+    }
+
+    const transversals = [
+      "Competència Personal, Social i d'Aprendre a Aprendre",
+      "Competència Digital",
+      "Competència Emprenedora",
+      "Competència ciutadana",
+    ];
+    let nousRegistres = 0;
+    await prisma.$transaction(async (tx) => {
+      for (const nivell of nivells) {
+        const grups = !esMatriculable
+          ? await tx.grup.findMany({
+              where: {
+                centreId,
+                OR: [
+                  { nivell },
+                  { nivell: null, nom: nivell },
+                ],
+              },
+              select: { id: true },
+            })
+          : [];
+
+        for (const { nom } of materiesPerNivell.filter((item) => item.nivell === nivell)) {
+          const nivellUpper = nivell.toUpperCase();
+          const avaluablesAuto = isCataleg
+            ? nivellUpper.includes("ESO")
+              ? [nom, ...transversals].join("; ")
+              : nivellUpper.includes("BATX") || nivellUpper.includes("BAT")
+                ? nom
+                : null
+            : undefined;
+          const existing = await tx.materia.findFirst({
+            where: { centreId, nivell, ambit: ambit || null, nom },
+            select: { id: true },
+          });
+          const fields = {
+            nivell,
+            ambit: ambit || null,
+            nom,
+            interdisciplinari,
+            esMatriculable,
+            ...(avaluablesAuto !== undefined
+              ? { materiesAvaluables: avaluablesAuto }
+              : {}),
+          };
+          if (existing) {
+            await tx.materia.update({
+              where: { id: existing.id },
+              data: {
+                ...fields,
+                grups: { set: grups.map((grup) => ({ id: grup.id })) },
+                ...(!esMatriculable ? { alumnes: { set: [] } } : {}),
+              },
+            });
+          } else {
+            await tx.materia.create({
+              data: {
+                codi: `LEG-${randomUUID()}`,
+                centreId,
+                ...fields,
+                grups: { connect: grups.map((grup) => ({ id: grup.id })) },
+              },
+            });
+            nousRegistres += 1;
+          }
+        }
+      }
+    }, { timeout: 60_000 });
+
+    return {
+      success: true,
+      message: `Processat correctament. S'han afegit ${nousRegistres} registres als cursos seleccionats.`,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Error afegint els subblocs.";
+    return { success: false, error: message };
+  }
+}
+
+export async function eliminarMateriaAction(id: string) {
+  try {
+    const { centreId } = await validarAdmin();
+    const deleted = await prisma.materia.deleteMany({ where: { id, centreId } });
+    return deleted.count
+      ? { success: true }
+      : { success: false, error: "No s'ha trobat la matèria." };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Error eliminant la matèria.";
+    return { success: false, error: message };
   }
 }
 

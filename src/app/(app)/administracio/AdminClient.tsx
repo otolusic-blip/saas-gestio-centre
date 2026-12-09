@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
 import { ConfigModulsPanel, CentreConfigProps } from "./ConfigModulsPanel";
+import MateriesMatriculaPanel from "./MateriesMatriculaPanel";
+import type { MateriaAdminItem } from "./MateriesMatriculaPanel";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
   crearUsuariAdminAction,
@@ -38,6 +41,8 @@ interface Props {
   usuaris: UsuariAdminItem[];
   grups: { id: string; nom: string }[];
   alumnes: { id: string; nom: string; primerCognom: string; grupNom?: string }[];
+  materies: MateriaAdminItem[];
+  nivells: string[];
 }
 
 const ROLS_PER_NIVELL: Record<string, string[]> = {
@@ -47,8 +52,16 @@ const ROLS_PER_NIVELL: Record<string, string[]> = {
   ADMINISTRADOR: ["Director/a", "Cap d'Estudis", "Secretari/a", "Administrador/a TIC"],
 };
 
-export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) {
-  const [modulActiu, setModulActiu] = useState<"usuaris" | "carpetes" | "centre">("usuaris");
+export default function AdminClient({
+  centre,
+  usuaris,
+  grups,
+  alumnes,
+  materies,
+  nivells,
+}: Props) {
+  const router = useRouter();
+  const [modulActiu, setModulActiu] = useState<"usuaris" | "materies" | "drive" | "centre">("usuaris");
   const [tabUsuaris, setTabUsuaris] = useState<"afegir" | "modificar">("afegir");
   const [agendaProvider, setAgendaProvider] = useState(centre.agendaProvider);
   const [tipusNou, setTipusNou] = useState<"DOCENT" | "ALUMNE" | "FAMILIA">("DOCENT");
@@ -57,6 +70,7 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
   const [usuariEditant, setUsuariEditant] = useState<UsuariAdminItem | null>(null);
   const [feedback, setFeedback] = useState<{ tipus: "ok" | "err"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [isCreating, setIsCreating] = useState(false);
 
   const usuarisFiltrats = usuaris.filter((u) => {
     const q = cerca.toLowerCase().trim();
@@ -71,18 +85,24 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
     );
   });
 
-  function handleCrear(formData: FormData) {
+  async function handleCrear(formData: FormData) {
     setFeedback(null);
-    startTransition(async () => {
+    setIsCreating(true);
+    try {
       const res = await crearUsuariAdminAction(formData);
       if (res.success) {
         setFeedback({ tipus: "ok", text: "Usuari creat correctament a Neon!" });
         const form = document.getElementById("formCrearUsuari") as HTMLFormElement | null;
         form?.reset();
+        router.refresh();
       } else {
         setFeedback({ tipus: "err", text: res.error || "Error creant l'usuari" });
       }
-    });
+    } catch {
+      setFeedback({ tipus: "err", text: "No s'ha pogut completar la creació de l'usuari." });
+    } finally {
+      setIsCreating(false);
+    }
   }
 
   function handleActualitzar(formData: FormData) {
@@ -126,7 +146,7 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
       </div>
 
       {/* 1. TARGETES DE SELECCIÓ DE MÒDUL */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <button
           type="button"
           onClick={() => { setModulActiu("usuaris"); setFeedback(null); }}
@@ -145,19 +165,37 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
 
         <button
           type="button"
-          onClick={() => { setModulActiu("carpetes"); setFeedback(null); }}
+          onClick={() => { setModulActiu("materies"); setFeedback(null); }}
           className={`bg-white p-4 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-3.5 shadow-sm border-l-4 ${
-            modulActiu === "carpetes" ? "border-l-emerald-600 ring-1 ring-emerald-100" : "border-l-slate-300 opacity-80 hover:opacity-100"
+            modulActiu === "materies" ? "border-l-emerald-600 ring-1 ring-emerald-100" : "border-l-slate-300 opacity-80 hover:opacity-100"
           }`}
         >
           <div className="w-11 h-11 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
             🗂️
           </div>
           <div>
-            <h3 className="font-bold text-slate-900 text-sm">Carpetes i Matrícula</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Grups, matèries i estructura</p>
+            <h3 className="font-bold text-slate-900 text-sm">Catàleg de matèries</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Oferta i agrupacions del centre</p>
           </div>
         </button>
+
+        {centre.hasDrive && (
+          <button
+            type="button"
+            onClick={() => { setModulActiu("drive"); setFeedback(null); }}
+            className={`flex cursor-pointer items-center gap-3.5 border-l-4 bg-white p-4 text-left shadow-sm transition-all ${
+              modulActiu === "drive" ? "border-l-amber-600 ring-1 ring-amber-100" : "border-l-slate-300 opacity-80 hover:opacity-100"
+            } rounded-xl border`}
+          >
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-xl text-amber-700">
+              🗂️
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Carpetes i Drive</h3>
+              <p className="mt-0.5 text-xs text-slate-500">Disponible perquè Drive està activat</p>
+            </div>
+          </button>
+        )}
 
         <button
           type="button"
@@ -448,10 +486,10 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
 
                 <button
                   type="submit"
-                  disabled={isPending}
+                  disabled={isCreating}
                   className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {isPending ? "Desant a Neon..." : "💾 Desar i Crear Usuari"}
+                  {isCreating ? "Desant a Neon..." : "💾 Desar i Crear Usuari"}
                 </button>
               </form>
             </div>
@@ -717,15 +755,22 @@ export default function AdminClient({ centre, usuaris, grups, alumnes }: Props) 
       )}
 
       {/* ================================================================= */}
-      {/* MÒDUL 2: CARPETES I MATRÍCULA                                     */}
+      {/* MÒDUL 2: CATÀLEG DE MATÈRIES                                     */}
       {/* ================================================================= */}
-      {modulActiu === "carpetes" && (
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900">Carpetes i Matrícula</h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Aquí connectarem la gestió de Grups, Tutories i el catàleg de Matèries oficials amb Prisma.
+      {modulActiu === "materies" && (
+        <MateriesMatriculaPanel
+          materies={materies}
+          nivells={nivells}
+        />
+      )}
+
+      {modulActiu === "drive" && centre.hasDrive && (
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="font-bold text-slate-900">Carpetes i Drive</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            La gestió de carpetes només està disponible quan el mòdul Drive està activat per al centre.
           </p>
-        </div>
+        </section>
       )}
 
       {/* ================================================================= */}
