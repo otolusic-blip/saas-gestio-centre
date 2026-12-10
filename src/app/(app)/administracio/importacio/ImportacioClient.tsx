@@ -10,25 +10,24 @@ const IMPORT_TYPES = {
   },
   alumnes: {
     label: "Alumnes",
-    headers: "codiAlumne,nom,primerCognom,segonCognom,email,grup,desdoblament,idCarpeta,eva",
-  },
-  families: {
-    label: "Famílies i vincles",
-    headers: "email,nom,primerCognom,segonCognom,codisAlumnes",
+    headers: "codiAlumne,nom,primerCognom,segonCognom,email,grup,desdoblament,idCarpeta,eva,nomsFamiliars,correusFamiliars",
   },
   grups: { label: "Grups", headers: "nom,nivell" },
   materies: { label: "Matèries", headers: "codi,nom" },
 } as const;
 
 type ImportType = keyof typeof IMPORT_TYPES;
+type ImportSource = "CSV" | "ADDITIO" | "DINANTIA";
 type Preview = {
   rows: number;
+  origen?: ImportSource;
   preview: { line: number; values: Record<string, string> }[];
 };
 type ActivationLink = { email: string; url: string };
 
 export default function ImportacioClient() {
   const [tipus, setTipus] = useState<ImportType>("docents");
+  const [origen, setOrigen] = useState<ImportSource>("CSV");
   const [fitxer, setFitxer] = useState<File | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [activationLinks, setActivationLinks] = useState<ActivationLink[]>([]);
@@ -48,6 +47,7 @@ export default function ImportacioClient() {
     setActivationLinks([]);
     const formData = new FormData();
     formData.set("tipus", tipus);
+    formData.set("origen", origen);
     formData.set("mode", mode);
     formData.set("fitxer", fitxer);
 
@@ -65,7 +65,7 @@ export default function ImportacioClient() {
       }
 
       if (mode === "preview") {
-        setPreview({ rows: data.rows, preview: data.preview });
+        setPreview({ rows: data.rows, origen: data.origen, preview: data.preview });
       } else {
         setPreview(null);
         setActivationLinks(data.activationLinks || []);
@@ -133,18 +133,42 @@ export default function ImportacioClient() {
           </div>
         </div>
 
+        {tipus === "alumnes" && (
+          <label className="block text-sm font-medium text-slate-700">
+            Format del fitxer d&apos;alumnes
+            <select
+              value={origen}
+              onChange={(event) => {
+                setOrigen(event.target.value as ImportSource);
+                setPreview(null);
+                setErrors([]);
+                setActivationLinks([]);
+                setMissatge("");
+              }}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
+            >
+              <option value="CSV">CSV propi / plantilla</option>
+              <option value="ADDITIO">Additio</option>
+              <option value="DINANTIA">Dinantia</option>
+            </select>
+          </label>
+        )}
+
         <div className="rounded-lg bg-slate-50 p-4 text-sm">
           <p className="font-semibold text-slate-800">Columnes de la plantilla</p>
           <code className="mt-1 block break-all text-xs text-slate-600">{IMPORT_TYPES[tipus].headers}</code>
-          {tipus === "families" && (
-            <p className="mt-2 text-xs text-slate-600">
-              Separa els codis d&apos;alumnes amb punt i coma dins de la cel·la, per exemple: A001;A002.
-            </p>
-          )}
           {tipus === "alumnes" && (
-            <p className="mt-2 text-xs text-slate-600">
-              El correu és opcional. Si s&apos;indica, es crea també el compte d&apos;alumne.
-            </p>
+            <div className="mt-2 space-y-1 text-xs text-slate-600">
+              <p>
+                El codi d&apos;alumne és opcional. Les famílies es poden afegir a la mateixa fila amb les columnes nomsFamiliars i correusFamiliars.
+              </p>
+              <p>
+                Escriu les llistes separades per comes i en el mateix ordre; posa cada cel·la entre cometes al CSV. Exemple: &quot;Anna Pons, Marc Soler&quot; i &quot;anna@example.cat, marc@example.cat&quot;.
+              </p>
+              <p>
+                En formats Additio i Dinantia s&apos;ignoren columnes addicionals; les columnes de correu familiar no es fan servir com a correu de l&apos;alumne.
+              </p>
+            </div>
           )}
         </div>
 
@@ -182,7 +206,8 @@ export default function ImportacioClient() {
         {preview && (
           <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50 p-4">
             <p className="text-sm font-semibold text-blue-900">
-              Validació correcta: {preview.rows} registres preparats.
+              Validació correcta: {preview.rows} registres preparats
+              {preview.origen && preview.origen !== "CSV" ? ` (${preview.origen})` : ""}.
             </p>
             <p className="text-xs text-blue-800">
               Es mostren fins a 10 files. La importació s&apos;aturarà completament si alguna dada ha canviat.

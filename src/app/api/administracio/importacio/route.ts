@@ -2,11 +2,12 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   NivellDocent,
+  OrigenImportacioAlumne,
   Prisma,
   TipusUsuari,
 } from "@prisma/client";
 import { auth } from "@/auth";
-import { parseCsv, type CsvRecord } from "@/lib/csv";
+import { decodeCsv, parseCsv, type CsvRecord } from "@/lib/csv";
 import { prisma } from "@/lib/prisma";
 
 const MAX_FILE_BYTES = 1_000_000;
@@ -15,44 +16,106 @@ const MAX_ERRORS = 50;
 
 const CSV_HEADERS: Record<string, string[]> = {
   docents: ["email", "nom", "primerCognom", "segonCognom", "nivellDocent", "codiDocent", "rolNom", "steamVals"],
-  alumnes: ["codiAlumne", "nom", "primerCognom", "segonCognom", "email", "grup", "desdoblament", "idCarpeta", "eva"],
-  families: ["email", "nom", "primerCognom", "segonCognom", "codisAlumnes"],
+  alumnes: ["codiAlumne", "nom", "primerCognom", "segonCognom", "email", "grup", "desdoblament", "idCarpeta", "eva", "nomsFamiliars", "correusFamiliars"],
   grups: ["nom", "nivell"],
   materies: ["codi", "nom"],
 };
 
 const REQUIRED_HEADERS: Record<ImportKind, string[]> = {
   docents: ["email", "nom", "primerCognom"],
-  alumnes: ["codiAlumne", "nom", "primerCognom"],
-  families: ["email", "nom", "primerCognom", "codisAlumnes"],
+  alumnes: ["nom", "primerCognom"],
   grups: ["nom"],
   materies: ["codi", "nom"],
 };
 
 const HEADERS_NORMALIZED: Record<string, string> = {
   email: "email",
+  mail: "email",
+  correo: "email",
+  correoelectronico: "email",
+  emailalumno: "email",
+  correoelectronicoalumno: "email",
+  correoalumno: "email",
+  correodelalumno: "email",
+  emailestudiante: "email",
+  correoelectronicoestudiante: "email",
+  studentemail: "email",
   nom: "nom",
+  nombre: "nom",
+  name: "nom",
+  firstname: "nom",
+  studentname: "nom",
+  nombrealumno: "nom",
+  nombredelalumno: "nom",
+  nombreestudiante: "nom",
+  nomalumne: "nom",
+  nomdelalumne: "nom",
+  nomestudiant: "nom",
   primercognom: "primerCognom",
+  cognom: "primerCognom",
+  cognoms: "primerCognom",
+  cognom1: "primerCognom",
+  apellido: "primerCognom",
+  apellidos: "primerCognom",
+  apellidocompleto: "primerCognom",
+  apellidoscompletos: "primerCognom",
+  apellido1: "primerCognom",
+  primerapellido: "primerCognom",
+  firstsurname: "primerCognom",
+  surname: "primerCognom",
+  lastname: "primerCognom",
   segoncognom: "segonCognom",
+  cognom2: "segonCognom",
+  apellido2: "segonCognom",
+  segundoapellido: "segonCognom",
+  secondsurname: "segonCognom",
   nivelldocent: "nivellDocent",
   codidocent: "codiDocent",
   rolnom: "rolNom",
   steamvals: "steamVals",
   codialumne: "codiAlumne",
+  idalumne: "codiAlumne",
+  idalumno: "codiAlumne",
+  codigoalumno: "codiAlumne",
+  codigodelalumno: "codiAlumne",
+  codigoestudiante: "codiAlumne",
+  studentcode: "codiAlumne",
+  studentnumber: "codiAlumne",
+  studentid: "codiAlumne",
+  idstudent: "codiAlumne",
+  matricula: "codiAlumne",
   grup: "grup",
+  grupo: "grup",
+  grupoclase: "grup",
+  group: "grup",
+  groupname: "grup",
+  classgroup: "grup",
+  clase: "grup",
+  grupclasse: "grup",
+  grupoalumno: "grup",
+  nomgrup: "grup",
   desdoblament: "desdoblament",
+  desdoblamiento: "desdoblament",
+  subgrupo: "desdoblament",
+  subgrup: "desdoblament",
   idcarpeta: "idCarpeta",
   eva: "eva",
-  codisalumnes: "codisAlumnes",
+  nomsfamiliars: "nomsFamiliars",
+  nomsfamilia: "nomsFamiliars",
+  familymembersnames: "nomsFamiliars",
+  correusfamiliars: "correusFamiliars",
+  correusfamilia: "correusFamiliars",
+  emailsfamiliars: "correusFamiliars",
+  familyemails: "correusFamiliars",
   nivell: "nivell",
   codi: "codi",
 };
 
 type ImportKind = keyof typeof CSV_HEADERS;
-
 interface ImportRow {
   line: number;
   values: Record<string, string>;
+  familyMembers?: { nom: string; email: string }[];
 }
 
 class ImportConflictError extends Error {}
@@ -69,32 +132,78 @@ function normalizedEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
+function commaSeparatedValues(value: string | undefined) {
+  return value?.trim() ? value.split(",").map((item) => item.trim()) : [];
+}
+
+function canonicalHeader(kind: ImportKind, header: string) {
+  if (
+    kind === "alumnes" &&
+    ["mail", "correo", "correoelectronico"].includes(header)
+  ) {
+    return undefined;
+  }
+  return HEADERS_NORMALIZED[header];
+}
+
 function collectRows(
   kind: ImportKind,
   records: CsvRecord[],
-  headers: string[]
+  headers: string[],
+  source: OrigenImportacioAlumne,
 ): { rows: ImportRow[]; errors: string[] } {
   const errors: string[] = [];
-  const normalizedHeaders = headers.map((header) => HEADERS_NORMALIZED[header]);
-  const unknown = headers.filter((header) => !HEADERS_NORMALIZED[header]);
-  if (unknown.length) {
+  const normalizedHeaders = headers.map((header) => canonicalHeader(kind, header));
+  const unknown = headers.filter((header) => !canonicalHeader(kind, header));
+  if (unknown.length && (kind !== "alumnes" || source === "CSV")) {
     errors.push(`Columnes no reconegudes: ${unknown.join(", ")}.`);
   }
 
+  const mappedHeaders = normalizedHeaders.filter(Boolean);
+  if (new Set(mappedHeaders).size !== mappedHeaders.length) {
+    errors.push("Dues o més columnes del fitxer corresponen al mateix camp.");
+  }
   const missing = REQUIRED_HEADERS[kind].filter((header) => !normalizedHeaders.includes(header));
   if (missing.length) {
     errors.push(`Falten columnes requerides: ${missing.join(", ")}.`);
   }
 
-  const rows = records.map((record) => ({
-    line: record.line,
-    values: Object.fromEntries(
+  const rows = records.map((record) => {
+    const values = Object.fromEntries(
       Object.entries(record.values).flatMap(([header, value]) => {
-        const canonical = HEADERS_NORMALIZED[header];
+        const canonical = canonicalHeader(kind, header);
         return canonical ? [[canonical, value] as const] : [];
       })
-    ),
-  }));
+    );
+    const row: ImportRow = { line: record.line, values };
+
+    if (kind === "alumnes") {
+      const familyNames = commaSeparatedValues(values.nomsFamiliars);
+      const familyEmails = commaSeparatedValues(values.correusFamiliars).map(normalizedEmail);
+      if (familyNames.length !== familyEmails.length) {
+        errors.push(`Línia ${record.line}: indica un correu per cada nom de familiar.`);
+      } else if (familyNames.length > 20) {
+        errors.push(`Línia ${record.line}: el màxim és de 20 familiars per alumne.`);
+      } else {
+        const seenFamilyEmails = new Set<string>();
+        row.familyMembers = familyNames.flatMap((nom, index) => {
+          const email = familyEmails[index];
+          if (!nom || !email || nom.length > 200 || !isValidEmail(email)) {
+            errors.push(`Línia ${record.line}: revisa el nom i el correu del familiar ${index + 1}.`);
+            return [];
+          }
+          if (seenFamilyEmails.has(email)) {
+            errors.push(`Línia ${record.line}: el correu familiar ${email} està repetit.`);
+            return [];
+          }
+          seenFamilyEmails.add(email);
+          return [{ nom, email }];
+        });
+      }
+    }
+
+    return row;
+  });
   if (rows.length === 0) errors.push("El fitxer no conté cap fila de dades.");
   if (rows.length > MAX_ROWS) errors.push(`El límit és de ${MAX_ROWS} files per importació.`);
 
@@ -110,7 +219,7 @@ function collectRows(
       return value || "";
     };
 
-    if (kind === "docents" || kind === "families") {
+    if (kind === "docents") {
       const email = normalizedEmail(required("email"));
       if (email && !isValidEmail(email)) errors.push(`Línia ${line}: correu invàlid.`);
       if (email && seenEmails.has(email)) errors.push(`Línia ${line}: correu repetit (${email}).`);
@@ -120,24 +229,15 @@ function collectRows(
     }
 
     if (kind === "alumnes") {
-      const code = required("codiAlumne");
       required("nom");
       required("primerCognom");
+      const code = (values.codiAlumne || "").trim();
       if (code && seenCodes.has(code)) errors.push(`Línia ${line}: codi d'alumne repetit (${code}).`);
       if (code) seenCodes.add(code);
       const email = normalizedEmail(values.email || "");
       if (email && !isValidEmail(email)) errors.push(`Línia ${line}: correu invàlid.`);
       if (email && seenEmails.has(email)) errors.push(`Línia ${line}: correu repetit (${email}).`);
       if (email) seenEmails.add(email);
-    }
-
-    if (kind === "families") {
-      const codes = (values.codisAlumnes || "").split(";").map((code) => code.trim()).filter(Boolean);
-      if (!codes.length) errors.push(`Línia ${line}: cal indicar com a mínim un codi a codisAlumnes.`);
-      if (new Set(codes).size !== codes.length) {
-        errors.push(`Línia ${line}: hi ha codis d'alumne repetits a la família.`);
-      }
-      values.codisAlumnes = codes.join(";");
     }
 
     if (kind === "grups") {
@@ -196,12 +296,14 @@ async function checkDatabaseConflicts(
   }
 
   if (kind === "alumnes") {
-    const codes = rows.map(({ values }) => values.codiAlumne);
-    const existing = await prisma.alumne.findMany({
-      where: { centreId, codiAlumne: { in: codes } },
-      select: { codiAlumne: true },
-    });
-    existing.forEach(({ codiAlumne }) => errors.push(`El codi d'alumne «${codiAlumne}» ja existeix al centre.`));
+    const codes = rows.map(({ values }) => values.codiAlumne).filter(Boolean);
+    if (codes.length) {
+      const existing = await prisma.alumne.findMany({
+        where: { centreId, codiAlumne: { in: codes } },
+        select: { codiAlumne: true },
+      });
+      existing.forEach(({ codiAlumne }) => errors.push(`El codi d'alumne «${codiAlumne}» ja existeix al centre.`));
+    }
   }
 
   if (kind === "docents") {
@@ -215,7 +317,7 @@ async function checkDatabaseConflicts(
     }
   }
 
-  if (kind === "docents" || kind === "alumnes" || kind === "families") {
+  if (kind === "docents" || kind === "alumnes") {
     const emails = rows
       .map(({ values }) => normalizedEmail(values.email || ""))
       .filter(Boolean);
@@ -224,12 +326,7 @@ async function checkDatabaseConflicts(
       include: { membresies: true },
     });
     const accountsByEmail = new Map(accounts.map((account) => [account.email, account]));
-    const membershipType =
-      kind === "docents"
-        ? TipusUsuari.DOCENT
-        : kind === "alumnes"
-          ? TipusUsuari.ALUMNE
-          : TipusUsuari.FAMILIA;
+    const membershipType = kind === "docents" ? TipusUsuari.DOCENT : TipusUsuari.ALUMNE;
 
     for (const email of emails) {
       const account = accountsByEmail.get(email);
@@ -237,7 +334,7 @@ async function checkDatabaseConflicts(
         account?.membresies.some(
           (membership) =>
             membership.tipus === membershipType &&
-            (kind !== "families" || membership.centreId === centreId)
+            (kind === "docents" || membership.centreId === centreId)
         )
       ) {
         errors.push(`El correu ${email} ja té aquest perfil al centre o no pot pertànyer a un altre.`);
@@ -265,22 +362,6 @@ async function checkDatabaseConflicts(
           );
         }
       }
-    }
-  }
-
-  if (kind === "families") {
-    const codes = [
-      ...new Set(
-        rows.flatMap(({ values }) => values.codisAlumnes.split(";").map((code) => code.trim()))
-      ),
-    ];
-    const students = await prisma.alumne.findMany({
-      where: { centreId, codiAlumne: { in: codes } },
-      select: { codiAlumne: true },
-    });
-    const found = new Set(students.map(({ codiAlumne }) => codiAlumne));
-    for (const code of codes) {
-      if (!found.has(code)) errors.push(`El codi d'alumne «${code}» no existeix al centre.`);
     }
   }
 
@@ -353,13 +434,64 @@ async function createMembershipInvitation(
   });
 }
 
+async function addImportedFamily(
+  tx: Prisma.TransactionClient,
+  centreId: string,
+  alumneId: string,
+  family: { nom: string; email: string },
+  baseUrl: string,
+  activationLinks: { email: string; url: string }[],
+  invitedMembershipIds: Set<string>,
+) {
+  const account = await getOrCreateAccount(tx, family.email);
+  let membership = await tx.usuari.findUnique({
+    where: {
+      centreId_compteId_tipus: {
+        centreId,
+        compteId: account.id,
+        tipus: TipusUsuari.FAMILIA,
+      },
+    },
+  });
+  if (!membership) {
+    membership = await tx.usuari.create({
+      data: {
+        compteId: account.id,
+        centreId,
+        nom: family.nom,
+        tipus: TipusUsuari.FAMILIA,
+        actiu: false,
+      },
+    });
+  }
+
+  await tx.usuari.update({
+    where: { id: membership.id },
+    data: { fills: { connect: { id: alumneId } } },
+  });
+
+  if (!membership.actiu && !invitedMembershipIds.has(membership.id)) {
+    await createMembershipInvitation(
+      tx,
+      account.id,
+      membership.id,
+      family.email,
+      baseUrl,
+      activationLinks,
+    );
+    invitedMembershipIds.add(membership.id);
+  }
+}
+
 async function importRows(
   centreId: string,
   kind: ImportKind,
   rows: ImportRow[],
-  baseUrl: string
+  baseUrl: string,
+  origen: OrigenImportacioAlumne,
 ) {
   const activationLinks: { email: string; url: string }[] = [];
+  const invitedMembershipIds = new Set<string>();
 
   await prisma.$transaction(async (tx) => {
     if (kind === "grups") {
@@ -418,7 +550,7 @@ async function importRows(
     }
 
     if (kind === "alumnes") {
-      for (const { values } of rows) {
+      for (const { values, familyMembers = [] } of rows) {
         const group = values.grup
           ? await tx.grup.findUnique({
               where: { centreId_nom: { centreId, nom: values.grup } },
@@ -460,11 +592,12 @@ async function importRows(
           );
         }
 
-        await tx.alumne.create({
+        const alumne = await tx.alumne.create({
           data: {
             centreId,
             usuariId: usuari?.id,
-            codiAlumne: values.codiAlumne,
+            codiAlumne: values.codiAlumne || null,
+            origenImportacio: origen,
             nom: values.nom,
             primerCognom: values.primerCognom,
             segonCognom: values.segonCognom || null,
@@ -475,42 +608,19 @@ async function importRows(
             eva: values.eva || null,
           },
         });
+        for (const family of familyMembers) {
+          await addImportedFamily(
+            tx,
+            centreId,
+            alumne.id,
+            family,
+            baseUrl,
+            activationLinks,
+            invitedMembershipIds,
+          );
+        }
       }
       return;
-    }
-
-    for (const { values } of rows) {
-      const email = normalizedEmail(values.email);
-      const account = await getOrCreateAccount(tx, email);
-      const usuari = await tx.usuari.create({
-        data: {
-          compteId: account.id,
-          centreId,
-          nom: `${values.nom} ${[values.primerCognom, values.segonCognom].filter(Boolean).join(" ")}`.trim(),
-          tipus: TipusUsuari.FAMILIA,
-          actiu: false,
-        },
-      });
-      await createMembershipInvitation(
-        tx,
-        account.id,
-        usuari.id,
-        email,
-        baseUrl,
-        activationLinks
-      );
-      const studentCodes = values.codisAlumnes.split(";").map((code) => code.trim());
-      const students = await tx.alumne.findMany({
-        where: { centreId, codiAlumne: { in: studentCodes } },
-        select: { id: true },
-      });
-      if (students.length !== studentCodes.length) {
-        throw new ImportConflictError("Un o més alumnes ja no existeixen al centre.");
-      }
-      await tx.usuari.update({
-        where: { id: usuari.id },
-        data: { fills: { connect: students.map(({ id }) => ({ id })) } },
-      });
     }
   }, { timeout: 60_000 });
 
@@ -541,9 +651,13 @@ export async function POST(request: Request) {
 
   const kindValue = String(formData.get("tipus") || "");
   const mode = String(formData.get("mode") || "preview");
+  const sourceValue = String(formData.get("origen") || "CSV").toUpperCase();
   const file = formData.get("fitxer");
   if (!isImportKind(kindValue) || (mode !== "preview" && mode !== "import")) {
     return NextResponse.json({ error: "Tipus d'importació no vàlid." }, { status: 400 });
+  }
+  if (!["CSV", "ADDITIO", "DINANTIA"].includes(sourceValue)) {
+    return NextResponse.json({ error: "Origen del CSV no vàlid." }, { status: 400 });
   }
   if (!(file instanceof File) || file.size === 0 || file.size > MAX_FILE_BYTES) {
     return NextResponse.json({ error: "Adjunta un fitxer CSV d'1 MB com a màxim." }, { status: 400 });
@@ -554,7 +668,7 @@ export async function POST(request: Request) {
 
   let parsed: ReturnType<typeof parseCsv>;
   try {
-    parsed = parseCsv(await file.text());
+    parsed = parseCsv(decodeCsv(new Uint8Array(await file.arrayBuffer())));
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "CSV invàlid." },
@@ -562,7 +676,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const { rows, errors } = collectRows(kindValue, parsed.records, parsed.headers);
+  const source = sourceValue as OrigenImportacioAlumne;
+  const { rows, errors } = collectRows(kindValue, parsed.records, parsed.headers, source);
   if (errors.length) {
     return NextResponse.json({ errors }, { status: 422 });
   }
@@ -576,15 +691,23 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       rows: rows.length,
+      origen: kindValue === "alumnes" ? source : undefined,
       preview: rows.slice(0, 10).map(({ line, values }) => ({ line, values })),
     });
   }
 
   try {
-    const activationLinks = await importRows(centreId, kindValue, rows, new URL(request.url).origin);
+    const activationLinks = await importRows(
+      centreId,
+      kindValue,
+      rows,
+      new URL(request.url).origin,
+      source,
+    );
     return NextResponse.json({
       ok: true,
       imported: rows.length,
+      origen: kindValue === "alumnes" ? source : undefined,
       activationLinks,
     });
   } catch (error) {

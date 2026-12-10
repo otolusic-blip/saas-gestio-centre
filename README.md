@@ -28,7 +28,9 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 ## Centre CSV imports
 
-Centre administrators can import teachers, students, families, groups, and subjects from `/administracio/importacio`. Import one CSV per data type, use the downloadable template, validate the preview, and then confirm the atomic import. Family rows reference existing student codes separated by semicolons in `codisAlumnes`.
+Centre administrators can import teachers, students, groups, and subjects from `/administracio/importacio`. Import one CSV per data type, use the downloadable template, validate the preview, and then confirm the atomic import. Student rows can include family members using `nomsFamiliars` and `correusFamiliars`: put comma-separated full names and emails in the two columns in matching order, quoting each CSV cell that contains commas.
+Student imports also accept Additio and Dinantia CSV exports, including comma, semicolon, or tab delimiters and UTF-8/UTF-16/Windows-1252 encodings. Select the matching source before previewing; common Catalan/Spanish student name, surname, group, student-ID, and student-email headers are mapped, while extra export columns are ignored. Student codes are optional for these imports. Family contacts are not used as student emails. The selected source is stored on each student record.
+Administrators can add one or more family members with access directly in the student creation or edit form. Existing accounts and family memberships are reused; a new/inactive membership receives an activation link to share privately.
 
 ## Database schema changes
 
@@ -39,6 +41,22 @@ npx prisma db execute --file prisma/manual-migrations/20261208_personal_workspac
 ```
 
 The migration adds tables and relations; it does not remove existing centre or account data.
+
+Student import-source tracking adds an enum and a non-null source field with a `MANUAL` default for existing and manually created records. Apply its additive migration before deploying the updated Prisma client:
+
+```bash
+npx prisma db execute --file prisma/manual-migrations/20261210_student_import_origin.sql --schema prisma/schema.prisma
+npx prisma generate
+```
+
+Teacher work groups use a separate shared workspace for group calendars and co-teaching gradebooks. Apply the additive migration once before deploying the feature:
+
+```bash
+npx prisma db execute --file prisma/manual-migrations/20261210_teacher_work_groups.sql --schema prisma/schema.prisma
+npx prisma generate
+```
+
+Groups include 2–5 teachers for a 10% Premium discount or 6–15 teachers for a 20% discount. Groups larger than 15 must use the centre option. Invitations expire after seven days; until an email provider is configured, owners must share the generated invitation links themselves. Online billing is not yet connected, so the app displays the applicable discount but does not charge or activate a paid subscription.
 
 The administration module also supports a multi-level subject catalog and centre-defined subject groupings. If the enrollment/group migration has not already been applied, run it once, then apply the catalog-fields migration before deploying the updated schema:
 
@@ -53,6 +71,21 @@ The administration page configures the subject catalog only; student enrollment 
 Centre management is organized into general settings, class-group creation, and module activation. Group creation supports I3-I5, primary, ESO, and batxillerat levels, with automatic A-Z names or custom group names. Each level can also define group splits and selectable subgroups; students can be assigned to a configured split, and subjects can be marked as whole-group or split-based. Reducing configured groups or removing splits assigned to students is blocked to protect existing assignments.
 
 Transversal competencies are not subjects in the catalog. Administrators can select them as assessable competencies when adding subjects (including subjects in a subject grouping) or editing an existing subject. A matriculable subject can be available to the whole level or restricted to selected class groups; this scope is stored using the existing subject-to-group relation.
+
+## Official Catalan curriculum catalog
+
+The curriculum catalog is sourced from the Catalan education department's XTEC pages and the official Decret 21/2023 text for early childhood education. It covers Infantil, Primària, ESO, and Batxillerat under the applicable framework by stage: Decret 21/2023, Decret 175/2022 and its amendments (including Decret 480/2024), and Decret 171/2022. The current XTEC Batxillerat catalog identifies Decret 171/2022 as its framework.
+
+To refresh and load the catalog, first run the reproducible extraction and inspect its coverage summary. Then apply the additive, re-runnable schema migration, generate the Prisma client, and synchronize the extracted data:
+
+```bash
+npm run curriculum:extract
+npx prisma db execute --file prisma/manual-migrations/20261210_official_curriculum_catalog.sql --schema prisma/schema.prisma
+npx prisma generate
+npm run curriculum:sync
+```
+
+The sync updates curricular records and their competencies, assessment criteria, and knowledge items in a transaction while preserving centre subject links. It stops rather than removing any stale curriculum material still linked to a centre subject. Some official optional-subject resources do not publish separate assessment-criteria or knowledge-item sections. Assessment criteria are imported where XTEC publishes structured HTML tables; PDF-only criteria are not guessed from adjacent explanatory text. The catalog retains available official content and does not invent missing descriptors.
 
 ## Learn More
 

@@ -39,6 +39,9 @@ export async function POST(request: Request) {
         },
         espaiPersonal: { select: { id: true, nom: true } },
         personalAplicacio: { select: { id: true, actiu: true } },
+        membresGrupsDocents: {
+          include: { grup: { select: { nom: true } } },
+        },
       },
     });
 
@@ -69,6 +72,12 @@ export async function POST(request: Request) {
             },
           ]
         : []),
+      ...compte.membresGrupsDocents.map((membership) => ({
+        id: `grup:${membership.id}`,
+        nom: membership.grup.nom,
+        tipus: "DOCENT",
+        contextType: "GROUP",
+      })),
       ...(compte.personalAplicacio?.actiu
         ? [
             {

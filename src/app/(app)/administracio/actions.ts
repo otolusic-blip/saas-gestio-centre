@@ -1,11 +1,11 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
-import { NivellDocent, TipusUsuari } from "@prisma/client";
+import { NivellDocent, Prisma, TipusUsuari } from "@prisma/client";
 import { readBranding } from "@/lib/branding";
 import {
   COMPETENCIES_TRANSVERSALS,
@@ -59,12 +59,105 @@ async function validarAdmin() {
   };
 }
 
+interface FamilyAccessInput {
+  nom: string;
+  email: string;
+}
+
+function parseFamilyAccessInputs(formData: FormData): FamilyAccessInput[] {
+  const names = formData.getAll("familiaNom").map((value) => String(value).trim());
+  const emails = formData.getAll("familiaEmail").map((value) => String(value).trim().toLowerCase());
+  if (names.length !== emails.length || names.length > 20) {
+    throw new Error("Revisa les dades dels familiars; el màxim és de 20.");
+  }
+
+  const seenEmails = new Set<string>();
+  const families: FamilyAccessInput[] = [];
+  for (let index = 0; index < names.length; index += 1) {
+    const nom = names[index];
+    const email = emails[index];
+    if (!nom && !email) continue;
+    if (!nom || !email || nom.length > 200 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error(`Revisa el nom i el correu del familiar ${index + 1}.`);
+    }
+    if (seenEmails.has(email)) {
+      throw new Error(`El correu ${email} està repetit a la llista de familiars.`);
+    }
+    seenEmails.add(email);
+    families.push({ nom, email });
+  }
+  return families;
+}
+
+async function addFamilyAccessToStudent(
+  tx: Prisma.TransactionClient,
+  centreId: string,
+  alumneId: string,
+  family: FamilyAccessInput,
+  activationLinks: { email: string; url: string }[],
+  invitedMembershipIds: Set<string>,
+) {
+  let account = await tx.compteUsuari.findUnique({
+    where: { email: family.email },
+    select: { id: true },
+  });
+  if (!account) {
+    account = await tx.compteUsuari.create({
+      data: { email: family.email, password: null },
+      select: { id: true },
+    });
+  }
+
+  let membership = await tx.usuari.findUnique({
+    where: {
+      centreId_compteId_tipus: {
+        centreId,
+        compteId: account.id,
+        tipus: TipusUsuari.FAMILIA,
+      },
+    },
+  });
+  if (!membership) {
+    membership = await tx.usuari.create({
+      data: {
+        compteId: account.id,
+        centreId,
+        tipus: TipusUsuari.FAMILIA,
+        nom: family.nom,
+        actiu: false,
+      },
+    });
+  }
+
+  await tx.usuari.update({
+    where: { id: membership.id },
+    data: { fills: { connect: { id: alumneId } } },
+  });
+
+  if (!membership.actiu && !invitedMembershipIds.has(membership.id)) {
+    const token = randomBytes(32).toString("hex");
+    await tx.invitacioCompte.create({
+      data: {
+        compteId: account.id,
+        membresiaId: membership.id,
+        tokenHash: createHash("sha256").update(token).digest("hex"),
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      },
+    });
+    activationLinks.push({
+      email: family.email,
+      url: `/activar?token=${token}`,
+    });
+    invitedMembershipIds.add(membership.id);
+  }
+}
+
 export async function crearUsuariAdminAction(formData: FormData) {
   try {
     const { centreId } = await validarAdmin();
 
     const tipusValue = String(formData.get("tipus") || "DOCENT");
-    if (!["DOCENT", "ALUMNE", "FAMILIA"].includes(tipusValue)) {
+    if (!["DOCENT", "ALUMNE"].includes(tipusValue)) {
       return { success: false, error: "Tipus d'usuari no vàlid." };
     }
     const tipus = tipusValue as TipusUsuari;
@@ -79,6 +172,9 @@ export async function crearUsuariAdminAction(formData: FormData) {
       return { success: false, error: "Nom, primer cognom i correu són obligatoris." };
     }
 
+    const familyInputs = tipus === "ALUMNE" ? parseFamilyAccessInputs(formData) : [];
+    const activationLinks: { email: string; url: string }[] = [];
+    const invitedMembershipIds = new Set<string>();
     const cognomsComplets = [primerCognom, segonCognom].filter(Boolean).join(" ");
     const nomComplet = `${nom} ${cognomsComplets}`.trim();
 
@@ -218,28 +314,22 @@ export async function crearUsuariAdminAction(formData: FormData) {
             create: { centreId, numeroSace: sace, alumneId: alumne.id, estat: "ASSIGNAT" },
           });
         }
-      }
 
-      if (tipus === "FAMILIA") {
-        const fillsIds = [...new Set(formData.getAll("fillsIds").map(String).filter(Boolean))];
-        if (fillsIds.length > 0) {
-          const fillsValids = await tx.alumne.count({
-            where: { id: { in: fillsIds }, centreId },
-          });
-          if (fillsValids !== fillsIds.length) {
-            throw new Error("No s'han pogut validar tots els alumnes seleccionats.");
-          }
-          await tx.usuari.update({
-            where: { id: nouUsuari.id },
-            data: {
-              fills: { connect: fillsIds.map((id) => ({ id })) },
-            },
-          });
+        for (const family of familyInputs) {
+          await addFamilyAccessToStudent(
+            tx,
+            centreId,
+            alumne.id,
+            family,
+            activationLinks,
+            invitedMembershipIds,
+          );
         }
       }
+
     });
 
-    return { success: true };
+    return { success: true, activationLinks };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Error desconegut creant l'usuari";
     return { success: false, error: msg };
@@ -270,6 +360,10 @@ export async function actualitzarUsuariAdminAction(formData: FormData) {
       return { success: false, error: "Usuari no trobat al centre." };
     }
 
+    const familyInputs =
+      usuariActual.tipus === "ALUMNE" ? parseFamilyAccessInputs(formData) : [];
+    const activationLinks: { email: string; url: string }[] = [];
+    const invitedMembershipIds = new Set<string>();
     await prisma.$transaction(async (tx) => {
       await tx.usuari.update({
         where: { id },
@@ -347,6 +441,17 @@ export async function actualitzarUsuariAdminAction(formData: FormData) {
           },
         });
 
+        for (const family of familyInputs) {
+          await addFamilyAccessToStudent(
+            tx,
+            centreId,
+            alumne.id,
+            family,
+            activationLinks,
+            invitedMembershipIds,
+          );
+        }
+
         await tx.equipInformatic.updateMany({
           where: { alumneId: alumne.id },
           data: { alumneId: null, estat: "DISPONIBLE" },
@@ -381,7 +486,7 @@ export async function actualitzarUsuariAdminAction(formData: FormData) {
     });
 
     revalidatePath("/administracio");
-    return { success: true };
+    return { success: true, activationLinks };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Error actualitzant l'usuari";
     return { success: false, error: msg };
@@ -494,7 +599,11 @@ export async function afegirMateriesMultiplesAction(formData: FormData) {
     const isCataleg = formData.get("isCataleg") === "true";
     const items = [...new Set(formData.getAll("materies").map(String).map((value) => value.trim()).filter(Boolean))];
     const rawPerNivell = String(formData.get("materiesPerNivell") || "");
-    let materiesPerNivell: { nivell: string; nom: string }[] = [];
+    let materiesPerNivell: {
+      nivell: string;
+      nom: string;
+      materiaCurricularId?: string;
+    }[] = [];
     if (rawPerNivell) {
       let parsed: unknown;
       try {
@@ -505,7 +614,7 @@ export async function afegirMateriesMultiplesAction(formData: FormData) {
       if (!Array.isArray(parsed)) {
         return { success: false, error: "La selecció del catàleg no és vàlida." };
       }
-      materiesPerNivell = parsed.flatMap((item: unknown) => {
+      const parsedItems = parsed.flatMap((item: unknown) => {
         if (
           typeof item === "object" &&
           item !== null &&
@@ -514,17 +623,78 @@ export async function afegirMateriesMultiplesAction(formData: FormData) {
           typeof item.nivell === "string" &&
           typeof item.nom === "string"
         ) {
-          return [{ nivell: item.nivell.trim(), nom: item.nom.trim() }];
+          const materiaCurricularId =
+            "materiaCurricularId" in item &&
+            typeof item.materiaCurricularId === "string"
+              ? item.materiaCurricularId.trim()
+              : undefined;
+          return [{ nivell: item.nivell.trim(), nom: item.nom.trim(), materiaCurricularId }];
         }
         return [];
-      }).filter((item) => item.nivell && item.nom);
+      });
+      if (parsedItems.length !== parsed.length) {
+        return { success: false, error: "Una o més matèries seleccionades no són vàlides." };
+      }
+      materiesPerNivell = parsedItems.filter((item) => item.nivell && item.nom);
     } else {
       materiesPerNivell = nivells.flatMap((nivell) =>
         items.map((nom) => ({ nivell, nom })),
       );
     }
+
+    if (isCataleg) {
+      if (
+        materiesPerNivell.some(
+          (item) => !item.materiaCurricularId || item.materiaCurricularId.length > 100,
+        )
+      ) {
+        return { success: false, error: "La selecció del catàleg no inclou identificadors vàlids." };
+      }
+      const centre = await prisma.centre.findUnique({
+        where: { id: centreId },
+        select: { marcCurricularId: true },
+      });
+      if (!centre) {
+        return { success: false, error: "No s'ha trobat el centre." };
+      }
+      const curriculumIds = [...new Set(materiesPerNivell.map((item) => item.materiaCurricularId!))];
+      const curriculumMaterials = await prisma.materiaCurricular.findMany({
+        where: {
+          id: { in: curriculumIds },
+          marcCurricularId: centre.marcCurricularId,
+        },
+        select: { id: true, nom: true, nivells: true },
+      });
+      if (curriculumMaterials.length !== curriculumIds.length) {
+        return { success: false, error: "El catàleg seleccionat no correspon al marc curricular del centre." };
+      }
+      const materialsById = new Map(curriculumMaterials.map((item) => [item.id, item]));
+      const normalizedMaterials: {
+        nivell: string;
+        nom: string;
+        materiaCurricularId: string;
+      }[] = [];
+      for (const item of materiesPerNivell) {
+        const material = materialsById.get(item.materiaCurricularId!);
+        if (!material || !material.nivells.includes(item.nivell)) {
+          return { success: false, error: "Una matèria no correspon al curs seleccionat." };
+        }
+        normalizedMaterials.push({
+          nivell: item.nivell,
+          nom: material.nom,
+          materiaCurricularId: material.id,
+        });
+      }
+      materiesPerNivell = normalizedMaterials;
+    }
+
     materiesPerNivell = [
-      ...new Map(materiesPerNivell.map((item) => [`${item.nivell}\u0000${item.nom}`, item])).values(),
+      ...new Map(materiesPerNivell.map((item) => [
+        item.materiaCurricularId
+          ? `${item.materiaCurricularId}\u0000${item.nivell}`
+          : `${item.nivell}\u0000${item.nom}`,
+        item,
+      ])).values(),
     ];
 
     if (!competencies) {
@@ -597,7 +767,7 @@ export async function afegirMateriesMultiplesAction(formData: FormData) {
             ? grupsMatricula.filter((grup) => grup.nivell === nivell).map(({ id }) => ({ id }))
             : [];
 
-        for (const { nom } of materiesPerNivell.filter((item) => item.nivell === nivell)) {
+        for (const { nom, materiaCurricularId } of materiesPerNivell.filter((item) => item.nivell === nivell)) {
           const nivellUpper = nivell.toUpperCase();
           const avaluablesBase = isCataleg &&
             (nivellUpper.includes("ESO") || nivellUpper.includes("BATX") || nivellUpper.includes("BAT"))
@@ -620,6 +790,7 @@ export async function afegirMateriesMultiplesAction(formData: FormData) {
             interdisciplinari,
             esMatriculable,
             perDesdoblaments,
+            ...(materiaCurricularId ? { materiaCurricularId } : {}),
             ...(isCataleg || competencies.length
               ? { materiesAvaluables: avaluables.length ? avaluables.join("; ") : null }
               : {}),
@@ -913,9 +1084,26 @@ export async function desarConfigCentreAction(formData: FormData) {
     const { centreId } = await validarAdmin();
     const nom = String(formData.get("nomCentre") || "").trim();
     const cursActiu = String(formData.get("cursActiu") || "").trim();
+    const marcCurricularId = String(formData.get("marcCurricularId") || "").trim();
+    const normativaCurricularPersonalitzada = String(
+      formData.get("normativaCurricularPersonalitzada") || "",
+    ).trim();
     const branding = readBranding(formData);
     if (!branding) {
       return { success: false, error: "Revisa el logotip i els colors introduïts." };
+    }
+    const marcCurricular = await prisma.marcCurricular.findUnique({
+      where: { id: marcCurricularId },
+      select: { id: true },
+    });
+    if (!marcCurricular) {
+      return { success: false, error: "El marc curricular seleccionat no és vàlid." };
+    }
+    if (
+      marcCurricularId === "ALTRE" &&
+      (!normativaCurricularPersonalitzada || normativaCurricularPersonalitzada.length > 500)
+    ) {
+      return { success: false, error: "Indica una normativa personalitzada de fins a 500 caràcters." };
     }
     const agendaProvider = String(formData.get("agendaProvider") || "APP");
     const agendaCalendarId = String(formData.get("agendaCalendarId") || "").trim();
@@ -944,6 +1132,9 @@ export async function desarConfigCentreAction(formData: FormData) {
         data: {
           ...(nom ? { nom } : {}),
           ...(cursActiu ? { cursActiu } : {}),
+          marcCurricularId,
+          normativaCurricularPersonalitzada:
+            marcCurricularId === "ALTRE" ? normativaCurricularPersonalitzada : null,
           ...branding,
           agendaProvider,
           agendaCalendarId: agendaProvider === "APP" ? null : agendaCalendarId || null,

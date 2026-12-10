@@ -33,6 +33,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             },
             espaiPersonal: true,
             personalAplicacio: true,
+            membresGrupsDocents: {
+              include: { grup: true },
+            },
           },
         });
 
@@ -60,6 +63,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 },
               ]
             : []),
+          ...compte.membresGrupsDocents.map((membre) => ({
+            id: `grup:${membre.id}`,
+            tipus: "GROUP" as const,
+            nom: membre.grup.nom,
+            membre,
+          })),
           ...(compte.personalAplicacio?.actiu
             ? [
                 {
@@ -109,6 +118,23 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           };
         }
 
+        if (context.tipus === "GROUP") {
+          const membership = context.membre;
+          return {
+            id: compte.id,
+            email: compte.email,
+            name: context.nom,
+            tipus: "DOCENT",
+            contextType: context.tipus,
+            groupMembershipId: membership.id,
+            groupWorkspaceId: membership.grupId,
+            centreNom: context.nom,
+            cursActiu: "",
+            hasGestion: true,
+            hasHorarios: true,
+          };
+        }
+
         const membresia = context.membre;
         return {
           id: compte.id,
@@ -136,6 +162,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.contextType = String(u.contextType);
         token.personalWorkspaceId = String(u.personalWorkspaceId || "");
         token.personalStaffId = String(u.personalStaffId || "");
+        token.groupMembershipId = String(u.groupMembershipId || "");
+        token.groupWorkspaceId = String(u.groupWorkspaceId || "");
         token.tipus = String(u.tipus);
         token.nivellDocent =
           typeof u.nivellDocent === "string" ? u.nivellDocent : null;
@@ -155,6 +183,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         s.contextType = token.contextType;
         s.personalWorkspaceId = token.personalWorkspaceId;
         s.personalStaffId = token.personalStaffId;
+        s.groupMembershipId = token.groupMembershipId;
+        s.groupWorkspaceId = token.groupWorkspaceId;
         s.tipus = token.tipus;
         s.nivellDocent = token.nivellDocent;
         s.centreId = token.centreId;

@@ -15,6 +15,8 @@ export interface CentreConfigProps {
   agendaProvider: string;
   agendaCalendarId: string | null;
   agendaCalendarAccount: string | null;
+  marcCurricularId: string;
+  normativaCurricularPersonalitzada: string | null;
   calendarConnection: {
     proveidor: string;
     compteEmail: string | null;

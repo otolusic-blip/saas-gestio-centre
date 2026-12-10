@@ -12,6 +12,7 @@ type DashboardRole = {
   contextType: string;
   tipus: string;
   nivellDocent?: string | null;
+  hasGrupsClasse?: boolean;
   hasGestion: boolean;
   hasHorarios: boolean;
 };
@@ -32,8 +33,20 @@ export function getDashboardModules(user: DashboardRole): DashboardModule[] {
   if (user.contextType === "PERSONAL") {
     return [
       moduleItem("agenda", "Agenda i horaris", "Consulta i organitza l'agenda personal.", "🗓️", "Agenda", "/agenda-personal", true),
-      moduleItem("projectes", "Projectes i situacions d'aprenentatge", "Crea i organitza projectes i situacions d'aprenentatge.", "📚", "Gestions acadèmiques"),
+      moduleItem("projectes", "Projectes i situacions d'aprenentatge", "Crea i organitza projectes i situacions d'aprenentatge.", "📚", "Gestions acadèmiques", "/projectes", true),
       moduleItem("notes", "Posar notes", "Gestiona els quaderns, avaluacions i qualificacions.", "📊", "Gestions acadèmiques", "/quaderns-personals", true),
+      moduleItem("grups-docents", "Grups de docents", "Crea grups Premium amb agenda i avaluacions compartides.", "👥", "Espai personal", "/grups-docents", true),
+      moduleItem("crear-grup", "Crear grup", "Crea un grup d'aula amb matèries avaluables i llista d'alumnes.", "➕", "Espai personal", "/grups-personals", true),
+      ...(user.hasGrupsClasse
+        ? [moduleItem("missatgeria", "Missatgeria", "Comunica't amb els alumnes dels teus grups.", "✉️", "Comunicació")]
+        : []),
+    ];
+  }
+
+  if (user.contextType === "GROUP") {
+    return [
+      moduleItem("agenda-grup", "Agenda compartida", "Organitza reunions i esdeveniments del grup.", "🗓️", "Grup de docents", "/agenda-grups", true),
+      moduleItem("avaluacions-grup", "Avaluacions en codocència", "Comparteix quaderns, avaluacions i qualificacions.", "📊", "Grup de docents", "/avaluacions-grup", true),
     ];
   }
 

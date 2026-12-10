@@ -2,7 +2,9 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import DashboardModuleCards from "../DashboardModuleCards";
+import { teGrupsClasse } from "@/lib/personal-groups";
 import { getDashboardModules, getVisibleDashboardIds } from "../dashboard-modules";
+import { getGroupPricing } from "@/lib/group-pricing";
 
 export default async function IniciPage() {
   const session = await auth();
@@ -16,6 +18,8 @@ export default async function IniciPage() {
   const contextId =
     contextType === "PERSONAL"
       ? String(user.personalWorkspaceId || "")
+      : contextType === "GROUP"
+        ? String(user.groupMembershipId || "")
       : contextType === "PLATAFORMA"
         ? String(user.personalStaffId || "")
         : String(user.membershipId || "");
@@ -32,8 +36,47 @@ export default async function IniciPage() {
     nivellDocent,
     hasGestion: Boolean(user.hasGestion),
     hasHorarios: Boolean(user.hasHorarios),
+    hasGrupsClasse: contextType === "PERSONAL" && (await teGrupsClasse(contextId, String(user.id || ""))),
   });
   const visibleIds = getVisibleDashboardIds(compte?.dashboardConfig, contextId);
+  if (contextType === "GROUP") {
+    const groupMembershipId = String(user.groupMembershipId || "");
+    const group = await prisma.grupDocents.findFirst({
+      where: {
+        id: String(user.groupWorkspaceId || ""),
+        membres: { some: { id: groupMembershipId, compteId: String(user.id || "") } },
+      },
+      select: {
+        nom: true,
+        membres: { select: { id: true } },
+        invitacions: {
+          where: { acceptadaAt: null, expiresAt: { gt: new Date() } },
+          select: { id: true },
+        },
+      },
+    });
+    if (!group) redirect("/login");
+    const memberCount = group.membres.length + group.invitacions.length;
+    const pricing = getGroupPricing(memberCount);
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Hola, {String(user.name || "docent")}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Espai compartit de «{group.nom}» · {group.membres.length} docents actius
+          </p>
+        </div>
+        <DashboardModuleCards modules={modules} visibleIds={visibleIds} />
+        <p className="text-xs text-slate-500">
+          Pla Premium de grup: {pricing.discountPercent}% de descompte per docent.
+          {pricing.requiresCentrePlan ? " Cal contractar l'opció de centre." : ""}
+        </p>
+      </div>
+    );
+  }
+
   if (contextType === "PERSONAL") {
     return (
       <div className="space-y-6">

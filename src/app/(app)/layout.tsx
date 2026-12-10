@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import AppShell, { AppBranding, AppUserSession } from "./AppShell";
+import { teGrupsClasse } from "@/lib/personal-groups";
 
 async function AuthenticatedApp({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -23,13 +24,20 @@ async function AuthenticatedApp({ children }: { children: React.ReactNode }) {
       ? String(rawUser.personalWorkspaceId)
       : null,
     personalStaffId: rawUser.personalStaffId ? String(rawUser.personalStaffId) : null,
+    groupMembershipId: rawUser.groupMembershipId ? String(rawUser.groupMembershipId) : null,
+    groupWorkspaceId: rawUser.groupWorkspaceId ? String(rawUser.groupWorkspaceId) : null,
     tipus: String(rawUser.tipus || "DOCENT"),
     nivellDocent: rawUser.nivellDocent ? String(rawUser.nivellDocent) : null,
     centreNom: String(rawUser.centreNom || "Espai personal"),
     cursActiu: String(rawUser.cursActiu || "26/27"),
     hasGestion: Boolean(rawUser.hasGestion ?? true),
     hasHorarios: Boolean(rawUser.hasHorarios ?? false),
+    hasGrupsClasse: false,
   };
+
+  if (user.contextType === "PERSONAL" && user.personalWorkspaceId) {
+    user.hasGrupsClasse = await teGrupsClasse(user.personalWorkspaceId, user.id);
+  }
 
   let branding: AppBranding | null = null;
   let pendingNotifications = 0;

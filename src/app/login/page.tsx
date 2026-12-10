@@ -120,7 +120,7 @@ export default function LoginPage() {
               >
                 {contexts.map((context) => (
                   <option key={context.id} value={context.id}>
-                    {context.nom} · {context.tipus}
+                    {context.nom} · {context.contextType === "GROUP" ? "Grup Premium" : context.tipus}
                   </option>
                 ))}
               </select>

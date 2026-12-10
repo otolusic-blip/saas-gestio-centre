@@ -2,9 +2,11 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { teGrupsClasse } from "@/lib/personal-groups";
 import { getDashboardModules, getVisibleDashboardIds } from "../dashboard-modules";
 import DashboardSettingsForm from "./DashboardSettingsForm";
 import PersonalBrandingForm from "./PersonalBrandingForm";
+import CurriculumPersonalForm from "./CurriculumPersonalForm";
 import CalendarAccountSettings from "./CalendarAccountSettings";
 
 const AVAILABLE_MODULES = [
@@ -27,13 +29,16 @@ export default async function ComptePage() {
       ? String(user.personalWorkspaceId || "")
       : contextType === "PLATAFORMA"
         ? String(user.personalStaffId || "")
-        : String(user.membershipId || "");
+        : contextType === "GROUP"
+          ? String(user.groupMembershipId || "")
+          : String(user.membershipId || "");
   const modules = getDashboardModules({
     contextType,
     tipus,
     nivellDocent,
     hasGestion: Boolean(user.hasGestion),
     hasHorarios: Boolean(user.hasHorarios),
+    hasGrupsClasse: contextType === "PERSONAL" && (await teGrupsClasse(contextId, String(user.id || ""))),
   });
 
   const [compte, espai, centre, calendarConnection] = await Promise.all([
@@ -46,6 +51,7 @@ export default async function ComptePage() {
           where: { id: contextId, compteId },
           select: {
             pla: true,
+            marcCurricularId: true,
             logoUrl: true,
             sidebarColor: true,
             backgroundColor: true,
@@ -59,7 +65,7 @@ export default async function ComptePage() {
           select: { hasGestio: true, hasHoraris: true, hasDrive: true },
         })
       : null,
-    tipus === "DOCENT" && contextType !== "PLATAFORMA"
+    tipus === "DOCENT" && ["PERSONAL", "CENTRE"].includes(contextType)
       ? prisma.connexioCalendari.findUnique({
           where: { compteId },
           select: { proveidor: true, compteEmail: true },
@@ -133,6 +139,32 @@ export default async function ComptePage() {
                 El pagament en línia encara no està disponible. L&apos;opció Premium es podrà contractar des d&apos;aquí quan s&apos;integri el pagament.
               </p>
             )}
+          </section>
+
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="font-semibold text-slate-900">Premium per a grups de docents</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Comparteix agenda, quaderns i avaluacions en codocència. Els grups de 2–5 docents tenen un 10% de descompte per docent; de 6–15, un 20%.
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Per a més de 15 docents cal l&apos;opció de centre. La contractació i el cobrament en línia encara no estan disponibles.
+            </p>
+            <Link
+              href="/grups-docents"
+              className="mt-4 inline-flex rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              Gestionar grups i invitacions
+            </Link>
+          </section>
+
+          <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div>
+              <h2 className="font-semibold text-slate-900">Currículum</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Escull el currículum amb què treballaràs els teus grups i matèries.
+              </p>
+            </div>
+            <CurriculumPersonalForm currentId={espai.marcCurricularId} />
           </section>
 
           {espai.pla === "PREMIUM" ? (

@@ -14,6 +14,8 @@ export interface AppUserSession {
   contextType: string;
   personalWorkspaceId?: string | null;
   personalStaffId?: string | null;
+  groupMembershipId?: string | null;
+  groupWorkspaceId?: string | null;
   membershipId?: string | null;
   tipus: string;
   nivellDocent?: string | null;
@@ -22,6 +24,7 @@ export interface AppUserSession {
   cursActiu: string;
   hasGestion: boolean;
   hasHorarios: boolean;
+  hasGrupsClasse: boolean;
 }
 
 export interface AppBranding {

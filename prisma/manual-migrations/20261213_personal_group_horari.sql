@@ -1,0 +1,5 @@
+BEGIN;
+
+ALTER TABLE "GrupPersonal" ADD COLUMN IF NOT EXISTS "horari" JSONB;
+
+COMMIT;

@@ -3,7 +3,10 @@ import Link from "next/link";
 import { ConfigModulsPanel, CentreConfigProps } from "./ConfigModulsPanel";
 import GrupsCentrePanel from "./GrupsCentrePanel";
 import MateriesMatriculaPanel from "./MateriesMatriculaPanel";
-import type { MateriaAdminItem } from "./MateriesMatriculaPanel";
+import type {
+  MateriaAdminItem,
+  MateriaCurricularOption,
+} from "./MateriesMatriculaPanel";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { inferirNivellGrup } from "@/lib/education-configuration";
@@ -28,12 +31,14 @@ export interface UsuariAdminItem {
     equips: { numeroSace: string }[];
   } | null;
   fitxaAlumne?: {
+    id: string;
     codiAlumne: string | null;
     grupId: string | null;
     desdoblament: string | null;
     idCarpeta: string | null;
     eva: string | null;
     equips: { numeroSace: string }[];
+    families: { id: string; nom: string; email: string }[];
   } | null;
   fills?: { id: string; nom: string; primerCognom: string }[];
 }
@@ -48,9 +53,10 @@ interface Props {
     desdoblaments: string[];
     subconjunts: string[];
   }[];
-  alumnes: { id: string; nom: string; primerCognom: string; grupNom?: string }[];
   materies: MateriaAdminItem[];
   nivells: string[];
+  marcsCurriculars: { id: string; nom: string; descripcio: string }[];
+  curriculumMaterials: MateriaCurricularOption[];
 }
 
 const ROLS_PER_NIVELL: Record<string, string[]> = {
@@ -72,20 +78,92 @@ function etiquetaDesdoblament(
   return `${teMesGrups ? `${grup.nom.split(" ").at(-1)}.` : ""}${desdoblament}`;
 }
 
+function FamilyAccessFields({
+  families = [],
+}: {
+  families?: { id: string; nom: string; email: string }[];
+}) {
+  const [rowCount, setRowCount] = useState(1);
+
+  return (
+    <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <div>
+        <h4 className="font-semibold text-slate-900">Familiars amb accés</h4>
+        <p className="mt-1 text-xs text-slate-600">
+          Afegeix el nom complet i el correu de cada familiar. Si encara no té accés actiu, generarem un enllaç d&apos;activació.
+        </p>
+        {families.length > 0 && (
+          <ul className="mt-2 space-y-1 text-sm text-slate-700">
+            {families.map((family) => (
+              <li key={family.id}>
+                {family.nom} <span className="text-slate-500">· {family.email}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        {Array.from({ length: rowCount }, (_, index) => (
+          <div key={index} className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+            <label className="text-xs font-semibold text-slate-700">
+              Nom i cognoms
+              <input
+                name="familiaNom"
+                maxLength={200}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"
+              />
+            </label>
+            <label className="text-xs font-semibold text-slate-700">
+              Correu electrònic
+              <input
+                name="familiaEmail"
+                type="email"
+                maxLength={254}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"
+              />
+            </label>
+            {index === rowCount - 1 && rowCount > 1 && (
+              <button
+                type="button"
+                onClick={() => setRowCount((count) => count - 1)}
+                className="self-end rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700"
+              >
+                Treure fila
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        disabled={rowCount >= 20}
+        onClick={() => setRowCount((count) => Math.min(20, count + 1))}
+        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50"
+      >
+        Afegir un familiar
+      </button>
+    </section>
+  );
+}
+
 export default function AdminClient({
   centre,
   usuaris,
   grups,
-  alumnes,
   materies,
   nivells,
+  marcsCurriculars,
+  curriculumMaterials,
 }: Props) {
   const router = useRouter();
   const [modulActiu, setModulActiu] = useState<"usuaris" | "materies" | "drive" | "centre">("usuaris");
   const [tabUsuaris, setTabUsuaris] = useState<"afegir" | "modificar">("afegir");
   const [tabCentre, setTabCentre] = useState<"parametres" | "grups" | "moduls">("parametres");
   const [agendaProvider, setAgendaProvider] = useState(centre.agendaProvider);
-  const [tipusNou, setTipusNou] = useState<"DOCENT" | "ALUMNE" | "FAMILIA">("DOCENT");
+  const [marcCurricularId, setMarcCurricularId] = useState(centre.marcCurricularId);
+  const [tipusNou, setTipusNou] = useState<"DOCENT" | "ALUMNE">("DOCENT");
   const [nivellNou, setNivellNou] = useState<string>("DOCENT");
   const [cerca, setCerca] = useState("");
   const [usuariEditant, setUsuariEditant] = useState<UsuariAdminItem | null>(null);
@@ -96,6 +174,7 @@ export default function AdminClient({
   const [feedback, setFeedback] = useState<{ tipus: "ok" | "err"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const [isCreating, setIsCreating] = useState(false);
+  const [activationLinks, setActivationLinks] = useState<{ email: string; url: string }[]>([]);
 
   const usuarisFiltrats = usuaris.filter((u) => {
     const q = cerca.toLowerCase().trim();
@@ -112,11 +191,13 @@ export default function AdminClient({
 
   async function handleCrear(formData: FormData) {
     setFeedback(null);
+    setActivationLinks([]);
     setIsCreating(true);
     try {
       const res = await crearUsuariAdminAction(formData);
       if (res.success) {
         setFeedback({ tipus: "ok", text: "Usuari creat correctament a Neon!" });
+        setActivationLinks(res.activationLinks || []);
         const form = document.getElementById("formCrearUsuari") as HTMLFormElement | null;
         form?.reset();
         setGrupIdNou("");
@@ -134,10 +215,12 @@ export default function AdminClient({
 
   function handleActualitzar(formData: FormData) {
     setFeedback(null);
+    setActivationLinks([]);
     startTransition(async () => {
       const res = await actualitzarUsuariAdminAction(formData);
       if (res.success) {
         setFeedback({ tipus: "ok", text: "Canvis desats correctament!" });
+        setActivationLinks(res.activationLinks || []);
         setUsuariEditant(null);
       } else {
         setFeedback({ tipus: "err", text: res.error || "Error desant canvis" });
@@ -254,6 +337,21 @@ export default function AdminClient({
           {feedback.text}
         </div>
       )}
+      {activationLinks.length > 0 && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="font-semibold">Enllaços d&apos;activació de les famílies</p>
+          <p className="mt-1">Comparteix-los individualment; caduquen al cap de 7 dies.</p>
+          <ul className="mt-3 space-y-2">
+            {activationLinks.map(({ email, url }, index) => (
+              <li key={`${email}-${index}`} className="break-all">
+                <strong>{email}</strong>
+                <br />
+                <a href={url} className="text-blue-800 underline">{url}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* ================================================================= */}
       {/* MÒDUL 1: GESTIÓ D'USUARIS                                         */}
@@ -294,8 +392,8 @@ export default function AdminClient({
               </p>
 
               <form id="formCrearUsuari" action={handleCrear} className="space-y-6">
-                <div className="grid grid-cols-3 gap-3 max-w-lg">
-                  {(["DOCENT", "ALUMNE", "FAMILIA"] as const).map((t) => (
+                <div className="grid grid-cols-2 gap-3 max-w-lg">
+                  {(["DOCENT", "ALUMNE"] as const).map((t) => (
                     <label
                       key={t}
                       className={`p-3 rounded-lg border text-center text-sm font-semibold cursor-pointer transition-all ${
@@ -314,7 +412,6 @@ export default function AdminClient({
                       />
                       {t === "DOCENT" && "👨‍🏫 Docent"}
                       {t === "ALUMNE" && "🎒 Alumne/a"}
-                      {t === "FAMILIA" && "👨‍👩‍👧‍👦 Família"}
                     </label>
                   ))}
                 </div>
@@ -369,17 +466,15 @@ export default function AdminClient({
                       className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                     />
                   </div>
-                  {tipusNou !== "FAMILIA" && (
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Codi Equip SACE</label>
-                      <input
-                        type="text"
-                        name="sace"
-                        placeholder="Ex: SACE-987654"
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                      />
-                    </div>
-                  )}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Codi Equip SACE</label>
+                    <input
+                      type="text"
+                      name="sace"
+                      placeholder="Ex: SACE-987654"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
 
                 {/* CAMPS ESPECÍFICS DE DOCENT */}
@@ -436,6 +531,7 @@ export default function AdminClient({
 
                 {/* CAMPS ESPECÍFICS D'ALUMNE */}
                 {tipusNou === "ALUMNE" && (
+                  <>
                   <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">ID_Alumne (RALC)</label>
@@ -501,29 +597,8 @@ export default function AdminClient({
                       />
                     </div>
                   </div>
-                )}
-
-                {/* CAMPS ESPECÍFICS DE FAMÍLIA */}
-                {tipusNou === "FAMILIA" && (
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                    <label className="block text-xs font-semibold text-slate-700">
-                      Assignar Fills/es Matriculats al Centre:
-                    </label>
-                    {alumnes.length === 0 ? (
-                      <p className="text-xs text-slate-500">Encara no hi ha alumnes donats d&apos;alta al centre.</p>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-44 overflow-y-auto p-2 bg-white rounded-lg border border-slate-200">
-                        {alumnes.map((a) => (
-                          <label key={a.id} className="flex items-center gap-2 text-xs p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                            <input type="checkbox" name="fillsIds" value={a.id} />
-                            <span>
-                              {a.primerCognom}, {a.nom} {a.grupNom ? `(${a.grupNom})` : ""}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <FamilyAccessFields />
+                  </>
                 )}
 
                 <button
@@ -795,6 +870,13 @@ export default function AdminClient({
                     )}
                   </div>
 
+                  {usuariEditant.tipus === "ALUMNE" && (
+                    <FamilyAccessFields
+                      key={usuariEditant.id}
+                      families={usuariEditant.fitxaAlumne?.families || []}
+                    />
+                  )}
+
                   <div className="flex gap-3 pt-2">
                     <button
                       type="submit"
@@ -826,6 +908,7 @@ export default function AdminClient({
           materies={materies}
           nivells={nivells}
           grups={grups}
+          curriculumMaterials={curriculumMaterials}
         />
       )}
 
@@ -895,6 +978,42 @@ export default function AdminClient({
                 required
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
+            </div>
+
+            <div className="border-t border-slate-100 pt-4">
+              <h3 className="text-sm font-semibold text-slate-900">Marc curricular i normativa educativa</h3>
+              <p className="mt-1 text-xs text-slate-500">
+                El currículum català vigent combina normativa específica per etapa; no s&apos;aplica un únic decret a totes les etapes.
+              </p>
+              <label className="mt-3 block text-xs font-semibold text-slate-700">
+                Marc curricular del centre
+                <select
+                  name="marcCurricularId"
+                  value={marcCurricularId}
+                  onChange={(event) => setMarcCurricularId(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"
+                >
+                  {marcsCurriculars.map((marc) => (
+                    <option key={marc.id} value={marc.id}>{marc.nom}</option>
+                  ))}
+                </select>
+              </label>
+              <p className="mt-2 text-xs text-slate-600">
+                {marcsCurriculars.find((marc) => marc.id === marcCurricularId)?.descripcio}
+              </p>
+              {marcCurricularId === "ALTRE" && (
+                <label className="mt-3 block text-xs font-semibold text-slate-700">
+                  Normativa aplicable
+                  <input
+                    name="normativaCurricularPersonalitzada"
+                    defaultValue={centre.normativaCurricularPersonalitzada || ""}
+                    maxLength={500}
+                    required
+                    placeholder="Ex.: decret, llei o adaptació curricular"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal"
+                  />
+                </label>
+              )}
             </div>
 
             <div className="border-t border-slate-100 pt-4">

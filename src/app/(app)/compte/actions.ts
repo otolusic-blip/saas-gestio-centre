@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { readBranding } from "@/lib/branding";
 import { revalidatePath } from "next/cache";
+import { teGrupsClasse } from "@/lib/personal-groups";
 import { getDashboardModules } from "../dashboard-modules";
 
 function getUser(rawUser: unknown): Record<string, unknown> {
@@ -17,6 +18,7 @@ function getUser(rawUser: unknown): Record<string, unknown> {
 function getContextId(user: Record<string, unknown>) {
   if (user.contextType === "PERSONAL") return String(user.personalWorkspaceId || "");
   if (user.contextType === "PLATAFORMA") return String(user.personalStaffId || "");
+  if (user.contextType === "GROUP") return String(user.groupMembershipId || "");
   return String(user.membershipId || "");
 }
 
@@ -34,6 +36,7 @@ export async function desarDashboardAction(formData: FormData) {
     nivellDocent: user.nivellDocent ? String(user.nivellDocent) : null,
     hasGestion: Boolean(user.hasGestion),
     hasHorarios: Boolean(user.hasHorarios),
+    hasGrupsClasse: contextType === "PERSONAL" && (await teGrupsClasse(contextId, String(user.id || ""))),
   });
   const allowedIds = new Set(allowedModules.map((module) => module.id));
   const selectedIds = [

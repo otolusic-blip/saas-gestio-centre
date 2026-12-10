@@ -21,14 +21,21 @@ export default async function AdministracioPage() {
 
   const centreId = String(user.centreId);
 
-  const [centre, usuarisDb, grupsDb, alumnesDb, materiesDb] = await Promise.all([
+  const [centre, marcsCurriculars, usuarisDb, grupsDb, materiesDb] = await Promise.all([
     prisma.centre.findUnique({
       where: { id: centreId },
       include: {
+        marcCurricular: {
+          select: { id: true, nom: true, descripcio: true },
+        },
         connexioCalendari: {
           select: { proveidor: true, compteEmail: true },
         },
       },
+    }),
+    prisma.marcCurricular.findMany({
+      orderBy: { nom: "asc" },
+      select: { id: true, nom: true, descripcio: true },
     }),
     prisma.usuari.findMany({
       where: { centreId },
@@ -39,7 +46,16 @@ export default async function AdministracioPage() {
           include: { equips: { select: { numeroSace: true } } },
         },
         fitxaAlumne: {
-          include: { equips: { select: { numeroSace: true } } },
+          include: {
+            equips: { select: { numeroSace: true } },
+            families: {
+              select: {
+                id: true,
+                nom: true,
+                compte: { select: { email: true } },
+              },
+            },
+          },
         },
         fills: { select: { id: true, nom: true, primerCognom: true } },
       },
@@ -55,11 +71,6 @@ export default async function AdministracioPage() {
         subconjunts: true,
       },
     }),
-    prisma.alumne.findMany({
-      where: { centreId },
-      orderBy: [{ primerCognom: "asc" }, { nom: "asc" }],
-      include: { grup: { select: { nom: true } } },
-    }),
     prisma.materia.findMany({
       where: { centreId },
       orderBy: [{ nivell: "asc" }, { ambit: "asc" }, { nom: "asc" }],
@@ -71,6 +82,21 @@ export default async function AdministracioPage() {
 
   if (!centre) redirect("/inici");
 
+  const curriculumMaterials = await prisma.materiaCurricular.findMany({
+    where: { marcCurricularId: centre.marcCurricularId },
+    orderBy: [{ ordre: "asc" }, { nom: "asc" }],
+    select: {
+      id: true,
+      codi: true,
+      codiOficial: true,
+      nom: true,
+      etapa: true,
+      nivells: true,
+      abastCurricular: true,
+      tipus: true,
+    },
+  });
+
   const usuaris: UsuariAdminItem[] = usuarisDb.map((u) => ({
     id: u.id,
     nom: u.nom,
@@ -79,15 +105,17 @@ export default async function AdministracioPage() {
     tipus: u.tipus,
     nivellDocent: u.nivellDocent,
     fitxaDocent: u.fitxaDocent,
-    fitxaAlumne: u.fitxaAlumne,
+    fitxaAlumne: u.fitxaAlumne
+      ? {
+          ...u.fitxaAlumne,
+          families: u.fitxaAlumne.families.map((familia) => ({
+            id: familia.id,
+            nom: familia.nom,
+            email: familia.compte.email,
+          })),
+        }
+      : null,
     fills: u.fills,
-  }));
-
-  const alumnes = alumnesDb.map((a) => ({
-    id: a.id,
-    nom: a.nom,
-    primerCognom: a.primerCognom,
-    grupNom: a.grup?.nom,
   }));
 
   const materies = materiesDb.map((materia) => ({
@@ -100,6 +128,7 @@ export default async function AdministracioPage() {
     interdisciplinari: materia.interdisciplinari,
     esMatriculable: materia.esMatriculable,
     perDesdoblaments: materia.perDesdoblaments,
+    materiaCurricularId: materia.materiaCurricularId,
     grups: materia.grups,
   }));
 
@@ -129,6 +158,8 @@ export default async function AdministracioPage() {
         agendaProvider: centre.agendaProvider,
         agendaCalendarId: centre.agendaCalendarId,
         agendaCalendarAccount: centre.agendaCalendarAccount,
+        marcCurricularId: centre.marcCurricularId,
+        normativaCurricularPersonalitzada: centre.normativaCurricularPersonalitzada,
         calendarConnection: centre.connexioCalendari,
         hasGestio: centre.hasGestio,
         hasDrive: centre.hasDrive,
@@ -145,9 +176,10 @@ export default async function AdministracioPage() {
       }}
       usuaris={usuaris}
       grups={grupsDb}
-      alumnes={alumnes}
       materies={materies}
       nivells={nivells}
+      marcsCurriculars={marcsCurriculars}
+      curriculumMaterials={curriculumMaterials}
     />
   );
 }

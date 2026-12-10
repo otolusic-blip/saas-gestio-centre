@@ -22,66 +22,36 @@ export interface MateriaAdminItem {
   interdisciplinari: boolean;
   esMatriculable: boolean;
   perDesdoblaments: boolean;
+  materiaCurricularId: string | null;
   grups: { id: string; nom: string; nivell: string | null }[];
+}
+
+export interface MateriaCurricularOption {
+  id: string;
+  codi: string;
+  codiOficial: string | null;
+  nom: string;
+  etapa: string;
+  nivells: string[];
+  abastCurricular: string;
+  tipus: string;
 }
 
 type Props = {
   materies: MateriaAdminItem[];
   nivells: string[];
   grups: { id: string; nom: string; nivell: string | null }[];
+  curriculumMaterials: MateriaCurricularOption[];
 };
 
 type ActionResult = { success: boolean; error?: string; message?: string };
 
-const CATALOGS_PER_NIVELL: Record<string, string[]> = {
-  ESO: [
-    "Matemàtiques", "Llengua Catalana i Literatura", "Lengua Castellana y Literatura",
-    "Llengua Estrangera (Anglès)", "Geografia i Història", "Biologia i Geologia",
-    "Física i Química", "Tecnologia i Digitalització", "Educació Física",
-    "Educació Plàstica, Visual i Audiovisual", "Música", "Cultura i Valors Ètics",
-  ],
-  "4t ESO": [
-    "Matemàtiques", "Llengua Catalana i Literatura", "Lengua Castellana y Literatura",
-    "Llengua Estrangera (Anglès)", "Geografia i Història", "Educació Física",
-    "Biologia i Geologia", "Física i Química", "Llatí", "Economia Bàsica",
-    "Emprenedoria", "Formació i Orientació Personal i Professional", "Digitalització",
-    "Tecnologia", "Música", "Expressió Artística", "Segona Llengua Estrangera (Francès)",
-    "Arts Escèniques i Dansa", "Cultura clàssica", "Filosofia",
-  ],
-  BATX: [
-    "Llengua Catalana I", "Llengua Catalana II", "Lengua Castellana I", "Lengua Castellana II",
-    "Llengua Estrangera I (Anglès)", "Llengua Estrangera II (Anglès)", "Filosofia",
-    "Història de la Filosofia", "Història d'Espanya", "Educació Física",
-    "Matemàtiques I", "Matemàtiques II", "Física II", "Física i Química",
-    "Biologia, Geologia i Ciències Ambientals", "Química II", "Biologia II",
-    "Dibuix Tècnic I", "Dibuix Tècnic II", "Tecnologia i Enginyeria I",
-    "Tecnologia i Enginyeria II", "Geologia i Ciències Ambientals", "Llatí I", "Llatí II",
-    "Grec I", "Grec II", "Història del Món Contemporani", "Economia",
-    "Empresa i Disseny de Models de Negoci", "Funcionament de l'Empresa",
-    "Matemàtiques Aplicades a les Ciències Socials I",
-    "Matemàtiques Aplicades a les Ciències Socials II", "Matemàtiques Generals",
-    "Ciències Generals", "Dibuix Artístic I", "Anàlisi Musical I", "Cultura Audiovisual",
-    "Literatura Universal", "Geografia", "Història de l'Art", "Literatura Catalana",
-    "Literatura Castellana", "Biomedicina",
-    "Formació i Orientació Personal i Professional", "Món Clàssic", "Programació",
-    "Psicologia", "Segona Llengua Estrangera I", "Ampliació de Biologia",
-    "Ampliació de Física", "Ampliació de Geologia i Ciències Ambientals", "Ampliació de Química",
-    "Ciutadania, Política i Dret", "Comunicació Audiovisual", "Creació Literària",
-    "Matemàtica Aplicada", "Problemàtiques Socials",
-    "Reptes Científics Actuals (Biologia i Geologia)",
-    "Reptes Científics Actuals (Física i Química)", "Robòtica", "Taller de Creació Escènica",
-  ],
-};
-
-function catalegPerNivell(nivell: string): string[] {
-  const upper = nivell.toUpperCase();
-  if (upper.includes("BATX") || upper.includes("BAT")) return CATALOGS_PER_NIVELL.BATX;
-  if (upper.includes("4T ESO") || upper.includes("4ESO")) return CATALOGS_PER_NIVELL["4t ESO"];
-  if (upper.includes("ESO")) return CATALOGS_PER_NIVELL.ESO;
-  return [];
-}
-
-export default function MateriesMatriculaPanel({ materies, nivells, grups }: Props) {
+export default function MateriesMatriculaPanel({
+  materies,
+  nivells,
+  grups,
+  curriculumMaterials,
+}: Props) {
   const router = useRouter();
   const [nivellsSeleccionats, setNivellsSeleccionats] = useState<string[]>([]);
   const [agrupacio, setAgrupacio] = useState("__individuals__");
@@ -109,10 +79,10 @@ export default function MateriesMatriculaPanel({ materies, nivells, grups }: Pro
       ? ""
       : agrupacio;
   const materiesCatalog = useMemo(
-    () => nivellsSeleccionats.flatMap((nivell) =>
-      catalegPerNivell(nivell).map((nom) => ({ clau: `${nivell}::${nom}`, nivell, nom })),
+    () => curriculumMaterials.filter((item) =>
+      item.nivells.some((nivell) => nivellsSeleccionats.includes(nivell)),
     ),
-    [nivellsSeleccionats],
+    [curriculumMaterials, nivellsSeleccionats],
   );
   const grupsPerNivell = useMemo(
     () => new Map(nivells.map((nivell) => [
@@ -294,7 +264,7 @@ export default function MateriesMatriculaPanel({ materies, nivells, grups }: Pro
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() => setCatalogSelections(materiesCatalog.map((item) => item.clau))}
+                        onClick={() => setCatalogSelections(materiesCatalog.map((item) => item.id))}
                         className="rounded bg-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700"
                       >
                         Seleccionar totes les visibles
@@ -308,14 +278,14 @@ export default function MateriesMatriculaPanel({ materies, nivells, grups }: Pro
                       </button>
                     </div>
                     {nivellsSeleccionats.map((nivell) => {
-                      const llista = catalegPerNivell(nivell);
+                      const llista = materiesCatalog.filter((item) => item.nivells.includes(nivell));
                       return (
                         <fieldset key={nivell} className="space-y-2 rounded-lg border border-blue-200 bg-white p-3">
                           <legend className="px-1 text-sm font-semibold text-slate-800">{nivell}</legend>
                           {llista.length ? (
                             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                              {llista.map((nom) => {
-                                const clau = `${nivell}::${nom}`;
+                              {llista.map((item) => {
+                                const clau = item.id;
                                 return (
                                   <label key={clau} className="flex cursor-pointer items-start gap-2 rounded border border-slate-200 bg-slate-50 p-2 text-sm">
                                     <input
@@ -325,7 +295,15 @@ export default function MateriesMatriculaPanel({ materies, nivells, grups }: Pro
                                         ? [...selected, clau]
                                         : selected.filter((value) => value !== clau))}
                                     />
-                                    {nom}
+                                    <span>
+                                      {item.nom}
+                                      <span className="mt-0.5 block text-xs text-slate-500">
+                                        {item.codiOficial
+                                          ? `Codi oficial: ${item.codiOficial}`
+                                          : `Codi intern: ${item.codi}`}
+                                        {item.abastCurricular ? ` · ${item.abastCurricular}` : ""}
+                                      </span>
+                                    </span>
                                   </label>
                                 );
                               })}
@@ -468,8 +446,14 @@ export default function MateriesMatriculaPanel({ materies, nivells, grups }: Pro
             onClick={async () => {
               const nomsManuals = materiesText.split(/[,;]+/).map((value) => value.trim()).filter(Boolean);
               const seleccioCatalog = materiesCatalog
-                .filter((item) => catalogSelections.includes(item.clau))
-                .map(({ nivell, nom }) => ({ nivell, nom }));
+                .filter((item) => catalogSelections.includes(item.id))
+                .flatMap(({ id, nivells, nom }) => nivells
+                  .filter((nivell) => nivellsSeleccionats.includes(nivell))
+                  .map((nivell) => ({
+                  nivell,
+                  nom,
+                  materiaCurricularId: id,
+                  })));
               if (modeEntrada === "catalog" ? !seleccioCatalog.length : !nomsManuals.length) {
                 setFeedback({
                   ok: false,
