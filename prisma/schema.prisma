@@ -139,12 +139,13 @@ model GrupPersonal {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now()) @updatedAt
 
-  espai     EspaiPersonal         @relation(fields: [espaiId], references: [id], onDelete: Cascade)
-  materies  GrupPersonalMateria[]
-  alumnes   AlumneGrupPersonal[]
-  projectes ProjecteSAGrup[]
-  sessions  ProjecteSASessio[]
-  quaderns  QuadernPersonal[]
+  espai      EspaiPersonal         @relation(fields: [espaiId], references: [id], onDelete: Cascade)
+  materies   GrupPersonalMateria[]
+  alumnes    AlumneGrupPersonal[]
+  projectes  ProjecteSAGrup[]
+  sessions   ProjecteSASessio[]
+  quaderns   QuadernPersonal[]
+  seguiments SeguimentIndividual[]
 
   @@index([espaiId])
 }
@@ -189,6 +190,8 @@ model ProjecteSA {
   membres      ProjecteSAMembre[]
   sessions     ProjecteSASessio[]
   quadern      QuadernPersonal?
+  rubriques    Rubrica[]
+  seguiments   SeguimentIndividual[]
 
   @@index([espaiId])
 }
@@ -226,6 +229,8 @@ model ProjecteSAActivitat {
   avaluacio    AvaluacioPersonal?               @relation(fields: [avaluacioPersonalId], references: [id], onDelete: SetNull)
   materia      MateriaCurricular?               @relation(fields: [materiaCurricularId], references: [id], onDelete: SetNull)
   competencies ProjecteSAActivitatCompetencia[]
+  materies     ProjecteSAActivitatMateria[]
+  rubriques    RubricaActivitat[]
   sessions     ProjecteSASessio[]
 
   @@index([projecteId])
@@ -243,6 +248,95 @@ model ProjecteSAActivitatCompetencia {
 
   @@id([activitatId, competenciaId])
   @@index([competenciaId])
+}
+
+// Matèries de l'activitat. La primera és la matèria principal (materiaCurricularId).
+model ProjecteSAActivitatMateria {
+  activitatId         String
+  materiaCurricularId String
+
+  activitat ProjecteSAActivitat @relation(fields: [activitatId], references: [id], onDelete: Cascade)
+  materia   MateriaCurricular   @relation(fields: [materiaCurricularId], references: [id], onDelete: Cascade)
+
+  @@id([activitatId, materiaCurricularId])
+  @@index([materiaCurricularId])
+}
+
+// Rúbrica d'un projecte. Pot cobrir una activitat (SEPARADA) o diverses (COMBINADA, N:M via RubricaActivitat).
+model Rubrica {
+  id         String   @id @default(cuid())
+  projecteId String
+  nom        String   @default("Rúbrica")
+  mode       String   @default("SEPARADA")
+  createdAt  DateTime @default(now())
+
+  projecte   ProjecteSA         @relation(fields: [projecteId], references: [id], onDelete: Cascade)
+  activitats RubricaActivitat[]
+  items      RubricaItem[]
+
+  @@index([projecteId])
+}
+
+// Activitats cobertes per una rúbrica.
+model RubricaActivitat {
+  rubricaId   String
+  activitatId String
+
+  rubrica   Rubrica             @relation(fields: [rubricaId], references: [id], onDelete: Cascade)
+  activitat ProjecteSAActivitat @relation(fields: [activitatId], references: [id], onDelete: Cascade)
+  alumnes   RubricaAlumne[]
+
+  @@id([rubricaId, activitatId])
+  @@index([activitatId])
+}
+
+// Ítem (fila) de la rúbrica amb els descriptors de cada nivell i el pes.
+model RubricaItem {
+  id            String  @id @default(cuid())
+  rubricaId     String
+  ordre         Int
+  nom           String  @default("")
+  competenciaId String?
+  excelent      String  @default("")
+  notable       String  @default("")
+  suficient     String  @default("")
+  insuficient   String  @default("")
+  pes           Decimal @default(1) @db.Decimal(5, 2)
+
+  rubrica     Rubrica                @relation(fields: [rubricaId], references: [id], onDelete: Cascade)
+  competencia CompetenciaEspecifica? @relation(fields: [competenciaId], references: [id], onDelete: SetNull)
+  notes       RubricaNota[]
+
+  @@unique([rubricaId, ordre])
+  @@index([competenciaId])
+}
+
+// Nivell assolit per un alumne en un ítem: 1 insuficient, 2 suficient, 3 notable, 4 excel·lent.
+model RubricaNota {
+  itemId   String
+  alumneId String
+  nivell   Int
+
+  item   RubricaItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  alumne AlumnePersonal @relation(fields: [alumneId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, alumneId])
+  @@index([alumneId])
+}
+
+// Qualificació manual (NA, AS, AN, AE) d'un alumne en una activitat coberta per una rúbrica qualificable.
+model RubricaAlumne {
+  rubricaId   String
+  activitatId String
+  alumneId    String
+  codi        String?
+
+  cobertura RubricaActivitat @relation(fields: [rubricaId, activitatId], references: [rubricaId, activitatId], onDelete: Cascade)
+  alumne    AlumnePersonal   @relation(fields: [alumneId], references: [id], onDelete: Cascade)
+
+  @@id([rubricaId, activitatId, alumneId])
+  @@index([alumneId])
+  @@index([activitatId])
 }
 
 // Docents del grup de docents que col·laboren en el projecte.
@@ -270,9 +364,10 @@ model ProjecteSASessio {
   activitatId String?
   contingut   String?
 
-  projecte  ProjecteSA           @relation(fields: [projecteId], references: [id], onDelete: Cascade)
-  grup      GrupPersonal         @relation(fields: [grupId], references: [id], onDelete: Cascade)
-  activitat ProjecteSAActivitat? @relation(fields: [activitatId], references: [id], onDelete: SetNull)
+  projecte       ProjecteSA           @relation(fields: [projecteId], references: [id], onDelete: Cascade)
+  grup           GrupPersonal         @relation(fields: [grupId], references: [id], onDelete: Cascade)
+  activitat      ProjecteSAActivitat? @relation(fields: [activitatId], references: [id], onDelete: SetNull)
+  notesSeguiment SeguimentNota[]
 
   @@unique([projecteId, grupId, data, horaInici])
   @@index([projecteId, data])
@@ -358,6 +453,7 @@ model AssignacioEsdeveniment {
 enum TipusQuadernPersonal {
   AVALUACIO
   TUTORIA
+  SEGUIMENT
 }
 
 model QuadernPersonal {
@@ -365,6 +461,8 @@ model QuadernPersonal {
   espaiId    String
   nom        String
   tipus      TipusQuadernPersonal @default(AVALUACIO)
+  // Color visual del quadern: una de les claus de COLORS_QUADERN (src/lib/quadern-colors.ts).
+  color      String               @default("TURQUESA")
   // Només per als quaderns de seguiment tutorial: grup del qual es copien els alumnes.
   grupId     String?
   projecteId String?              @unique
@@ -378,9 +476,64 @@ model QuadernPersonal {
   avaluacions          AvaluacioPersonal[]
   entrades             EntradaQuadernTutoria[]
   qualificacionsFinals QualificacioFinalMateria[]
+  seguiments           SeguimentIndividual[]
 
   @@index([espaiId])
   @@index([grupId])
+}
+
+// Seguiment individual: ítems avaluats a cada sessió del projecte per al grup del quadern.
+// Pertany al quadern d'avaluació del projecte (els alumnes són els seus) i un quadern pot tenir diversos seguiments.
+model SeguimentIndividual {
+  id         String           @id @default(cuid())
+  quadernId  String
+  projecteId String
+  grupId     String
+  nom        String
+  // Sistema de qualificació únic de tots els ítems: QUALIFICABLE (codis NP–AE) o NUMERICA (1–10).
+  tipusNota  TipusAvaluacioSA
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  quadern  QuadernPersonal @relation(fields: [quadernId], references: [id], onDelete: Cascade)
+  projecte ProjecteSA      @relation(fields: [projecteId], references: [id], onDelete: Cascade)
+  grup     GrupPersonal    @relation(fields: [grupId], references: [id], onDelete: Cascade)
+  items    SeguimentItem[]
+
+  @@index([quadernId])
+  @@index([projecteId])
+  @@index([grupId])
+}
+
+model SeguimentItem {
+  id          String   @id @default(cuid())
+  seguimentId String
+  nom         String
+  ordre       Int
+  createdAt   DateTime @default(now())
+
+  seguiment SeguimentIndividual @relation(fields: [seguimentId], references: [id], onDelete: Cascade)
+  notes     SeguimentNota[]
+
+  @@unique([seguimentId, ordre])
+}
+
+model SeguimentNota {
+  id        String   @id @default(cuid())
+  itemId    String
+  sessioId  String
+  alumneId  String
+  valor     Decimal? @db.Decimal(6, 2)
+  codi      String?
+  updatedAt DateTime @updatedAt
+
+  item   SeguimentItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  sessio ProjecteSASessio @relation(fields: [sessioId], references: [id], onDelete: Cascade)
+  alumne AlumnePersonal   @relation(fields: [alumneId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, sessioId, alumneId])
+  @@index([sessioId])
+  @@index([alumneId])
 }
 
 // Qualificació final d'un quadern d'avaluació, una per matèria (materiaCurricularId null = sense matèria).
@@ -390,7 +543,7 @@ model QualificacioFinalMateria {
   materiaCurricularId String?
   escala              Int      @default(10)
   comentariGeneral    String?
-  comentarisActius   Boolean  @default(false)
+  comentarisActius    Boolean  @default(false)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
@@ -449,6 +602,9 @@ model AlumnePersonal {
   notes                NotaPersonal[]
   entrades             EntradaQuadernTutoria[]
   qualificacionsFinals QualificacioFinalAlumne[]
+  rubriqueNotes        RubricaNota[]
+  rubriqueAlumnes      RubricaAlumne[]
+  notesSeguiment       SeguimentNota[]
 
   @@index([quadernId, cognoms, nom])
 }
@@ -827,11 +983,12 @@ model MateriaCurricular {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @default(now()) @updatedAt
 
-  marcCurricular       MarcCurricular             @relation(fields: [marcCurricularId], references: [id], onDelete: Cascade)
+  marcCurricular       MarcCurricular               @relation(fields: [marcCurricularId], references: [id], onDelete: Cascade)
   materiesCentre       Materia[]
   materiesGrupPersonal GrupPersonalMateria[]
   materiesProjecteSA   ProjecteSAMateria[]
   activitatsProjecteSA ProjecteSAActivitat[]
+  activitatsMateriaSA  ProjecteSAActivitatMateria[]
   qualificacionsFinals QualificacioFinalMateria[]
   competencies         CompetenciaEspecifica[]
   criteris             CriteriAvaluacio[]
@@ -852,6 +1009,7 @@ model CompetenciaEspecifica {
   criteris          CriteriAvaluacio[]
   projectes         ProjecteSACompetencia[]
   activitatsSA      ProjecteSAActivitatCompetencia[]
+  rubriqueItems     RubricaItem[]
 
   @@unique([materiaCurricularId, codi])
   @@index([materiaCurricularId, ordre])

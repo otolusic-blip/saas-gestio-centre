@@ -10,16 +10,20 @@ import {
 } from "@/lib/avaluacio-codis";
 import { crearQuadernTutoriaAction } from "../personal/actions";
 import { carregarDadesCreacio, carregarDadesProjecte } from "@/lib/projectes-sa-gestio";
-import { assegurarAlumnesQuadernTutoria } from "@/lib/quadern-tutoria";
-import { assegurarQuadernProjecte } from "@/lib/projectes-sa-quadern";
+import { colorNota } from "@/lib/qualificacio-final";
 import CreacioProjecteClient from "./CreacioProjecteClient";
 import TipusQuadernSelector from "./TipusQuadernSelector";
 import NotaCelQuadern from "./NotaCelQuadern";
+import { NotesQuadernProvider } from "./NotesQuadernProvider";
 import ProjecteSeccionsClient from "./ProjecteSeccionsClient";
+import RubricaSeccio from "./RubricaSeccio";
 import PestanyaLlibre from "./PestanyaLlibre";
 import QuadernTutoriaSeccio from "./QuadernTutoriaSeccio";
 import ActivarQualificacioFinalModal from "./ActivarQualificacioFinalModal";
 import QualificacioFinalSeccio from "./QualificacioFinalSeccio";
+import SeguimentSeccio from "./SeguimentSeccio";
+import { carregarDadesSeguiment } from "@/lib/seguiment-dades";
+import { classesColorQuadern } from "@/lib/quadern-colors";
 
 const SUBPESTANYA_QUALIFICACIO_FINAL = { id: "final", label: "Qualificació final" } as const;
 
@@ -41,47 +45,29 @@ export default async function QuadernsPersonalsPage({
 
   const { quadern: quadernParam, sub: subParam, alumne: alumneParam, tipus: tipusParam } = await searchParams;
 
-  const quadernsTutoria = await prisma.quadernPersonal.findMany({
-    where: { espaiId, tipus: "TUTORIA" },
-    select: { id: true },
-  });
-  for (const quadern of quadernsTutoria) {
-    await assegurarAlumnesQuadernTutoria(quadern.id);
-  }
-
-  // Els alumnes dels grups s'han de reflectir al quadern de cada projecte, també si s'han afegit després de crear-lo.
-  const projectesEspai = await prisma.projecteSA.findMany({
+  // Matèries i docents correctors de cada projecte: decideixen si la capçalera mostra aquestes files.
+  // Una sola consulta per a tots els projectes de l'espai (evita una consulta per projecte).
+  const correctorsPerProjecte = await prisma.projecteSA.findMany({
     where: { espaiId },
-    select: { id: true },
+    select: {
+      id: true,
+      espai: { select: { compte: { select: { id: true } } } },
+      membres: { select: { compte: { select: { id: true } } } },
+      materies: { select: { materiaCurricularId: true } },
+    },
   });
-  for (const projecte of projectesEspai) {
-    await assegurarQuadernProjecte(projecte.id);
-  }
+  const configProjectes = new Map(
+    correctorsPerProjecte.map((projecte) => {
+      const ids = new Set([projecte.espai.compte.id, ...projecte.membres.map((item) => item.compte.id)]);
+      return [projecte.id, { materies: projecte.materies.length, correctors: ids.size }] as const;
+    }),
+  );
 
+  // Només es carreguen les dades completes del quadern seleccionat; les pestanyes necessiten noms i colors.
   const quaderns = await prisma.quadernPersonal.findMany({
     where: { espaiId },
     orderBy: { createdAt: "desc" },
-    include: {
-      grup: { select: { id: true, nom: true } },
-      alumnes: {
-        orderBy: [{ cognoms: "asc" }, { nom: "asc" }],
-        include: {
-          notes: { include: { avaluacio: true } },
-          entrades: { orderBy: { data: "desc" } },
-        },
-      },
-      avaluacions: {
-        orderBy: { data: "asc" },
-        include: {
-          activitat: {
-            select: { tipus: true, materiaCurricularId: true, materia: { select: { nom: true } } },
-          },
-        },
-      },
-      qualificacionsFinals: {
-        include: { materia: { select: { nom: true } }, activitats: true, alumnes: true },
-      },
-    },
+    select: { id: true, nom: true, tipus: true, color: true, projecteId: true },
   });
   const grupsEspai = await prisma.grupPersonal.findMany({
     where: { espaiId },
@@ -94,23 +80,76 @@ export default async function QuadernsPersonalsPage({
   const tipusSeleccionat: "AVALUACIO" | "TUTORIA" =
     tipusParam === "TUTORIA" || tipusParam === "AVALUACIO"
       ? tipusParam
-      : quadernSeleccionatInicial?.tipus ?? "AVALUACIO";
+      : quadernSeleccionatInicial?.tipus === "TUTORIA"
+        ? "TUTORIA"
+        : "AVALUACIO";
   const quadernsVisibles = quaderns.filter((quadern) => quadern.tipus === tipusSeleccionat);
   const quadernSeleccionatIdVisible = quadernsVisibles.some((quadern) => quadern.id === quadernParam)
     ? quadernParam
     : quadernsVisibles[0]?.id;
-  const quadernSeleccionat = quadernsVisibles.find((quadern) => quadern.id === quadernSeleccionatIdVisible);
+  const quadernSeleccionat = quadernSeleccionatIdVisible
+    ? await prisma.quadernPersonal.findUnique({
+        where: { id: quadernSeleccionatIdVisible },
+        include: {
+      grup: { select: { id: true, nom: true } },
+      alumnes: {
+        orderBy: [{ cognoms: "asc" }, { nom: "asc" }],
+        include: {
+          notes: { include: { avaluacio: true } },
+          entrades: { orderBy: { data: "desc" } },
+        },
+      },
+      avaluacions: {
+        orderBy: { data: "asc" },
+        include: {
+          activitat: {
+              select: {
+                tipus: true,
+                materiaCurricularId: true,
+                materia: { select: { nom: true } },
+                corrector: { select: { email: true } },
+                competencies: { select: { competencia: { select: { codi: true } } } },
+              },
+            },
+        },
+      },
+      qualificacionsFinals: {
+        include: { materia: { select: { nom: true } }, activitats: true, alumnes: true },
+      },
+    },
+      })
+    : null;
   const teQualificacioFinal = (quadernSeleccionat?.qualificacionsFinals.length ?? 0) > 0;
   const subSeleccionada =
     subParam === SUBPESTANYA_QUALIFICACIO_FINAL.id && teQualificacioFinal
       ? SUBPESTANYA_QUALIFICACIO_FINAL.id
       : SUBPESTANYES.find((item) => item.id === subParam)?.id ?? "avaluacio";
-  const dadesCreacio = await carregarDadesCreacio(espaiId);
-  const dadesProjecte = quadernSeleccionat?.projecteId
-    ? await carregarDadesProjecte(quadernSeleccionat.projecteId, espaiId)
-    : null;
+  const [dadesCreacio, dadesProjecte] = await Promise.all([
+    carregarDadesCreacio(espaiId),
+    quadernSeleccionat?.projecteId ? carregarDadesProjecte(quadernSeleccionat.projecteId, espaiId) : null,
+  ]);
   // Les subpestanyes de planificació i configuració només existeixen per als quaderns de projecte.
-  const subActiva = dadesProjecte ? subSeleccionada : "avaluacio";
+  // Cada rúbrica té la seva subpestanya `rubrica:<id>` i cada seguiment `seguiment:<id>`, vàlides només si pertanyen al projecte.
+  const rubricaIdSeleccionada = subParam?.startsWith("rubrica:") ? subParam.slice("rubrica:".length) : null;
+  const rubricaActiva = dadesProjecte?.rubriques.find((rubrica) => rubrica.id === rubricaIdSeleccionada) ?? null;
+  const seguimentIdSeleccionat = subParam?.startsWith("seguiment:") ? subParam.slice("seguiment:".length) : null;
+  const seguimentActiuId = dadesProjecte?.seguiments.find((seguiment) => seguiment.id === seguimentIdSeleccionat)?.id ?? null;
+  const dadesSeguiment = seguimentActiuId ? await carregarDadesSeguiment(seguimentActiuId, espaiId) : null;
+  const subActiva = dadesProjecte
+    ? rubricaActiva
+      ? `rubrica:${rubricaActiva.id}`
+      : seguimentActiuId
+        ? `seguiment:${seguimentActiuId}`
+        : subSeleccionada
+    : "avaluacio";
+  const pestanyesRubrica = (dadesProjecte?.rubriques ?? []).map((rubrica) => ({
+    id: `rubrica:${rubrica.id}`,
+    label: rubrica.nom,
+  }));
+  const pestanyesSeguiment = (dadesProjecte?.seguiments ?? []).map((seguiment) => ({
+    id: `seguiment:${seguiment.id}`,
+    label: seguiment.nom,
+  }));
   const qualificacioFinalDades = quadernSeleccionat
     ? {
         avaluacions: quadernSeleccionat.avaluacions
@@ -205,25 +244,48 @@ export default async function QuadernsPersonalsPage({
       ) : (
         <div className="space-y-0">
           <TipusQuadernSelector tipus={tipusSeleccionat} />
-          <nav className="flex items-end gap-1 overflow-x-auto pb-px" aria-label="Pestanyes de quaderns">
+          <nav className="flex flex-wrap items-end gap-1" aria-label="Pestanyes de quaderns">
             {quadernsVisibles.map((quadern) => (
               <PestanyaLlibre
                 key={quadern.id}
                 href={`/quaderns-personals?tipus=${tipusSeleccionat}&quadern=${quadern.id}`}
                 activa={quadern.id === quadernSeleccionatIdVisible}
+                color={quadern.color}
+                gris={tipusSeleccionat !== "AVALUACIO"}
               >
                 {quadern.nom}
               </PestanyaLlibre>
             ))}
           </nav>
           <div className="space-y-5">
-          {quadernsVisibles.filter((quadern) => quadern.id === quadernSeleccionatIdVisible).map((quadern) => {
+          {quadernSeleccionat && [quadernSeleccionat].map((quadern) => {
             const esProjecte = quadern.projecteId !== null;
+            const configuracio = quadern.projecteId ? configProjectes.get(quadern.projecteId) : undefined;
+            // Matèria i corrector només es mostren quan el projecte té més d'una matèria o més d'un docent.
+            const mostrarMateria = esProjecte && (configuracio?.materies ?? 0) > 1;
+            const mostrarCorrector = esProjecte && (configuracio?.correctors ?? 0) > 1;
+            const filesCapcalera = [
+              { etiqueta: "Nom", valor: (avaluacio: (typeof quadern.avaluacions)[number]) => avaluacio.nom },
+              ...(mostrarMateria
+                ? [{ etiqueta: "Matèria", valor: (avaluacio: (typeof quadern.avaluacions)[number]) => avaluacio.activitat?.materia?.nom ?? "—" }]
+                : []),
+              ...(esProjecte
+                ? [{
+                    etiqueta: "Competència",
+                    valor: (avaluacio: (typeof quadern.avaluacions)[number]) =>
+                      avaluacio.activitat?.competencies.map((item) => item.competencia.codi).join(", ") || "—",
+                  }]
+                : []),
+              ...(mostrarCorrector
+                ? [{ etiqueta: "Corrector", valor: (avaluacio: (typeof quadern.avaluacions)[number]) => avaluacio.activitat?.corrector?.email ?? "—" }]
+                : []),
+            ];
             if (quadern.tipus === "TUTORIA") {
               return (
                 <section key={quadern.id}>
                   <QuadernTutoriaSeccio
                     quadernId={quadern.id}
+                    color={quadern.color}
                     alumneParam={alumneParam}
                     nomGrup={quadern.grup?.nom ?? null}
                     alumnes={quadern.alumnes.map((alumne) => ({
@@ -245,7 +307,7 @@ export default async function QuadernsPersonalsPage({
               );
             }
             return (
-            <section key={quadern.id} className="space-y-4 rounded-b-xl rounded-t-none border border-slate-200 bg-white p-5 shadow-sm">
+            <section key={quadern.id} className={`space-y-4 rounded-b-xl rounded-t-none border-2 bg-white p-5 shadow-sm ${classesColorQuadern(quadern.color).borde}`}>
               <div>
                 <h2 className="text-lg font-bold text-slate-900">{quadern.nom}</h2>
                 <p className="text-xs text-slate-500">
@@ -255,15 +317,17 @@ export default async function QuadernsPersonalsPage({
 
               {esProjecte && (
                 <nav className="flex flex-wrap gap-2 rounded-lg bg-slate-100 p-1" aria-label="Subpestanyes del projecte">
-                  {(quadern.qualificacionsFinals.length > 0
-                    ? [...SUBPESTANYES, SUBPESTANYA_QUALIFICACIO_FINAL]
-                    : SUBPESTANYES
-                  ).map((item) => (
+                  {[
+                    ...(quadern.qualificacionsFinals.length > 0
+                      ? [...SUBPESTANYES, SUBPESTANYA_QUALIFICACIO_FINAL]
+                      : SUBPESTANYES),
+                    ...(quadern.id === quadernSeleccionat?.id ? [...pestanyesRubrica, ...pestanyesSeguiment] : []),
+                  ].map((item) => (
                     <Link
                       key={item.id}
                       href={`/quaderns-personals?quadern=${quadern.id}&sub=${item.id}`}
                       className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                        item.id === subActiva ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-800"
+                        item.id === subActiva ? `bg-white shadow-sm ${classesColorQuadern(quadern.color).textActiu}` : "text-slate-500 hover:text-slate-800"
                       }`}
                     >
                       {item.label}
@@ -272,14 +336,28 @@ export default async function QuadernsPersonalsPage({
                 </nav>
               )}
 
-              {esProjecte && dadesProjecte && subActiva !== "final" && (
-                <ProjecteSeccionsClient seccio={subActiva} {...dadesProjecte} />
+              {esProjecte && dadesProjecte && rubricaActiva && (
+                <RubricaSeccio
+                  rubrica={rubricaActiva}
+                  competencies={dadesProjecte.competencies}
+                  projecteCompetenciaIds={dadesProjecte.projecte.competenciaIds}
+                  activitats={dadesProjecte.activitats.filter((activitat) => rubricaActiva.activitatIds.includes(activitat.id))}
+                  alumnes={dadesProjecte.alumnes}
+                  color={quadern.color}
+                />
+              )}
+              {esProjecte && dadesProjecte && !rubricaActiva && !dadesSeguiment && subActiva !== "final" && (
+                <ProjecteSeccionsClient seccio={subActiva as "avaluacio" | "planificacio" | "configuracio"} {...dadesProjecte} colorQuadern={quadern.color} />
+              )}
+              {esProjecte && dadesSeguiment && (
+                <SeguimentSeccio dades={dadesSeguiment} color={quadern.color} />
               )}
               {esProjecte && subActiva === "final" && qualificacioFinalDades && (
                 <QualificacioFinalSeccio
                   qualificacions={qualificacioFinalDades.qualificacions}
                   avaluacions={qualificacioFinalDades.avaluacions}
                   alumnes={qualificacioFinalDades.alumnes}
+                  color={quadern.color}
                 />
               )}
               {(!esProjecte || !dadesProjecte || subActiva === "avaluacio") && (
@@ -287,6 +365,7 @@ export default async function QuadernsPersonalsPage({
               {esProjecte && (
                 <ActivarQualificacioFinalModal
                   quadernId={quadern.id}
+                  color={quadern.color}
                   avaluacions={quadern.avaluacions
                     .filter((avaluacio) => avaluacio.activitat?.tipus !== "FET_NO_FET")
                     .map((avaluacio) => ({
@@ -305,20 +384,25 @@ export default async function QuadernsPersonalsPage({
               {quadern.alumnes.length === 0 || quadern.avaluacions.length === 0 ? (
                 <p className="text-sm text-slate-500">Afegeix alumnes i avaluacions per introduir notes.</p>
               ) : (
+                <NotesQuadernProvider>
                 <div className="overflow-x-auto rounded-lg border border-slate-200">
-                  <table className="w-full min-w-[720px] text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                      <tr>
-                        <th className="px-3 py-3">Alumne</th>
-                        {quadern.avaluacions.map((avaluacio) => (
-                          <th key={avaluacio.id} className="px-3 py-3">
-                            {avaluacio.nom} / {avaluacio.puntuacioMaxima.toString()}
-                          </th>
-                        ))}
-                        {!esProjecte && <th className="px-3 py-3">Mitjana / 10</th>}
-                      </tr>
+                  <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+                    <thead className={`${classesColorQuadern(quadern.color).capcalera} text-xs uppercase`}>
+                      {filesCapcalera.map((fila, index) => (
+                        <tr key={fila.etiqueta}>
+                          <th className="border border-slate-300 px-3 py-2 font-semibold normal-case text-slate-400">{fila.etiqueta}</th>
+                          {quadern.avaluacions.map((avaluacio) => (
+                            <th key={avaluacio.id} className="border border-slate-300 px-3 py-2 align-middle">
+                              {fila.valor(avaluacio)}
+                            </th>
+                          ))}
+                          {index === 0 && !esProjecte && (
+                            <th rowSpan={filesCapcalera.length} className="border border-slate-300 px-3 py-2 align-middle">Mitjana / 10</th>
+                          )}
+                        </tr>
+                      ))}
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-300">
                       {quadern.alumnes.map((alumne) => {
                         const notes = alumne.notes.filter((nota) => nota.valor !== null);
                         const pesTotal = notes.reduce((sum, nota) => sum + nota.avaluacio.pes.toNumber(), 0);
@@ -332,17 +416,18 @@ export default async function QuadernsPersonalsPage({
                               0
                             ) / pesTotal
                           : null;
+                        const colorMitjana = colorNota(mitjana);
 
                         return (
                           <tr key={alumne.id} className="align-top">
-                            <td className="px-3 py-3 font-medium text-slate-900">{alumne.nom} {alumne.cognoms}</td>
+                            <td className="border border-slate-300 px-3 py-2 align-middle font-medium text-slate-900">{alumne.nom} {alumne.cognoms}</td>
                             {quadern.avaluacions.map((avaluacio) => {
                               const nota = alumne.notes.find((item) => item.avaluacioId === avaluacio.id);
                               const tipus = avaluacio.activitat?.tipus;
                               const codis =
                                 tipus === "FET_NO_FET" ? CODIS_FET_NO_FET : tipus === "QUALIFICABLE" ? CODIS_QUALIFICABLE : null;
                               return (
-                                <td key={avaluacio.id} className="px-3 py-3">
+                                <td key={avaluacio.id} className="border border-slate-300 px-3 py-2 align-middle">
                                   <NotaCelQuadern
                                     avaluacioId={avaluacio.id}
                                     alumneId={alumne.id}
@@ -356,7 +441,9 @@ export default async function QuadernsPersonalsPage({
                               );
                             })}
                             {!esProjecte && (
-                              <td className="px-3 py-3 font-semibold text-slate-800">{mitjana === null ? "—" : mitjana.toFixed(2)}</td>
+                              <td className={`border border-slate-300 px-3 py-2 align-middle text-center font-semibold ${colorMitjana ? `${colorMitjana.fons} ${colorMitjana.text}` : "text-slate-800"}`}>
+                                {mitjana === null ? "—" : mitjana.toFixed(2)}
+                              </td>
                             )}
                           </tr>
                         );
@@ -364,6 +451,7 @@ export default async function QuadernsPersonalsPage({
                     </tbody>
                   </table>
                 </div>
+                </NotesQuadernProvider>
               )}
               </>
               )}

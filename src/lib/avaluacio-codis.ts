@@ -13,6 +13,13 @@ export const CODIS_QUALIFICABLE = [
   { codi: "AE", label: "AE" },
 ] as const;
 
+// Codis del seguiment individual: F (falta) compta com un NP i FJ (falta justificada) no compta per la mitjana.
+export const CODIS_SEGUIMENT_QUALIFICABLE = [
+  ...CODIS_QUALIFICABLE,
+  { codi: "F", label: "F" },
+  { codi: "FJ", label: "FJ" },
+] as const;
+
 export const NOTA_NUMERICA_MINIMA = 1;
 export const NOTA_NUMERICA_MAXIMA = 10;
 

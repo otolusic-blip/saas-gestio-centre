@@ -2,8 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { CODIS_QUALIFICABLE } from "@/lib/avaluacio-codis";
+import { classesColorQuadern } from "@/lib/quadern-colors";
 import {
   assolimentAutomatic,
+  colorCodi,
   colorNota,
   mitjanaEnEscala,
   mitjanaPonderada,
@@ -52,6 +54,7 @@ type Props = {
   qualificacions: QualificacioMateriaDades[];
   avaluacions: AvaluacioQualificable[];
   alumnes: AlumneQualificable[];
+  color: string;
 };
 
 // Retorna el missatge d'error d'un resultat d'acció, o null si ha anat bé.
@@ -59,7 +62,7 @@ function errorDe(resultat: object): string | null {
   return "error" in resultat ? String(resultat.error ?? "No s'ha pogut desar.") : null;
 }
 
-export default function QualificacioFinalSeccio({ qualificacions, avaluacions, alumnes }: Props) {
+export default function QualificacioFinalSeccio({ qualificacions, avaluacions, alumnes, color }: Props) {
   const [materiaActivaId, setMateriaActivaId] = useState(qualificacions[0]?.id ?? "");
   const materia = qualificacions.find((item) => item.id === materiaActivaId) ?? qualificacions[0];
   if (!materia) return <p className="text-sm text-slate-500">No hi ha cap qualificació final activada.</p>;
@@ -74,7 +77,7 @@ export default function QualificacioFinalSeccio({ qualificacions, avaluacions, a
             onClick={() => setMateriaActivaId(item.id)}
             className={`-mb-px rounded-t-lg border px-3 py-1.5 text-sm font-medium ${
               item.id === materia.id
-                ? "border-slate-200 border-b-white bg-white text-blue-700"
+                ? `border-slate-200 border-b-white bg-white ${classesColorQuadern(color).textActiu}`
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
@@ -82,7 +85,7 @@ export default function QualificacioFinalSeccio({ qualificacions, avaluacions, a
           </button>
         ))}
       </nav>
-      <QualificacioMateria key={materia.id} qualificacio={materia} avaluacions={avaluacions} alumnes={alumnes} />
+      <QualificacioMateria key={materia.id} qualificacio={materia} avaluacions={avaluacions} alumnes={alumnes} color={color} />
     </div>
   );
 }
@@ -91,11 +94,14 @@ function QualificacioMateria({
   qualificacio,
   avaluacions,
   alumnes,
+  color,
 }: {
   qualificacio: QualificacioMateriaDades;
   avaluacions: AvaluacioQualificable[];
   alumnes: AlumneQualificable[];
+  color: string;
 }) {
+  const capcalera = classesColorQuadern(color).capcalera;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [mostrarActivitats, setMostrarActivitats] = useState(true);
@@ -349,7 +355,7 @@ function QualificacioMateria({
               type="button"
               onClick={afegirActivitat}
               disabled={pending || !candidataId}
-              className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              className={`rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50 ${classesColorQuadern(color).boto}`}
             >
               Afegir activitat
             </button>
@@ -364,7 +370,7 @@ function QualificacioMateria({
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+            <thead className={`${capcalera} text-xs uppercase`}>
               <tr>
                 <th className="px-3 py-3">Alumne</th>
                 {mostrarActivitats && activitats.map((item) => (
@@ -380,6 +386,8 @@ function QualificacioMateria({
                 const mitjana4 = mitjanaAlumne(alumne);
                 const colorMitjana = mitjana4 === null ? null : colorNota(mitjana4 * 2.5);
                 const assolimentActual = assoliments[alumne.id];
+                const colorAssolimentCodi = colorCodi(assolimentActual?.codi);
+                const colorAssoliment = colorNota(assolimentActual?.valor ?? null);
 
                 return (
                   <tr key={alumne.id} className="align-top">
@@ -403,7 +411,9 @@ function QualificacioMateria({
                           disabled={pending}
                           onChange={(event) => canviarAssolimentCodi(alumne.id, event.target.value || null)}
                           aria-label={`Assoliment de ${alumne.nom}`}
-                          className="w-24 rounded border border-slate-300 px-2 py-1"
+                          className={`w-24 rounded border border-slate-300 px-2 py-1 ${
+                            colorAssolimentCodi ? `${colorAssolimentCodi.fons} ${colorAssolimentCodi.text}` : ""
+                          }`}
                         >
                           <option value="">—</option>
                           {CODIS_QUALIFICABLE.map((item) => (
@@ -423,7 +433,9 @@ function QualificacioMateria({
                           }
                           onBlur={() => desarAssolimentValor(alumne.id)}
                           aria-label={`Assoliment de ${alumne.nom}`}
-                          className="w-20 rounded border border-slate-300 px-2 py-1"
+                          className={`w-20 rounded border border-slate-300 px-2 py-1 ${
+                            colorAssoliment ? `${colorAssoliment.fons} ${colorAssoliment.text}` : ""
+                          }`}
                         />
                       )}
                     </td>

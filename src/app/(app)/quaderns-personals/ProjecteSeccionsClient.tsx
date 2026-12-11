@@ -1,14 +1,20 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import CrearRubricaModal from "./CrearRubricaModal";
+import CrearSeguimentModal from "./CrearSeguimentModal";
 import {
   afegirActivitatSAAction,
+  actualitzarActivitatSAAction,
   afegirMateriaProjecteSAAction,
   eliminarMateriaProjecteSAAction,
   actualitzarCompetenciesSAAction,
   actualitzarDocentsSAAction,
   actualitzarSessioSAAction,
+  actualitzarColorQuadernAction,
 } from "../projectes/actions";
+import { classesColorQuadern } from "@/lib/quadern-colors";
+import SelectorColorQuadern from "./SelectorColorQuadern";
 
 type Competencia = { id: string; codi: string; descripcio: string; materiaNom: string };
 type Materia = { id: string; nom: string };
@@ -51,6 +57,8 @@ type Props = {
   candidats: Candidat[];
   correctors: Candidat[];
   sessions: Sessio[];
+  grups: { id: string; nom: string }[];
+  colorQuadern: string;
 };
 
 const DIES_SETMANA = ["Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres"];
@@ -70,12 +78,6 @@ function agruparPlanificacio(sessions: Sessio[]) {
   }
   return [...setmanes.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
-
-const TIPUS_LABEL: Record<Activitat["tipus"], string> = {
-  FET_NO_FET: "Fet / no fet",
-  QUALIFICABLE: "Qualificable",
-  NUMERICA: "Qualificació numèrica",
-};
 
 function formatData(data: string) {
   return new Date(`${data}T00:00:00.000Z`).toLocaleDateString("ca-ES", {
@@ -97,11 +99,20 @@ export default function ProjecteSeccionsClient({
   candidats,
   correctors,
   sessions,
+  grups,
+  colorQuadern,
 }: Props) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
   const [competenciaIds, setCompetenciaIds] = useState<string[]>(projecte.competenciaIds);
   const [compteIds, setCompteIds] = useState<string[]>(membreIds);
+  // Activitat que s'està editant; null vol dir que el formulari crea una activitat nova.
+  const [activitatEditantId, setActivitatEditantId] = useState<string | null>(null);
+  const activitatEditant = activitats.find((activitat) => activitat.id === activitatEditantId) ?? null;
+  // El formulari d'afegir activitat està plegat quan ja n'hi ha alguna.
+  const [formObert, setFormObert] = useState(activitats.length === 0);
+  const [rubricaObert, setRubricaObert] = useState(false);
+  const [seguimentObert, setSeguimentObert] = useState(false);
 
   // Agrupa les competències per matèria per mostrar-les amb el mateix format que la creació.
   const perMateria = competencies.reduce<Record<string, Competencia[]>>((acc, competencia) => {
@@ -113,6 +124,7 @@ export default function ProjecteSeccionsClient({
     action: (formData: FormData) => Promise<{ ok?: boolean; error?: string }>,
     formData: FormData,
     okText: string,
+    onOk?: () => void,
   ) {
     setMessage(null);
     startTransition(async () => {
@@ -121,18 +133,22 @@ export default function ProjecteSeccionsClient({
         setMessage({ type: "error", text: result.error });
       } else {
         setMessage({ type: "ok", text: okText });
+        onOk?.();
       }
     });
   }
 
-
-  function afegirActivitat(event: React.FormEvent<HTMLFormElement>) {
+  function desarActivitat(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
     formData.set("projecteId", projecte.id);
-    executar(afegirActivitatSAAction, formData, "Activitat afegida.");
-    form.reset();
+    if (activitatEditant) {
+      formData.set("activitatId", activitatEditant.id);
+      executar(actualitzarActivitatSAAction, formData, "Activitat actualitzada.", () => setActivitatEditantId(null));
+    } else {
+      executar(afegirActivitatSAAction, formData, "Activitat afegida.", () => form.reset());
+    }
   }
 
   function canviarMateria(materiaId: string, afegir: boolean) {
@@ -185,39 +201,57 @@ export default function ProjecteSeccionsClient({
 
       {seccio === "avaluacio" && (
       <section className="space-y-3 rounded-lg border bg-white p-6">
-        <h2 className="text-lg font-semibold">Activitats avaluables</h2>
-        {activitats.length === 0 ? (
-          <p className="text-sm text-slate-500">Encara no hi ha activitats.</p>
-        ) : (
-          <ul className="list-inside list-disc text-sm">
-            {activitats.map((activitat) => (
-              <li key={activitat.id}>
-                {activitat.nom} <span className="text-slate-500">({TIPUS_LABEL[activitat.tipus]})</span>
-                <span className="text-slate-500">
-                  {" · Matèria: "}
-                  {materiesProjecte.find((materia) => materia.id === activitat.materiaCurricularId)?.nom ?? "sense assignar"}
-                  {" · Competències: "}
-                  {activitat.competenciaIds.length === 0
-                    ? "cap"
-                    : competencies
-                        .filter((competencia) => activitat.competenciaIds.includes(competencia.id))
-                        .map((competencia) => competencia.codi)
-                        .join(", ")}
-                  {" · Corregeix: "}
-                  {activitat.correctorEmail ?? "sense assignar"}
-                </span>
-              </li>
-            ))}
-          </ul>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Activitats avaluables</h2>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setRubricaObert(true)}
+              className="rounded border px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+            >
+              Crear rúbrica
+            </button>
+            <button
+              type="button"
+              onClick={() => setSeguimentObert(true)}
+              className="rounded border px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+            >
+              Crear seguiment individual
+            </button>
+          </div>
+        </div>
+        <details
+          open={formObert}
+          onToggle={(event) => setFormObert(event.currentTarget.open)}
+          className="rounded-lg border p-4"
+        >
+          <summary className="cursor-pointer text-sm font-semibold">Afegir activitat</summary>
+          <div className="mt-3 space-y-3">
+        {activitats.length > 0 && (
+          <div className="flex items-center gap-2 text-sm">
+            <label htmlFor="editarActivitat" className="font-medium">Editar una activitat</label>
+            <select
+              id="editarActivitat"
+              value={activitatEditantId ?? ""}
+              disabled={pending}
+              onChange={(event) => setActivitatEditantId(event.target.value || null)}
+              className="rounded border px-3 py-1.5"
+            >
+              <option value="">Nova activitat</option>
+              {activitats.map((activitat) => (
+                <option key={activitat.id} value={activitat.id}>{activitat.nom}</option>
+              ))}
+            </select>
+          </div>
         )}
         {materiesProjecte.length === 0 ? (
           <p className="text-sm text-amber-700">Primer afegeix almenys una matèria avaluable a Configuració general.</p>
         ) : (
-        <form onSubmit={afegirActivitat} className="space-y-3">
+        <form key={activitatEditant?.id ?? "nova"} onSubmit={desarActivitat} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-[1fr_200px_200px_200px] sm:items-end">
             <div className="space-y-1">
               <label htmlFor="nomActivitat" className="block text-sm font-medium">Nom de l&apos;activitat</label>
-              <input id="nomActivitat" name="nom" required maxLength={100} className="w-full rounded border px-3 py-2 text-sm" />
+              <input id="nomActivitat" name="nom" required maxLength={100} defaultValue={activitatEditant?.nom ?? ""} className="w-full rounded border px-3 py-2 text-sm" />
             </div>
             <div className="space-y-1">
               <label htmlFor="materiaActivitat" className="block text-sm font-medium">Matèria avaluable</label>
@@ -227,7 +261,7 @@ export default function ProjecteSeccionsClient({
                   <p className="rounded border bg-slate-50 px-3 py-2 text-sm">{materiesProjecte[0].nom}</p>
                 </>
               ) : (
-                <select id="materiaActivitat" name="materiaCurricularId" required defaultValue="" className="w-full rounded border px-3 py-2 text-sm">
+                <select id="materiaActivitat" name="materiaCurricularId" required defaultValue={activitatEditant?.materiaCurricularId ?? ""} className="w-full rounded border px-3 py-2 text-sm">
                   <option value="" disabled>Escull una matèria</option>
                   {materiesProjecte.map((materia) => (
                     <option key={materia.id} value={materia.id}>{materia.nom}</option>
@@ -237,7 +271,7 @@ export default function ProjecteSeccionsClient({
             </div>
             <div className="space-y-1">
               <label htmlFor="tipusActivitat" className="block text-sm font-medium">Tipus d&apos;avaluació</label>
-              <select id="tipusActivitat" name="tipus" required defaultValue="FET_NO_FET" className="w-full rounded border px-3 py-2 text-sm">
+              <select id="tipusActivitat" name="tipus" required defaultValue={activitatEditant?.tipus ?? "FET_NO_FET"} className="w-full rounded border px-3 py-2 text-sm">
                 <option value="FET_NO_FET">Fet / no fet</option>
                 <option value="QUALIFICABLE">Qualificable</option>
                 <option value="NUMERICA">Qualificació numèrica</option>
@@ -245,7 +279,7 @@ export default function ProjecteSeccionsClient({
             </div>
             <div className="space-y-1">
               <label htmlFor="correctorActivitat" className="block text-sm font-medium">Qui la corregeix</label>
-              <select id="correctorActivitat" name="correctorCompteId" required defaultValue={correctors[0]?.id ?? ""} className="w-full rounded border px-3 py-2 text-sm">
+              <select id="correctorActivitat" name="correctorCompteId" required defaultValue={activitatEditant?.correctorCompteId ?? correctors[0]?.id ?? ""} className="w-full rounded border px-3 py-2 text-sm">
                 {correctors.map((corrector) => (
                   <option key={corrector.id} value={corrector.id}>{corrector.email}</option>
                 ))}
@@ -262,21 +296,44 @@ export default function ProjecteSeccionsClient({
                 .filter((competencia) => competenciaIds.includes(competencia.id))
                 .map((competencia) => (
                   <label key={competencia.id} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" name="competenciaIds" value={competencia.id} />
+                    <input
+                      type="checkbox"
+                      name="competenciaIds"
+                      value={competencia.id}
+                      defaultChecked={activitatEditant?.competenciaIds.includes(competencia.id) ?? false}
+                    />
                     <span className="font-medium">{competencia.codi}</span>
                   </label>
                 ))}
             </div>
           </fieldset>
-          <button type="submit" disabled={pending || correctors.length === 0} className="rounded bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-50">
-            Afegir activitat
-          </button>
+          <div className="flex gap-2">
+            <button type="submit" disabled={pending || correctors.length === 0} className={`rounded px-4 py-2 text-sm disabled:opacity-50 ${classesColorQuadern(colorQuadern).boto}`}>
+              {activitatEditant ? "Desar canvis" : "Afegir activitat"}
+            </button>
+            {activitatEditant && (
+              <button type="button" onClick={() => setActivitatEditantId(null)} className="rounded border px-4 py-2 text-sm">
+                Cancel·lar
+              </button>
+            )}
+          </div>
         </form>
         )}
+          </div>
+        </details>
       </section>
       )}
 
       {seccio === "configuracio" && (<>
+      <section className="space-y-3 rounded-lg border bg-white p-6">
+        <h2 className="text-lg font-semibold">Color del quadern</h2>
+        <p className="text-sm text-slate-500">Serveix per identificar el quadern a la pestanya activa, la vora de la targeta i les capçaleres de les taules.</p>
+        <SelectorColorQuadern
+          colorActual={colorQuadern}
+          identificador={{ camp: "projecteId", valor: projecte.id }}
+          accio={actualitzarColorQuadernAction}
+        />
+      </section>
       <section className="space-y-3 rounded-lg border bg-white p-6">
         <h2 className="text-lg font-semibold">Matèries avaluables</h2>
         <p className="text-sm text-slate-500">Escull les matèries dels grups del projecte que es poden avaluar.</p>
@@ -330,7 +387,7 @@ export default function ProjecteSeccionsClient({
           type="button"
           onClick={desarCompetencies}
           disabled={pending || competenciaIds.length === 0}
-          className="mt-3 rounded bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-50"
+          className={`mt-3 rounded px-4 py-2 text-sm disabled:opacity-50 ${classesColorQuadern(colorQuadern).boto}`}
         >
           Desar competències
         </button>
@@ -355,7 +412,7 @@ export default function ProjecteSeccionsClient({
             type="button"
             onClick={desarDocents}
             disabled={pending}
-            className="mt-3 rounded bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-50"
+            className={`mt-3 rounded px-4 py-2 text-sm disabled:opacity-50 ${classesColorQuadern(colorQuadern).boto}`}
           >
             Desar docents
           </button>
@@ -377,7 +434,7 @@ export default function ProjecteSeccionsClient({
             return (
               <div key={dilluns} className="overflow-x-auto">
                 <table className="w-full table-fixed border-collapse text-sm">
-                  <thead>
+                  <thead className={classesColorQuadern(colorQuadern).capcalera}>
                     <tr>
                       {DIES_SETMANA.map((dia, index) => {
                         const data = new Date(dataDilluns.getTime() + index * DIA_MS);
@@ -460,6 +517,20 @@ export default function ProjecteSeccionsClient({
           })
         )}
       </section>
+      )}
+      {rubricaObert && (
+        <CrearRubricaModal
+          projecteId={projecte.id}
+          activitats={activitats}
+          onClose={() => setRubricaObert(false)}
+        />
+      )}
+      {seguimentObert && (
+        <CrearSeguimentModal
+          projecteId={projecte.id}
+          grups={grups}
+          onClose={() => setSeguimentObert(false)}
+        />
       )}
     </div>
   );

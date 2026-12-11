@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { crearEntradaTutoriaAction, desarDadesAlumneTutoriaAction } from "../personal/actions";
+import { actualitzarColorQuadernTutoriaAction, crearEntradaTutoriaAction, desarDadesAlumneTutoriaAction } from "../personal/actions";
+import { classesColorQuadern } from "@/lib/quadern-colors";
 import PestanyaLlibre from "./PestanyaLlibre";
+import SelectorColorQuadern from "./SelectorColorQuadern";
 
 export type AlumneTutoria = {
   id: string;
@@ -30,11 +32,13 @@ function dataCurta(data: Date) {
 
 export default function QuadernTutoriaSeccio({
   quadernId,
+  color,
   alumneParam,
   nomGrup,
   alumnes,
 }: {
   quadernId: string;
+  color: string;
   alumneParam?: string;
   nomGrup: string | null;
   alumnes: AlumneTutoria[];
@@ -43,28 +47,38 @@ export default function QuadernTutoriaSeccio({
   const alumneSeleccionat = alumnes.find((alumne) => alumne.id === alumneParam);
 
   return (
-    <div>
-      <nav className="flex items-end gap-1 overflow-x-auto pb-px" aria-label="Pestanyes del quadern">
-        <PestanyaLlibre href={`/quaderns-personals?tipus=TUTORIA&quadern=${quadernId}`} activa={!alumneSeleccionat}>
+    <div className="rounded-b-xl rounded-tr-xl border-2 border-slate-300 bg-slate-200 px-3 pb-3 shadow-sm">
+      <nav className="flex flex-wrap items-end gap-1 pt-2" aria-label="Pestanyes del quadern">
+        <PestanyaLlibre petita href={`/quaderns-personals?tipus=TUTORIA&quadern=${quadernId}`} activa={!alumneSeleccionat} color={color}>
           Portada
         </PestanyaLlibre>
         {alumnes.map((alumne) => (
           <PestanyaLlibre
             key={alumne.id}
+            petita
             href={`/quaderns-personals?tipus=TUTORIA&quadern=${quadernId}&alumne=${alumne.id}`}
             activa={alumne.id === alumneSeleccionat?.id}
+            color={color}
           >
             {alumne.nom} {alumne.cognoms}
           </PestanyaLlibre>
         ))}
       </nav>
 
-      <div className="space-y-4 rounded-b-xl rounded-t-none border border-slate-200 bg-white p-5 shadow-sm">
+      <div className={`relative space-y-4 rounded-b-xl border-2 bg-white p-5 ${classesColorQuadern(color).borde}`}>
       <p className="text-sm text-slate-500">
         Grup: {nomGrup ?? "—"} · {alumnes.length} alumnes. Les dades i entrades es poden consultar i afegir, però no modificar.
       </p>
       {!alumneSeleccionat ? (
         <div className="space-y-3">
+          <section className="space-y-2 rounded-lg border border-slate-200 p-4">
+            <h2 className="text-sm font-semibold text-slate-700">Color del quadern</h2>
+            <SelectorColorQuadern
+              colorActual={color}
+              identificador={{ camp: "quadernId", valor: quadernId }}
+              accio={actualitzarColorQuadernTutoriaAction}
+            />
+          </section>
           {alumnes.length === 0 ? (
             <p className="text-sm text-slate-500">El grup no té alumnes.</p>
           ) : (

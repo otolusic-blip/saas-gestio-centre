@@ -58,12 +58,32 @@ export type ColorNota = {
   text: string;
 };
 
-// Colors condicionals sobre l'escala de 10. AE ≥9 verd, AN ≥7 groc, AS ≥5 taronja, NA <5 vermell, NP negre.
+// Colors condicionals sobre l'escala de 10. AE ≥9 verd, AN ≥7 groc, AS ≥5 taronja, NA <5 vermell, NP gris fosc.
+const COLOR_NP: ColorNota = { fons: "bg-slate-600", text: "text-slate-50" };
+
 export function colorNota(valor10: number | null): ColorNota | null {
   if (valor10 == null) return null;
-  if (valor10 <= 0) return { fons: "bg-slate-900", text: "text-white" };
-  if (valor10 >= 9) return { fons: "bg-emerald-100", text: "text-emerald-900" };
-  if (valor10 >= 7) return { fons: "bg-yellow-100", text: "text-yellow-900" };
-  if (valor10 >= 5) return { fons: "bg-orange-200", text: "text-orange-900" };
-  return { fons: "bg-red-100", text: "text-red-900" };
+  if (valor10 <= 0) return COLOR_NP;
+  if (valor10 >= 9) return { fons: "bg-emerald-100", text: "text-emerald-800" };
+  if (valor10 >= 7) return { fons: "bg-yellow-100", text: "text-yellow-800" };
+  if (valor10 >= 5) return { fons: "bg-orange-100", text: "text-orange-800" };
+  return { fons: "bg-rose-100", text: "text-rose-800" };
+}
+
+// Equivalència sobre l'escala de 10 de cada codi, per aplicar els mateixos colors als codis.
+const VALOR_10_PER_CODI: Record<string, number> = {
+  FET: 10,
+  MILLORABLE: 6,
+  NO_FET: 2,
+  NP: 0,
+  NA: 3,
+  AS: 6,
+  AN: 8,
+  AE: 10,
+  F: 0,
+};
+
+export function colorCodi(codi: string | null | undefined): ColorNota | null {
+  if (!codi) return null;
+  return colorNota(VALOR_10_PER_CODI[codi] ?? null);
 }

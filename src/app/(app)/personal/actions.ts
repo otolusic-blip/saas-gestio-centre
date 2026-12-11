@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { CODIS_PER_TIPUS, CODIS_QUALIFICABLE, NOTA_NUMERICA_MAXIMA, NOTA_NUMERICA_MINIMA } from "@/lib/avaluacio-codis";
 import { revalidatePath } from "next/cache";
 import { assegurarAlumnesQuadernTutoria } from "@/lib/quadern-tutoria";
+import { esColorQuadern } from "@/lib/quadern-colors";
 import { assolimentAutomatic, mitjanaPonderada, notaEnEscala4, type EscalaQualificacio } from "@/lib/qualificacio-final";
 
 async function obtenirEspaiPersonalId() {
@@ -60,6 +61,23 @@ export async function crearQuadernTutoriaAction(formData: FormData) {
   });
   await assegurarAlumnesQuadernTutoria(quadern.id);
   revalidatePath("/quaderns-personals");
+}
+
+export async function actualitzarColorQuadernTutoriaAction(formData: FormData) {
+  const espaiId = await obtenirEspaiPersonalId();
+  const quadernId = String(formData.get("quadernId") || "");
+  const color = String(formData.get("color") || "");
+  if (!esColorQuadern(color)) return { error: "El color seleccionat no és vàlid." };
+
+  const quadern = await prisma.quadernPersonal.findFirst({
+    where: { id: quadernId, espaiId, tipus: "TUTORIA" },
+    select: { id: true },
+  });
+  if (!quadern) return { error: "Quadern no trobat al teu espai." };
+
+  await prisma.quadernPersonal.update({ where: { id: quadern.id }, data: { color } });
+  revalidatePath("/quaderns-personals");
+  return { ok: true };
 }
 
 async function alumneTutoriaDelEspai(alumneId: string, espaiId: string) {

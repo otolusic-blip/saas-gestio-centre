@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { activarQualificacioFinalAction } from "../personal/actions";
+import { classesColorQuadern } from "@/lib/quadern-colors";
 
 type AvaluacioModal = { id: string; nom: string; tipus: string | null; materiaNom: string | null };
 
@@ -12,6 +13,7 @@ type Props = {
   escalaInicial: 4 | 10;
   seleccionadesInicials: string[];
   teQualificacio: boolean;
+  color: string;
 };
 
 export default function ActivarQualificacioFinalModal({
@@ -20,7 +22,9 @@ export default function ActivarQualificacioFinalModal({
   escalaInicial,
   seleccionadesInicials,
   teQualificacio,
+  color,
 }: Props) {
+  const boto = classesColorQuadern(color).boto;
   const router = useRouter();
   const [obert, setObert] = useState(false);
   const [escala, setEscala] = useState<4 | 10>(escalaInicial);
@@ -57,7 +61,7 @@ export default function ActivarQualificacioFinalModal({
       <button
         type="button"
         onClick={obrir}
-        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+        className={`rounded-lg px-4 py-2 text-sm font-semibold ${boto}`}
       >
         {teQualificacio ? "Editar qualificació final" : "Activar qualificació final"}
       </button>
@@ -101,7 +105,7 @@ export default function ActivarQualificacioFinalModal({
                 type="button"
                 onClick={activar}
                 disabled={pending || seleccionades.length === 0}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                className={`rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${boto}`}
               >
                 {pending ? "Desant…" : "Desar"}
               </button>

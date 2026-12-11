@@ -11,6 +11,7 @@ import {
 } from "@/lib/personal-classes";
 import { obtenirEspaiPersonal } from "@/lib/personal-groups";
 import { llegirHorariDelFormulari, validarHorari } from "@/lib/personal-schedule";
+import { sincronitzarGrup } from "@/lib/sincronitzacio-quaderns";
 
 export async function desarCurriculumPersonalAction(formData: FormData) {
   const espai = await obtenirEspaiPersonal();
@@ -139,6 +140,7 @@ export async function actualitzarGrupPersonalAction(formData: FormData) {
         ]
       : []),
   ]);
+  await sincronitzarGrup(grup.id);
 
   revalidatePath(`/grups-personals/${grup.id}`);
   revalidatePath("/grups-personals");

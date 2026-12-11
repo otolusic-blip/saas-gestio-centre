@@ -39,3 +39,53 @@ body {
   background-color: var(--app-accent-hover);
   color: var(--app-accent-foreground);
 }
+
+/* Mode fosc: qualsevol text gris (subtítols, descripcions) fora de les targetes es llegeix amb el to clar.
+   Va abans de les regles de targeta perquè aquestes el sobreescriguin dins de les targetes. */
+.app-shell[data-mode="fosc"] main [class*="text-slate-"] {
+  color: var(--app-text-muted);
+}
+
+/* Mode fosc: la pestanya seleccionada (text i subratllat blau fosc) passa al text clar de la zona de treball,
+   perquè es vegi. Les píndoles i icones amb fons blau clar (bg-blue-*) es queden com estan. */
+.app-shell[data-mode="fosc"] main [class*="text-blue-7"]:not([class*="bg-blue-"]),
+.app-shell[data-mode="fosc"] main [class*="text-blue-6"]:not([class*="bg-blue-"]) {
+  color: var(--app-text);
+}
+
+.app-shell[data-mode="fosc"] main [class*="border-blue-600"]:not([class*="bg-blue-"]) {
+  border-color: var(--app-text);
+}
+
+/* Mode fosc: les targetes (fons blanc o gris clar) passen a un to fosc amb text clar. */
+.app-shell[data-mode="fosc"] main [class*="bg-white"],
+.app-shell[data-mode="fosc"] main [class*="bg-slate-50"],
+.app-shell[data-mode="fosc"] main [class*="bg-slate-100"] {
+  background-color: var(--app-card);
+  color: var(--app-card-text);
+}
+
+/* Mode fosc: textos fora de les targetes (títols, subtítols) en el text clar de la zona de treball. */
+.app-shell[data-mode="fosc"] main [class*="text-slate-9"],
+.app-shell[data-mode="fosc"] main [class*="text-slate-8"] {
+  color: var(--app-text);
+}
+
+/* Mode fosc: un element niat dins d'una targeta (article, botó, formulari) té el to de la zona de treball,
+   perquè es vegi com una targeta pròpia. */
+.app-shell[data-mode="fosc"] main [class*="bg-white"] [class*="bg-white"],
+.app-shell[data-mode="fosc"] main [class*="bg-white"] [class*="bg-slate-50"],
+.app-shell[data-mode="fosc"] main [class*="bg-white"] [class*="bg-slate-100"] {
+  background-color: var(--app-background);
+}
+
+/* Mode fosc: els bordes gris clar passen al to intermedi de les targetes. */
+.app-shell[data-mode="fosc"] main [class*="border-slate-"] {
+  border-color: var(--app-border);
+}
+
+.app-shell[data-mode="fosc"] main [class*="bg-white"] [class*="text-slate-"],
+.app-shell[data-mode="fosc"] main [class*="bg-slate-50"] [class*="text-slate-"],
+.app-shell[data-mode="fosc"] main [class*="bg-slate-100"] [class*="text-slate-"] {
+  color: inherit;
+}

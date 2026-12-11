@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 import type { TipusAvaluacioSA } from "@prisma/client";
 import { obtenirEspaiPersonal } from "@/lib/personal-groups";
 import { candidatsDocentsProjecte, correctorsDelProjecte } from "@/lib/projectes-sa-docents";
-import { assegurarQuadernProjecte } from "@/lib/projectes-sa-quadern";
+import { sincronitzarProjecte } from "@/lib/sincronitzacio-quaderns";
+import { PUNTUACIO_PER_TIPUS } from "@/lib/avaluacio-codis";
+import { esColorQuadern } from "@/lib/quadern-colors";
 
 const FORMAT_DATA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -118,17 +120,25 @@ export async function crearProjecteSAAction(formData: FormData) {
     },
     select: { id: true },
   });
-  await assegurarQuadernProjecte(projecte.id);
+  await sincronitzarProjecte(projecte.id);
 
   revalidatePath("/quaderns-personals");
   return { ok: true };
 }
 
-export async function afegirActivitatSAAction(formData: FormData) {
-  const projecteId = String(formData.get("projecteId") || "");
-  const projecte = await projecteDelEspai(projecteId);
-  if (!projecte) return { error: "No s'ha trobat el projecte." };
+type DadesActivitat = {
+  nom: string;
+  tipus: TipusAvaluacioSA;
+  competenciaIds: string[];
+  materiaCurricularId: string;
+  correctorCompteId: string;
+};
 
+// Valida el formulari d'una activitat (creació o edició) i en retorna les dades netes.
+async function dadesActivitatValides(
+  projecteId: string,
+  formData: FormData,
+): Promise<{ error: string } | { dades: DadesActivitat }> {
   const nom = String(formData.get("nom") || "").trim();
   if (!nom || nom.length > 100) {
     return { error: "El nom de l'activitat és obligatori i no pot superar els 100 caràcters." };
@@ -168,17 +178,92 @@ export async function afegirActivitatSAAction(formData: FormData) {
     return { error: "Cal escollir un docent corrector del projecte." };
   }
 
+  return {
+    dades: {
+      nom,
+      tipus: tipus as TipusAvaluacioSA,
+      competenciaIds,
+      materiaCurricularId,
+      correctorCompteId,
+    },
+  };
+}
+
+export async function afegirActivitatSAAction(formData: FormData) {
+  const projecteId = String(formData.get("projecteId") || "");
+  const projecte = await projecteDelEspai(projecteId);
+  if (!projecte) return { error: "No s'ha trobat el projecte." };
+
+  const validacio = await dadesActivitatValides(projecteId, formData);
+  if ("error" in validacio) return validacio;
+  const { nom, tipus, competenciaIds, materiaCurricularId, correctorCompteId } = validacio.dades;
+
   await prisma.projecteSAActivitat.create({
     data: {
       projecteId,
       nom,
-      tipus: tipus as TipusAvaluacioSA,
+      tipus,
       correctorCompteId,
       materiaCurricularId,
       competencies: { create: competenciaIds.map((competenciaId) => ({ competenciaId })) },
     },
   });
-  await assegurarQuadernProjecte(projecteId);
+  await sincronitzarProjecte(projecteId);
+
+  revalidatePath("/quaderns-personals");
+  return { ok: true };
+}
+
+export async function actualitzarActivitatSAAction(formData: FormData) {
+  const projecteId = String(formData.get("projecteId") || "");
+  const projecte = await projecteDelEspai(projecteId);
+  if (!projecte) return { error: "No s'ha trobat el projecte." };
+
+  const activitatId = String(formData.get("activitatId") || "");
+  const activitat = await prisma.projecteSAActivitat.findFirst({
+    where: { id: activitatId, projecteId },
+    select: { id: true, tipus: true, avaluacioPersonalId: true },
+  });
+  if (!activitat) return { error: "No s'ha trobat l'activitat." };
+
+  const validacio = await dadesActivitatValides(projecteId, formData);
+  if ("error" in validacio) return validacio;
+  const { nom, tipus, competenciaIds, materiaCurricularId, correctorCompteId } = validacio.dades;
+
+  // El tipus determina el format de les notes (codis o valor numèric): només es pot canviar si no n'hi ha.
+  if (tipus !== activitat.tipus && activitat.avaluacioPersonalId) {
+    const notes = await prisma.notaPersonal.count({
+      where: {
+        avaluacioId: activitat.avaluacioPersonalId,
+        OR: [{ valor: { not: null } }, { codi: { not: null } }],
+      },
+    });
+    if (notes > 0) {
+      return { error: "No es pot canviar el tipus d'una activitat que ja té notes." };
+    }
+  }
+
+  await prisma.projecteSAActivitat.update({
+    where: { id: activitatId },
+    data: {
+      nom,
+      tipus,
+      correctorCompteId,
+      materiaCurricularId,
+      competencies: {
+        deleteMany: {},
+        create: competenciaIds.map((competenciaId) => ({ competenciaId })),
+      },
+    },
+  });
+  // La columna del quadern segueix el nom i la puntuació màxima de l'activitat.
+  if (activitat.avaluacioPersonalId) {
+    await prisma.avaluacioPersonal.update({
+      where: { id: activitat.avaluacioPersonalId },
+      data: { nom, puntuacioMaxima: PUNTUACIO_PER_TIPUS[tipus] },
+    });
+  }
+  await sincronitzarProjecte(projecteId);
 
   revalidatePath("/quaderns-personals");
   return { ok: true };
@@ -200,6 +285,7 @@ export async function afegirMateriaProjecteSAAction(formData: FormData) {
     create: { projecteId, materiaCurricularId },
     update: {},
   });
+  await sincronitzarProjecte(projecteId);
 
   revalidatePath("/quaderns-personals");
   return { ok: true };
@@ -219,6 +305,7 @@ export async function eliminarMateriaProjecteSAAction(formData: FormData) {
   }
 
   await prisma.projecteSAMateria.deleteMany({ where: { projecteId, materiaCurricularId } });
+  await sincronitzarProjecte(projecteId);
 
   revalidatePath("/quaderns-personals");
   return { ok: true };
@@ -243,6 +330,7 @@ export async function actualitzarCompetenciesSAAction(formData: FormData) {
       data: competenciaIds.map((competenciaId) => ({ projecteId, competenciaId })),
     }),
   ]);
+  await sincronitzarProjecte(projecteId);
 
   revalidatePath("/quaderns-personals");
   return { ok: true };
@@ -271,6 +359,7 @@ export async function actualitzarDocentsSAAction(formData: FormData) {
       data: compteIds.map((compteId) => ({ projecteId, compteId })),
     }),
   ]);
+  await sincronitzarProjecte(projecteId);
 
   revalidatePath("/quaderns-personals");
   return { ok: true };
@@ -307,6 +396,18 @@ export async function actualitzarSessioSAAction(formData: FormData) {
     where: { id: sessioId },
     data: { bloquejada, activitatId, ...(contingut !== undefined && { contingut }) },
   });
+
+  revalidatePath("/quaderns-personals");
+  return { ok: true };
+}
+
+export async function actualitzarColorQuadernAction(formData: FormData) {
+  const projecteId = String(formData.get("projecteId") || "");
+  const color = String(formData.get("color") || "");
+  if (!esColorQuadern(color)) return { error: "El color seleccionat no és vàlid." };
+  if (!(await projecteDelEspai(projecteId))) return { error: "No s'ha trobat el projecte." };
+
+  await prisma.quadernPersonal.update({ where: { projecteId }, data: { color } });
 
   revalidatePath("/quaderns-personals");
   return { ok: true };
