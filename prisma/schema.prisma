@@ -95,14 +95,15 @@ model CompteUsuari {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @default(now()) @updatedAt
 
-  membresies          Usuari[]
-  espaiPersonal       EspaiPersonal?
-  personalAplicacio   PersonalAplicacio?
-  invitacions         InvitacioCompte[]
-  connexioCalendari   ConnexioCalendari?
-  grupsDocentsCreats  GrupDocents[]       @relation("PropietariGrupDocents")
-  membresGrupsDocents MembreGrupDocents[]
-  projectesSAMembre   ProjecteSAMembre[]
+  membresies             Usuari[]
+  espaiPersonal          EspaiPersonal?
+  personalAplicacio      PersonalAplicacio?
+  invitacions            InvitacioCompte[]
+  connexioCalendari      ConnexioCalendari?
+  grupsDocentsCreats     GrupDocents[]         @relation("PropietariGrupDocents")
+  membresGrupsDocents    MembreGrupDocents[]
+  projectesSAMembre      ProjecteSAMembre[]
+  activitatsSACorregides ProjecteSAActivitat[] @relation("ActivitatCorrector")
 }
 
 model EspaiPersonal {
@@ -143,6 +144,7 @@ model GrupPersonal {
   alumnes   AlumneGrupPersonal[]
   projectes ProjecteSAGrup[]
   sessions  ProjecteSASessio[]
+  quaderns  QuadernPersonal[]
 
   @@index([espaiId])
 }
@@ -171,40 +173,76 @@ model AlumneGrupPersonal {
 
 // Projecte o situació d'aprenentatge d'un docent individual.
 model ProjecteSA {
-  id           String   @id @default(cuid())
-  espaiId      String
-  nom          String
-  dataInici    DateTime @db.Date
-  dataFi       DateTime @db.Date
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @default(now()) @updatedAt
+  id        String   @id @default(cuid())
+  espaiId   String
+  nom       String
+  dataInici DateTime @db.Date
+  dataFi    DateTime @db.Date
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
-  espai        EspaiPersonal            @relation(fields: [espaiId], references: [id], onDelete: Cascade)
+  espai        EspaiPersonal           @relation(fields: [espaiId], references: [id], onDelete: Cascade)
   grups        ProjecteSAGrup[]
   competencies ProjecteSACompetencia[]
   activitats   ProjecteSAActivitat[]
+  materies     ProjecteSAMateria[]
   membres      ProjecteSAMembre[]
   sessions     ProjecteSASessio[]
+  quadern      QuadernPersonal?
 
   @@index([espaiId])
 }
 
+// Matèries avaluables del projecte, escollides entre les matèries dels seus grups.
+model ProjecteSAMateria {
+  projecteId          String
+  materiaCurricularId String
+
+  projecte ProjecteSA        @relation(fields: [projecteId], references: [id], onDelete: Cascade)
+  materia  MateriaCurricular @relation(fields: [materiaCurricularId], references: [id], onDelete: Cascade)
+
+  @@id([projecteId, materiaCurricularId])
+  @@index([materiaCurricularId])
+}
+
 enum TipusAvaluacioSA {
   FET_NO_FET
+  QUALIFICABLE
   NUMERICA
 }
 
 model ProjecteSAActivitat {
-  id          String           @id @default(cuid())
-  projecteId  String
-  nom         String
-  tipus       TipusAvaluacioSA
-  createdAt   DateTime         @default(now())
+  id                  String           @id @default(cuid())
+  projecteId          String
+  nom                 String
+  tipus               TipusAvaluacioSA
+  correctorCompteId   String?
+  avaluacioPersonalId String?          @unique
+  materiaCurricularId String?
+  createdAt           DateTime         @default(now())
 
-  projecte ProjecteSA        @relation(fields: [projecteId], references: [id], onDelete: Cascade)
-  sessions ProjecteSASessio[]
+  projecte     ProjecteSA                       @relation(fields: [projecteId], references: [id], onDelete: Cascade)
+  corrector    CompteUsuari?                    @relation("ActivitatCorrector", fields: [correctorCompteId], references: [id], onDelete: SetNull)
+  avaluacio    AvaluacioPersonal?               @relation(fields: [avaluacioPersonalId], references: [id], onDelete: SetNull)
+  materia      MateriaCurricular?               @relation(fields: [materiaCurricularId], references: [id], onDelete: SetNull)
+  competencies ProjecteSAActivitatCompetencia[]
+  sessions     ProjecteSASessio[]
 
   @@index([projecteId])
+  @@index([correctorCompteId])
+  @@index([materiaCurricularId])
+}
+
+// Competències treballades en una activitat.
+model ProjecteSAActivitatCompetencia {
+  activitatId   String
+  competenciaId String
+
+  activitat   ProjecteSAActivitat   @relation(fields: [activitatId], references: [id], onDelete: Cascade)
+  competencia CompetenciaEspecifica @relation(fields: [competenciaId], references: [id], onDelete: Cascade)
+
+  @@id([activitatId, competenciaId])
+  @@index([competenciaId])
 }
 
 // Docents del grup de docents que col·laboren en el projecte.
@@ -212,8 +250,8 @@ model ProjecteSAMembre {
   projecteId String
   compteId   String
 
-  projecte ProjecteSA    @relation(fields: [projecteId], references: [id], onDelete: Cascade)
-  compte   CompteUsuari  @relation(fields: [compteId], references: [id], onDelete: Cascade)
+  projecte ProjecteSA   @relation(fields: [projecteId], references: [id], onDelete: Cascade)
+  compte   CompteUsuari @relation(fields: [compteId], references: [id], onDelete: Cascade)
 
   @@id([projecteId, compteId])
   @@index([compteId])
@@ -230,10 +268,11 @@ model ProjecteSASessio {
   horaFi      String
   bloquejada  Boolean  @default(false)
   activitatId String?
+  contingut   String?
 
-  projecte  ProjecteSA            @relation(fields: [projecteId], references: [id], onDelete: Cascade)
-  grup      GrupPersonal          @relation(fields: [grupId], references: [id], onDelete: Cascade)
-  activitat ProjecteSAActivitat?  @relation(fields: [activitatId], references: [id], onDelete: SetNull)
+  projecte  ProjecteSA           @relation(fields: [projecteId], references: [id], onDelete: Cascade)
+  grup      GrupPersonal         @relation(fields: [grupId], references: [id], onDelete: Cascade)
+  activitat ProjecteSAActivitat? @relation(fields: [activitatId], references: [id], onDelete: SetNull)
 
   @@unique([projecteId, grupId, data, horaInici])
   @@index([projecteId, data])
@@ -252,10 +291,10 @@ model ProjecteSAGrup {
 }
 
 model ProjecteSACompetencia {
-  projecteId     String
-  competenciaId  String
+  projecteId    String
+  competenciaId String
 
-  projecte   ProjecteSA            @relation(fields: [projecteId], references: [id], onDelete: Cascade)
+  projecte    ProjecteSA            @relation(fields: [projecteId], references: [id], onDelete: Cascade)
   competencia CompetenciaEspecifica @relation(fields: [competenciaId], references: [id], onDelete: Cascade)
 
   @@id([projecteId, competenciaId])
@@ -316,18 +355,77 @@ model AssignacioEsdeveniment {
   @@index([destinatariId, llegidaAt, resoltaAt])
 }
 
-model QuadernPersonal {
-  id        String   @id @default(cuid())
-  espaiId   String
-  nom       String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+enum TipusQuadernPersonal {
+  AVALUACIO
+  TUTORIA
+}
 
-  espai       EspaiPersonal       @relation(fields: [espaiId], references: [id], onDelete: Cascade)
-  alumnes     AlumnePersonal[]
-  avaluacions AvaluacioPersonal[]
+model QuadernPersonal {
+  id         String               @id @default(cuid())
+  espaiId    String
+  nom        String
+  tipus      TipusQuadernPersonal @default(AVALUACIO)
+  // Només per als quaderns de seguiment tutorial: grup del qual es copien els alumnes.
+  grupId     String?
+  projecteId String?              @unique
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @default(now()) @updatedAt
+
+  espai                EspaiPersonal              @relation(fields: [espaiId], references: [id], onDelete: Cascade)
+  grup                 GrupPersonal?              @relation(fields: [grupId], references: [id], onDelete: SetNull)
+  projecte             ProjecteSA?                @relation(fields: [projecteId], references: [id], onDelete: Cascade)
+  alumnes              AlumnePersonal[]
+  avaluacions          AvaluacioPersonal[]
+  entrades             EntradaQuadernTutoria[]
+  qualificacionsFinals QualificacioFinalMateria[]
 
   @@index([espaiId])
+  @@index([grupId])
+}
+
+// Qualificació final d'un quadern d'avaluació, una per matèria (materiaCurricularId null = sense matèria).
+model QualificacioFinalMateria {
+  id                  String   @id @default(cuid())
+  quadernId           String
+  materiaCurricularId String?
+  escala              Int      @default(10)
+  comentariGeneral    String?
+  comentarisActius   Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  quadern    QuadernPersonal              @relation(fields: [quadernId], references: [id], onDelete: Cascade)
+  materia    MateriaCurricular?           @relation(fields: [materiaCurricularId], references: [id], onDelete: Cascade)
+  activitats QualificacioFinalActivitat[]
+  alumnes    QualificacioFinalAlumne[]
+
+  @@unique([quadernId, materiaCurricularId])
+}
+
+model QualificacioFinalActivitat {
+  qualificacioId String
+  avaluacioId    String
+  percentatge    Decimal @default(0) @db.Decimal(5, 2)
+
+  qualificacio QualificacioFinalMateria @relation(fields: [qualificacioId], references: [id], onDelete: Cascade)
+  avaluacio    AvaluacioPersonal        @relation(fields: [avaluacioId], references: [id], onDelete: Cascade)
+
+  @@id([qualificacioId, avaluacioId])
+  @@index([avaluacioId])
+}
+
+model QualificacioFinalAlumne {
+  qualificacioId  String
+  alumneId        String
+  assolimentValor Int?
+  assolimentCodi  String?
+  comentari       String?
+
+  qualificacio QualificacioFinalMateria @relation(fields: [qualificacioId], references: [id], onDelete: Cascade)
+  alumne       AlumnePersonal           @relation(fields: [alumneId], references: [id], onDelete: Cascade)
+
+  @@id([qualificacioId, alumneId])
+  @@index([alumneId])
 }
 
 model AlumnePersonal {
@@ -337,10 +435,39 @@ model AlumnePersonal {
   cognoms   String?
   createdAt DateTime @default(now())
 
-  quadern QuadernPersonal @relation(fields: [quadernId], references: [id], onDelete: Cascade)
-  notes   NotaPersonal[]
+  // Dades del seguiment tutorial (només per als quaderns de tipus TUTORIA).
+  dataNaixement      DateTime?
+  tutor1Nom          String?
+  tutor1Telefon      String?
+  tutor1Correu       String?
+  tutor2Nom          String?
+  tutor2Telefon      String?
+  tutor2Correu       String?
+  plaIndividualitzat Boolean   @default(false)
+
+  quadern              QuadernPersonal           @relation(fields: [quadernId], references: [id], onDelete: Cascade)
+  notes                NotaPersonal[]
+  entrades             EntradaQuadernTutoria[]
+  qualificacionsFinals QualificacioFinalAlumne[]
 
   @@index([quadernId, cognoms, nom])
+}
+
+// Entrada del quadern de tutoria (reunió o observació) vinculada a un alumne. Només de lectura un cop creada.
+model EntradaQuadernTutoria {
+  id        String   @id @default(cuid())
+  quadernId String
+  alumneId  String
+  titol     String
+  data      DateTime @db.Date
+  cos       String
+  createdAt DateTime @default(now())
+
+  quadern QuadernPersonal @relation(fields: [quadernId], references: [id], onDelete: Cascade)
+  alumne  AlumnePersonal  @relation(fields: [alumneId], references: [id], onDelete: Cascade)
+
+  @@index([alumneId, data])
+  @@index([quadernId])
 }
 
 model AvaluacioPersonal {
@@ -352,8 +479,10 @@ model AvaluacioPersonal {
   puntuacioMaxima Decimal   @default(10) @db.Decimal(6, 2)
   createdAt       DateTime  @default(now())
 
-  quadern QuadernPersonal @relation(fields: [quadernId], references: [id], onDelete: Cascade)
-  notes   NotaPersonal[]
+  quadern                QuadernPersonal              @relation(fields: [quadernId], references: [id], onDelete: Cascade)
+  notes                  NotaPersonal[]
+  activitat              ProjecteSAActivitat?
+  qualificacioActivitats QualificacioFinalActivitat[]
 
   @@index([quadernId, data])
 }
@@ -363,6 +492,7 @@ model NotaPersonal {
   avaluacioId String
   alumneId    String
   valor       Decimal? @db.Decimal(6, 2)
+  codi        String?
   comentari   String?
   updatedAt   DateTime @default(now()) @updatedAt
 
@@ -697,9 +827,12 @@ model MateriaCurricular {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @default(now()) @updatedAt
 
-  marcCurricular       MarcCurricular          @relation(fields: [marcCurricularId], references: [id], onDelete: Cascade)
+  marcCurricular       MarcCurricular             @relation(fields: [marcCurricularId], references: [id], onDelete: Cascade)
   materiesCentre       Materia[]
   materiesGrupPersonal GrupPersonalMateria[]
+  materiesProjecteSA   ProjecteSAMateria[]
+  activitatsProjecteSA ProjecteSAActivitat[]
+  qualificacionsFinals QualificacioFinalMateria[]
   competencies         CompetenciaEspecifica[]
   criteris             CriteriAvaluacio[]
   sabers               SaberCurricular[]
@@ -715,9 +848,10 @@ model CompetenciaEspecifica {
   descripcio          String
   ordre               Int    @default(0)
 
-  materiaCurricular MateriaCurricular  @relation(fields: [materiaCurricularId], references: [id], onDelete: Cascade)
+  materiaCurricular MateriaCurricular                @relation(fields: [materiaCurricularId], references: [id], onDelete: Cascade)
   criteris          CriteriAvaluacio[]
   projectes         ProjecteSACompetencia[]
+  activitatsSA      ProjecteSAActivitatCompetencia[]
 
   @@unique([materiaCurricularId, codi])
   @@index([materiaCurricularId, ordre])

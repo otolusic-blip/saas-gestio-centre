@@ -1,5 +1,23 @@
 import { prisma } from "@/lib/prisma";
 
+// Docents que poden corregir activitats d'un projecte: el propietari del compte i els docents del projecte.
+export async function correctorsDelProjecte(projecteId: string) {
+  const projecte = await prisma.projecteSA.findUnique({
+    where: { id: projecteId },
+    select: {
+      espai: { select: { compte: { select: { id: true, email: true } } } },
+      membres: { select: { compte: { select: { id: true, email: true } } } },
+    },
+  });
+  if (!projecte) return [];
+
+  const propietari = projecte.espai.compte;
+  const membres = projecte.membres.map((item) => item.compte);
+  return [propietari, ...membres].filter(
+    (compte, index, llista) => llista.findIndex((item) => item.id === compte.id) === index,
+  );
+}
+
 // Docents que es poden afegir a un projecte: membres de qualsevol grup de docents del propi compte.
 // Retorna una llista buida si el docent no pertany a cap grup.
 export async function candidatsDocentsProjecte(espaiId: string) {

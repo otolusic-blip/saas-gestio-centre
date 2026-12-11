@@ -1,0 +1,5 @@
+BEGIN;
+
+ALTER TABLE "ProjecteSASessio" ADD COLUMN IF NOT EXISTS "contingut" TEXT;
+
+COMMIT;

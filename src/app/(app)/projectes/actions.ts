@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import type { TipusAvaluacioSA } from "@prisma/client";
 import { obtenirEspaiPersonal } from "@/lib/personal-groups";
-import { candidatsDocentsProjecte } from "@/lib/projectes-sa-docents";
+import { candidatsDocentsProjecte, correctorsDelProjecte } from "@/lib/projectes-sa-docents";
+import { assegurarQuadernProjecte } from "@/lib/projectes-sa-quadern";
 
 const FORMAT_DATA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -15,6 +16,15 @@ async function projecteDelEspai(projecteId: string) {
     where: { id: projecteId, espaiId: espai.id },
     select: { id: true, espaiId: true },
   });
+}
+
+// Retorna les matèries que es poden escollir com a avaluables: les dels grups del projecte.
+async function materiesDisponiblesProjecte(projecteId: string) {
+  const grups = await prisma.projecteSAGrup.findMany({
+    where: { projecteId },
+    select: { grup: { select: { materies: { select: { materiaCurricularId: true } } } } },
+  });
+  return new Set(grups.flatMap((item) => item.grup.materies.map((materia) => materia.materiaCurricularId)));
 }
 
 // Comprova que totes les competències pertanyen a matèries dels grups del projecte.
@@ -74,32 +84,43 @@ export async function crearProjecteSAAction(formData: FormData) {
     grups.flatMap((grup) => grup.materies.map((item) => item.materiaCurricularId)),
   );
 
-  // Només es poden triar competències de les matèries dels grups seleccionats.
-  const competenciaIds = [...new Set(formData.getAll("competenciaIds").map(String).filter(Boolean))];
-  if (competenciaIds.length === 0) {
-    return { error: "Cal seleccionar almenys una competència." };
+  // El projecte només treballa matèries que tinguin els grups escollits.
+  const materiaIds = [...new Set(formData.getAll("materiaIds").map(String).filter(Boolean))];
+  if (materiaIds.length === 0) {
+    return { error: "Cal seleccionar almenys una matèria del grup." };
   }
-  const competencies = await prisma.competenciaEspecifica.findMany({
-    where: { id: { in: competenciaIds } },
-    select: { id: true, materiaCurricularId: true },
-  });
-  const valides = competencies.every((competencia) => materiesDelsGrups.has(competencia.materiaCurricularId));
-  if (competencies.length !== competenciaIds.length || !valides) {
-    return { error: "Alguna de les competències seleccionades no pertany als grups escollits." };
+  if (!materiaIds.every((id) => materiesDelsGrups.has(id))) {
+    return { error: "Alguna de les matèries seleccionades no pertany als grups escollits." };
   }
 
-  await prisma.projecteSA.create({
+  // Les competències són opcionals i només poden ser de les matèries triades.
+  const competenciaIds = [...new Set(formData.getAll("competenciaIds").map(String).filter(Boolean))];
+  if (competenciaIds.length > 0) {
+    const competencies = await prisma.competenciaEspecifica.findMany({
+      where: { id: { in: competenciaIds } },
+      select: { id: true, materiaCurricularId: true },
+    });
+    const valides = competencies.every((competencia) => materiaIds.includes(competencia.materiaCurricularId));
+    if (competencies.length !== competenciaIds.length || !valides) {
+      return { error: "Alguna de les competències seleccionades no pertany a les matèries escollides." };
+    }
+  }
+
+  const projecte = await prisma.projecteSA.create({
     data: {
       espaiId: espai.id,
       nom,
       dataInici,
       dataFi,
       grups: { create: grupIds.map((grupId) => ({ grupId })) },
+      materies: { create: materiaIds.map((materiaCurricularId) => ({ materiaCurricularId })) },
       competencies: { create: competenciaIds.map((competenciaId) => ({ competenciaId })) },
     },
+    select: { id: true },
   });
+  await assegurarQuadernProjecte(projecte.id);
 
-  revalidatePath("/projectes", "layout");
+  revalidatePath("/quaderns-personals");
   return { ok: true };
 }
 
@@ -114,15 +135,92 @@ export async function afegirActivitatSAAction(formData: FormData) {
   }
 
   const tipus = String(formData.get("tipus") || "");
-  if (tipus !== "FET_NO_FET" && tipus !== "NUMERICA") {
+  if (tipus !== "FET_NO_FET" && tipus !== "QUALIFICABLE" && tipus !== "NUMERICA") {
     return { error: "Cal escollir un tipus d'avaluació vàlid." };
   }
 
+  const competenciaIds = [...new Set(formData.getAll("competenciaIds").map(String).filter(Boolean))];
+  if (competenciaIds.length === 0) {
+    return { error: "Cal seleccionar almenys una competència treballada." };
+  }
+  if (!(await competenciesValidesPerAlProjecte(projecteId, competenciaIds))) {
+    return { error: "Alguna de les competències seleccionades no pertany al projecte." };
+  }
+
+  // La matèria ha de ser una de les matèries avaluables del projecte. Si només n'hi ha una, s'assigna automàticament.
+  const materiesProjecte = await prisma.projecteSAMateria.findMany({
+    where: { projecteId },
+    select: { materiaCurricularId: true },
+  });
+  if (materiesProjecte.length === 0) {
+    return { error: "Primer cal afegir una matèria avaluable a la configuració general del projecte." };
+  }
+  const materiaSolicitada = String(formData.get("materiaCurricularId") || "");
+  const materiaCurricularId =
+    materiesProjecte.length === 1 ? materiesProjecte[0].materiaCurricularId : materiaSolicitada;
+  if (!materiesProjecte.some((item) => item.materiaCurricularId === materiaCurricularId)) {
+    return { error: "Cal escollir una matèria avaluable del projecte." };
+  }
+
+  const correctorCompteId = String(formData.get("correctorCompteId") || "");
+  const correctorsPermesos = await correctorsDelProjecte(projecteId);
+  if (!correctorsPermesos.some((corrector) => corrector.id === correctorCompteId)) {
+    return { error: "Cal escollir un docent corrector del projecte." };
+  }
+
   await prisma.projecteSAActivitat.create({
-    data: { projecteId, nom, tipus: tipus as TipusAvaluacioSA },
+    data: {
+      projecteId,
+      nom,
+      tipus: tipus as TipusAvaluacioSA,
+      correctorCompteId,
+      materiaCurricularId,
+      competencies: { create: competenciaIds.map((competenciaId) => ({ competenciaId })) },
+    },
+  });
+  await assegurarQuadernProjecte(projecteId);
+
+  revalidatePath("/quaderns-personals");
+  return { ok: true };
+}
+
+export async function afegirMateriaProjecteSAAction(formData: FormData) {
+  const projecteId = String(formData.get("projecteId") || "");
+  const projecte = await projecteDelEspai(projecteId);
+  if (!projecte) return { error: "No s'ha trobat el projecte." };
+
+  const materiaCurricularId = String(formData.get("materiaCurricularId") || "");
+  const disponibles = await materiesDisponiblesProjecte(projecteId);
+  if (!disponibles.has(materiaCurricularId)) {
+    return { error: "La matèria no pertany a cap dels grups del projecte." };
+  }
+
+  await prisma.projecteSAMateria.upsert({
+    where: { projecteId_materiaCurricularId: { projecteId, materiaCurricularId } },
+    create: { projecteId, materiaCurricularId },
+    update: {},
   });
 
-  revalidatePath(`/projectes/gestio/${projecteId}`);
+  revalidatePath("/quaderns-personals");
+  return { ok: true };
+}
+
+export async function eliminarMateriaProjecteSAAction(formData: FormData) {
+  const projecteId = String(formData.get("projecteId") || "");
+  const projecte = await projecteDelEspai(projecteId);
+  if (!projecte) return { error: "No s'ha trobat el projecte." };
+
+  const materiaCurricularId = String(formData.get("materiaCurricularId") || "");
+  const activitatsAmbMateria = await prisma.projecteSAActivitat.count({
+    where: { projecteId, materiaCurricularId },
+  });
+  if (activitatsAmbMateria > 0) {
+    return { error: "No pots eliminar una matèria que té activitats assignades." };
+  }
+
+  await prisma.projecteSAMateria.deleteMany({ where: { projecteId, materiaCurricularId } });
+
+  revalidatePath("/quaderns-personals");
   return { ok: true };
 }
 
@@ -146,7 +244,7 @@ export async function actualitzarCompetenciesSAAction(formData: FormData) {
     }),
   ]);
 
-  revalidatePath(`/projectes/gestio/${projecteId}`);
+  revalidatePath("/quaderns-personals");
   return { ok: true };
 }
 
@@ -174,7 +272,7 @@ export async function actualitzarDocentsSAAction(formData: FormData) {
     }),
   ]);
 
-  revalidatePath(`/projectes/gestio/${projecteId}`);
+  revalidatePath("/quaderns-personals");
   return { ok: true };
 }
 
@@ -191,6 +289,10 @@ export async function actualitzarSessioSAAction(formData: FormData) {
   const diaSenseClasse = sessio.horaInici === "";
   const bloquejada = diaSenseClasse || formData.get("bloquejada") === "true";
 
+  // El text només es modifica quan el formulari l'envia explícitament.
+  const contingutRaw = formData.get("contingut");
+  const contingut = contingutRaw === null ? undefined : String(contingutRaw).trim().slice(0, 500) || null;
+
   let activitatId: string | null = String(formData.get("activitatId") || "") || null;
   if (activitatId && bloquejada) activitatId = null;
   if (activitatId) {
@@ -203,9 +305,9 @@ export async function actualitzarSessioSAAction(formData: FormData) {
 
   await prisma.projecteSASessio.update({
     where: { id: sessioId },
-    data: { bloquejada, activitatId },
+    data: { bloquejada, activitatId, ...(contingut !== undefined && { contingut }) },
   });
 
-  revalidatePath(`/projectes/gestio/${sessio.projecteId}`);
+  revalidatePath("/quaderns-personals");
   return { ok: true };
 }

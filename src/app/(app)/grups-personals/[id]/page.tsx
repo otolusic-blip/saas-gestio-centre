@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { formatarHorari, type FranjaHorari } from "@/lib/personal-schedule";
+import { CURRICULUM_CATALA, esMatriaAvaluable } from "@/lib/personal-classes";
 import EditarGrupClient from "./EditarGrupClient";
 
 export default async function EditarGrupPersonalPage({ params }: { params: Promise<{ id: string }> }) {
@@ -22,9 +23,21 @@ export default async function EditarGrupPersonalPage({ params }: { params: Promi
       nomMateria: true,
       horari: true,
       alumnes: { select: { nom: true }, orderBy: { nom: "asc" } },
+      materies: { select: { materiaCurricularId: true } },
+      espai: { select: { marcCurricularId: true } },
     },
   });
   if (!grup) redirect("/grups-personals");
+
+  const materiesCurricular = await prisma.materiaCurricular.findMany({
+    where: {
+      marcCurricularId: grup.espai.marcCurricularId || CURRICULUM_CATALA,
+      nivells: { has: grup.nivell },
+    },
+    orderBy: [{ ordre: "asc" }, { nom: "asc" }],
+    select: { id: true, nom: true, tipus: true, nivells: true },
+  });
+  const materiesAvaluables = materiesCurricular.filter((materia) => esMatriaAvaluable(materia.tipus));
 
   const horari = (grup.horari as FranjaHorari[] | null) ?? null;
 
@@ -44,7 +57,12 @@ export default async function EditarGrupPersonalPage({ params }: { params: Promi
         </p>
       </header>
 
-      <EditarGrupClient grupId={grup.id} horariInicial={horari} />
+      <EditarGrupClient
+        grupId={grup.id}
+        horariInicial={horari}
+        materiesDisponibles={materiesAvaluables.map((materia) => ({ id: materia.id, nom: materia.nom }))}
+        materiesSeleccionades={grup.materies.map((item) => item.materiaCurricularId)}
+      />
     </div>
   );
 }

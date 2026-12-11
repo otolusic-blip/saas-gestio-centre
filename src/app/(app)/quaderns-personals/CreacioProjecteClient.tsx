@@ -3,12 +3,12 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { crearProjecteSAAction } from "../actions";
+import { crearProjecteSAAction } from "../projectes/actions";
 
 interface GrupOption {
   id: string;
   nom: string;
-  materiaIds: string[];
+  materies: { id: string; nom: string }[];
 }
 
 interface CompetenciaOption {
@@ -28,41 +28,53 @@ export default function CreacioProjecteClient({
 }) {
   const router = useRouter();
   const [grupIds, setGrupIds] = useState<string[]>([]);
+  const [materiaIds, setMateriaIds] = useState<string[]>([]);
   const [competenciaIds, setCompetenciaIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Només es mostren les competències de les matèries dels grups seleccionats.
-  const materiesSeleccionades = useMemo(() => {
-    const ids = new Set<string>();
-    grups.filter((grup) => grupIds.includes(grup.id)).forEach((grup) => grup.materiaIds.forEach((id) => ids.add(id)));
-    return ids;
+  // Matèries que es poden triar: les dels grups seleccionats.
+  const materiesDisponibles = useMemo(() => {
+    const mapa = new Map<string, string>();
+    grups
+      .filter((grup) => grupIds.includes(grup.id))
+      .forEach((grup) => grup.materies.forEach((materia) => mapa.set(materia.id, materia.nom)));
+    return [...mapa.entries()].map(([id, nom]) => ({ id, nom }));
   }, [grups, grupIds]);
 
-  const competenciesDisponibles = useMemo(
-    () => competencies.filter((competencia) => materiesSeleccionades.has(competencia.materiaId)),
-    [competencies, materiesSeleccionades],
-  );
-
+  // Només es mostren les competències de les matèries triades.
   const competenciesPerMateria = useMemo(() => {
     const agrupades = new Map<string, { nom: string; items: CompetenciaOption[] }>();
-    competenciesDisponibles.forEach((competencia) => {
-      const entrada = agrupades.get(competencia.materiaId) ?? { nom: competencia.materiaNom, items: [] };
-      entrada.items.push(competencia);
-      agrupades.set(competencia.materiaId, entrada);
-    });
+    competencies
+      .filter((competencia) => materiaIds.includes(competencia.materiaId))
+      .forEach((competencia) => {
+        const entrada = agrupades.get(competencia.materiaId) ?? { nom: competencia.materiaNom, items: [] };
+        entrada.items.push(competencia);
+        agrupades.set(competencia.materiaId, entrada);
+      });
     return [...agrupades.entries()];
-  }, [competenciesDisponibles]);
+  }, [competencies, materiaIds]);
 
   function alternarGrup(id: string) {
     const nous = grupIds.includes(id) ? grupIds.filter((item) => item !== id) : [...grupIds, id];
     setGrupIds(nous);
-    // Es treuen les competències que ja no corresponen als grups escollits.
-    const materies = new Set<string>();
-    grups.filter((grup) => nous.includes(grup.id)).forEach((grup) => grup.materiaIds.forEach((m) => materies.add(m)));
+    // Es treuen les matèries i competències que ja no corresponen als grups escollits.
+    const disponibles = new Set<string>();
+    grups.filter((grup) => nous.includes(grup.id)).forEach((grup) => grup.materies.forEach((m) => disponibles.add(m.id)));
+    const materiesNoves = materiaIds.filter((mid) => disponibles.has(mid));
+    setMateriaIds(materiesNoves);
     setCompetenciaIds((actual) =>
-      actual.filter((cid) => competencies.some((c) => c.id === cid && materies.has(c.materiaId))),
+      actual.filter((cid) => competencies.some((c) => c.id === cid && materiesNoves.includes(c.materiaId))),
+    );
+  }
+
+  function alternarMateria(id: string) {
+    const noves = materiaIds.includes(id) ? materiaIds.filter((item) => item !== id) : [...materiaIds, id];
+    setMateriaIds(noves);
+    // Es treuen les competències de les matèries que ja no es treballen.
+    setCompetenciaIds((actual) =>
+      actual.filter((cid) => competencies.some((c) => c.id === cid && noves.includes(c.materiaId))),
     );
   }
 
@@ -81,6 +93,7 @@ export default function CreacioProjecteClient({
     try {
       const formData = new FormData(form);
       grupIds.forEach((id) => formData.append("grupIds", id));
+      materiaIds.forEach((id) => formData.append("materiaIds", id));
       competenciaIds.forEach((id) => formData.append("competenciaIds", id));
       const result = await crearProjecteSAAction(formData);
       if ("error" in result) {
@@ -89,8 +102,9 @@ export default function CreacioProjecteClient({
       }
       form.reset();
       setGrupIds([]);
+      setMateriaIds([]);
       setCompetenciaIds([]);
-      setSuccess("Projecte creat correctament. El pots veure a la pestanya Gestió.");
+      setSuccess("Projecte creat correctament. El pots veure al quadern virtual corresponent.");
       router.refresh();
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : "No s'ha pogut crear el projecte.");
@@ -135,10 +149,28 @@ export default function CreacioProjecteClient({
         ))}
       </fieldset>
 
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-medium">Competències</legend>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Matèries que es treballaran</legend>
         {grupIds.length === 0 && (
-          <p className="text-sm text-slate-500">Selecciona primer un grup per veure les competències disponibles.</p>
+          <p className="text-sm text-slate-500">Selecciona primer un grup per veure les seves matèries.</p>
+        )}
+        {materiesDisponibles.map((materia) => (
+          <label key={materia.id} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={materiaIds.includes(materia.id)}
+              onChange={() => alternarMateria(materia.id)}
+            />
+            {materia.nom}
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-medium">Competències (opcional)</legend>
+        <p className="text-sm text-slate-500">Les pots deixar buides i afegir-les més endavant a Configuració general.</p>
+        {materiaIds.length === 0 && (
+          <p className="text-sm text-slate-500">Selecciona primer una matèria per veure les competències disponibles.</p>
         )}
         {competenciesPerMateria.map(([materiaId, materia]) => (
           <div key={materiaId} className="space-y-1">

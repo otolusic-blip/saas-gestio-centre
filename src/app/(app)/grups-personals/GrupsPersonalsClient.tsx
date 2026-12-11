@@ -17,6 +17,11 @@ interface MateriaOption {
   nivells: string[];
 }
 
+// Normalitza el text per cercar sense distingir majúscules ni accents.
+function normalitzarText(text: string) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
 interface GrupPersonalResum {
   id: string;
   nom: string;
@@ -37,6 +42,7 @@ export default function GrupsPersonalsClient({
   const router = useRouter();
   const [nivell, setNivell] = useState("");
   const [materiaIds, setMateriaIds] = useState<string[]>([]);
+  const [cercaMateria, setCercaMateria] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -50,6 +56,11 @@ export default function GrupsPersonalsClient({
     [materies, nivell],
   );
 
+  const materiesFiltrades = useMemo(() => {
+    const text = normalitzarText(cercaMateria);
+    return text ? materiesDisponibles.filter((materia) => normalitzarText(materia.nom).includes(text)) : materiesDisponibles;
+  }, [materiesDisponibles, cercaMateria]);
+
   // A primària les àrees es treballen com a àmbits, no com a matèries.
   const esPrimaria = nivell.endsWith("Primària");
   const etiqueta = (textPrimaria: string, textAltres: string) => (esPrimaria ? textPrimaria : textAltres);
@@ -57,6 +68,7 @@ export default function GrupsPersonalsClient({
   function canviarNivell(valor: string) {
     setNivell(valor);
     setMateriaIds([]);
+    setCercaMateria("");
   }
 
   function alternarMateria(id: string) {
@@ -94,7 +106,7 @@ export default function GrupsPersonalsClient({
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-2xl font-semibold">Crear grup</h1>
+        <h1 className="text-2xl font-semibold">Crear/modificar grups</h1>
         <p className="text-sm text-slate-600">
           Crea els grups que necessitis. Només cal el nom dels alumnes perquè apareguin a les llistes.
         </p>
@@ -136,17 +148,30 @@ export default function GrupsPersonalsClient({
           ) : materiesDisponibles.length === 0 ? (
             <p className="mt-1 text-slate-500">No hi ha {etiqueta("àmbits", "matèries")} avaluables per a aquest nivell.</p>
           ) : (
-            <div className="mt-2 grid gap-2 md:grid-cols-2">
-              {materiesDisponibles.map((materia) => (
-                <label key={materia.id} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={materiaIds.includes(materia.id)}
-                    onChange={() => alternarMateria(materia.id)}
-                  />
-                  {materia.nom}
-                </label>
-              ))}
+            <div className="mt-2 space-y-2">
+              <input
+                type="search"
+                value={cercaMateria}
+                onChange={(event) => setCercaMateria(event.target.value)}
+                placeholder={`Cerca ${etiqueta("àmbits", "matèries")}...`}
+                className="w-full rounded border px-3 py-2"
+              />
+              {materiesFiltrades.length === 0 ? (
+                <p className="text-slate-500">No hi ha cap resultat per a la cerca.</p>
+              ) : (
+                <div className="grid gap-2 md:grid-cols-2">
+                  {materiesFiltrades.map((materia) => (
+                    <label key={materia.id} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={materiaIds.includes(materia.id)}
+                        onChange={() => alternarMateria(materia.id)}
+                      />
+                      {materia.nom}
+                    </label>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </fieldset>

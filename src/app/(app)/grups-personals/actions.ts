@@ -96,7 +96,7 @@ export async function crearGrupPersonalAction(formData: FormData) {
     },
   });
 
-  // Revalidem el layout perquè la barra lateral mostri la missatgeria.
+  // Revalidem el layout perquè la barra lateral reflecteixi els canvis de grups.
   revalidatePath("/grups-personals");
   revalidatePath("/inici");
   revalidatePath("/", "layout");
@@ -142,5 +142,72 @@ export async function actualitzarGrupPersonalAction(formData: FormData) {
 
   revalidatePath(`/grups-personals/${grup.id}`);
   revalidatePath("/grups-personals");
+  return { ok: true };
+}
+
+export async function actualitzarMateriesGrupPersonalAction(formData: FormData) {
+  const espai = await obtenirEspaiPersonal();
+
+  const grupId = String(formData.get("grupId") || "");
+  const grup = await prisma.grupPersonal.findFirst({
+    where: { id: grupId, espaiId: espai.id },
+    select: { id: true, nivell: true },
+  });
+  if (!grup) return { error: "No s'ha trobat el grup." };
+
+  const materiaIds = [...new Set(formData.getAll("materiaIds").map(String).filter(Boolean))];
+  if (materiaIds.length === 0) {
+    return { error: "Cal seleccionar almenys una matèria avaluable." };
+  }
+
+  const materies = await prisma.materiaCurricular.findMany({
+    where: {
+      id: { in: materiaIds },
+      marcCurricularId: espai.marcCurricularId || CURRICULUM_CATALA,
+      nivells: { has: grup.nivell },
+    },
+    select: { id: true, tipus: true },
+  });
+  const materiesValides = materies.filter((materia) => esMatriaAvaluable(materia.tipus));
+  if (materiesValides.length !== materiaIds.length) {
+    return { error: "Alguna de les matèries seleccionades no és avaluable per a aquest nivell." };
+  }
+
+  const actuals = await prisma.grupPersonalMateria.findMany({
+    where: { grupId: grup.id },
+    select: { materiaCurricularId: true },
+  });
+  const actualsIds = actuals.map((item) => item.materiaCurricularId);
+  const aEliminar = actualsIds.filter((id) => !materiaIds.includes(id));
+  const aAfegir = materiaIds.filter((id) => !actualsIds.includes(id));
+
+  // No es pot treure una matèria que ja usen projectes d'aquest grup.
+  if (aEliminar.length > 0) {
+    const enUs = await prisma.projecteSAMateria.findFirst({
+      where: {
+        materiaCurricularId: { in: aEliminar },
+        projecte: { grups: { some: { grupId: grup.id } } },
+      },
+      select: { materia: { select: { nom: true } } },
+    });
+    if (enUs) {
+      return {
+        error: `No es pot treure «${enUs.materia.nom}» perquè la fan servir projectes d'aquest grup.`,
+      };
+    }
+  }
+
+  await prisma.$transaction([
+    prisma.grupPersonalMateria.deleteMany({
+      where: { grupId: grup.id, materiaCurricularId: { in: aEliminar } },
+    }),
+    prisma.grupPersonalMateria.createMany({
+      data: aAfegir.map((materiaCurricularId) => ({ grupId: grup.id, materiaCurricularId })),
+    }),
+  ]);
+
+  revalidatePath(`/grups-personals/${grup.id}`);
+  revalidatePath("/grups-personals");
+  revalidatePath("/quaderns-personals");
   return { ok: true };
 }
