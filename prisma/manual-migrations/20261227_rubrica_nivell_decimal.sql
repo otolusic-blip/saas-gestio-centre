@@ -1,0 +1,2 @@
+ALTER TABLE "RubricaNota"
+  ALTER COLUMN "nivell" TYPE DECIMAL(3,2) USING "nivell"::DECIMAL(3,2);

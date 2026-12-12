@@ -294,18 +294,31 @@ export default function RubricaSeccio({ rubrica, competencies, projecteCompetenc
                         <td className="border p-2">{[alumne.nom, alumne.cognoms].filter(Boolean).join(" ")}</td>
                         {rubrica.items.map((item) => (
                           <td key={item.id} className="border p-1">
-                            <select
-                              value={item.nivells[alumne.id] ?? ""}
+                            <input
+                              type="number"
+                              min={0}
+                              max={4}
+                              step="0.01"
+                              defaultValue={item.nivells[alumne.id] ?? ""}
                               disabled={pending}
-                              aria-label={`${item.nom} de ${alumne.nom}`}
-                              onChange={(event) => canviarNivell(item, alumne.id, event.target.value)}
+                              aria-label={`${item.nom} de ${[alumne.nom, alumne.cognoms].filter(Boolean).join(" ")}`}
+                              onBlur={(event) => {
+                                const control = event.currentTarget;
+                                if (!control.validity.valid) {
+                                  setMessage({ type: "error", text: "La puntuació ha d'estar entre 0 i 4 i tenir com a màxim dos decimals." });
+                                  return;
+                                }
+                                if (control.value !== String(item.nivells[alumne.id] ?? "")) {
+                                  canviarNivell(item, alumne.id, control.value);
+                                } else {
+                                  setMessage(null);
+                                }
+                              }}
+                              onKeyDown={(event) => {
+                                if (event.key === "Enter") event.currentTarget.blur();
+                              }}
                               className="w-full rounded border px-2 py-1"
-                            >
-                              <option value="">—</option>
-                              {NIVELLS_RUBRICA.map((nivell) => (
-                                <option key={nivell.nivell} value={nivell.nivell}>{nivell.nom}</option>
-                              ))}
-                            </select>
+                            />
                           </td>
                         ))}
                         <td className="border p-2 text-center">{mitjana === null ? "—" : mitjana.toFixed(2)}</td>
@@ -320,7 +333,8 @@ export default function RubricaSeccio({ rubrica, competencies, projecteCompetenc
             </div>
           )}
           <p className="text-xs text-slate-500">
-            La mitjana només es calcula quan tots els ítems tenen nivell i els pesos sumen 100%.
+            Introdueix una puntuació de 0 a 4, amb un màxim de dos decimals. Els canvis es desen en sortir del camp; deixa&apos;l buit per esborrar-la.{" "}
+            La mitjana només es calcula quan tots els ítems tenen puntuació i els pesos sumen 100%.
           </p>
         </div>
       )}

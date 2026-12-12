@@ -311,11 +311,11 @@ model RubricaItem {
   @@index([competenciaId])
 }
 
-// Nivell assolit per un alumne en un ítem: 1 insuficient, 2 suficient, 3 notable, 4 excel·lent.
+// Puntuació de 0 a 4 assolida per un alumne en un ítem.
 model RubricaNota {
   itemId   String
   alumneId String
-  nivell   Int
+  nivell   Decimal @db.Decimal(3, 2)
 
   item   RubricaItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
   alumne AlumnePersonal @relation(fields: [alumneId], references: [id], onDelete: Cascade)

@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { obtenirEspaiPersonal } from "@/lib/personal-groups";
+import { nivellRubricaValid } from "@/lib/rubriques";
 import type { ModeRubrica } from "@/lib/rubriques";
 
 const MAX_ITEMS = 30;
@@ -179,7 +180,9 @@ export async function eliminarItemRubricaAction(formData: FormData) {
 export async function desarNivellRubricaAction(formData: FormData) {
   const itemId = String(formData.get("itemId") || "");
   const alumneId = String(formData.get("alumneId") || "");
-  const nivellText = String(formData.get("nivell") || "");
+  const nivellValue = formData.get("nivell");
+  if (typeof nivellValue !== "string") return { error: "Cal indicar la puntuació." };
+  const nivellText = nivellValue.trim();
   const item = await itemDelEspai(itemId);
   if (!item) return { error: "L'ítem no existeix." };
 
@@ -192,12 +195,13 @@ export async function desarNivellRubricaAction(formData: FormData) {
   if (!nivellText) {
     await prisma.rubricaNota.deleteMany({ where: { itemId, alumneId } });
   } else {
+    if (!nivellRubricaValid(nivellText)) return { error: "La puntuació ha d'estar entre 0 i 4 i tenir com a màxim dos decimals." };
     const nivell = Number(nivellText);
-    if (![1, 2, 3, 4].includes(nivell)) return { error: "Nivell no vàlid." };
     await prisma.rubricaNota.upsert({
       where: { itemId_alumneId: { itemId, alumneId } },
       create: { itemId, alumneId, nivell },
       update: { nivell },
+      select: { itemId: true },
     });
   }
   revalidatePath("/quaderns-personals");

@@ -59,6 +59,12 @@ function fosquejarColor(color: string, quantitat: number) {
     .join("")}`;
 }
 
+function colorMenuFosc(color: string) {
+  const canals = color.match(/[a-f\d]{2}/gi)?.map((value) => parseInt(value, 16)) ?? [15, 23, 42];
+  const maxim = Math.max(...canals);
+  return maxim > 80 ? fosquejarColor(color, 1 - 80 / maxim) : color;
+}
+
 // Barreja dos colors: t 0 és el primer i t 1 és el segon.
 function mesclarColors(primer: string, segon: string, t: number) {
   const a = primer.match(/[a-f\d]{2}/gi)?.map((value) => parseInt(value, 16)) ?? [15, 23, 42];
@@ -123,9 +129,8 @@ export default function AppShell({
     backgroundColor: "#f8fafc",
     accentColor: "#2563eb",
   };
-  // Mode fosc: menú i banner amb el color de la marca i zona de treball fosca més clara que el menú.
-  // Mode clar: menú i banner en gris clar i zona de treball amb el color de la marca.
-  const colorMenu = mode === "fosc" ? selectedBranding.sidebarColor : "#e2e8f0";
+  const menuFosc = colorMenuFosc(selectedBranding.sidebarColor);
+  const colorMenu = mode === "fosc" ? menuFosc : aclarirColor(menuFosc, 0.08);
   const colorTreball =
     mode === "fosc" ? aclarirColor(selectedBranding.sidebarColor, 0.12) : selectedBranding.backgroundColor;
   // El text es tria segons la luminositat real de la zona de treball, perquè sempre hi hagi contrast
@@ -159,8 +164,8 @@ export default function AppShell({
     "--app-accent": colorAccent,
     "--app-accent-hover": colorAccentHover,
     "--app-accent-foreground": foregroundFor(colorAccent),
-    "--app-sidebar": colorMenu,
-    "--app-sidebar-foreground": foregroundFor(colorMenu),
+    "--app-sidebar": `color-mix(in srgb, ${colorMenu} 90%, transparent)`,
+    "--app-sidebar-foreground": "#ffffff",
   };
 
   function canviarMode(nouMode: ModeTema) {
@@ -202,14 +207,10 @@ export default function AppShell({
   }, [profileMenuOpen]);
 
   const botoClasse = "border-white/20 bg-white/10 hover:bg-white/20";
-  const botoMenuClasse = menuObert
-    ? "border-white/20 bg-white/10 hover:bg-white/20"
-    : "border-slate-300 bg-white text-slate-900 hover:bg-slate-100";
-
   return (
     <div
       data-mode={mode}
-      className="app-shell flex h-screen flex-col overflow-hidden text-slate-900"
+      className="app-shell flex h-screen flex-col overflow-hidden bg-slate-900 text-slate-900"
       style={themeStyle}
     >
       <header
@@ -224,7 +225,7 @@ export default function AppShell({
             aria-expanded={menuObert}
             aria-controls="menu-principal"
             title={menuObert ? "Amagar el menú" : "Mostrar el menú"}
-            className={`flex h-10 w-10 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border transition-colors ${botoMenuClasse}`}
+            className={`flex h-10 w-10 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border transition-colors ${botoClasse}`}
           >
             <span aria-hidden="true" className="block h-0.5 w-5 rounded-full bg-current" />
             <span aria-hidden="true" className="block h-0.5 w-5 rounded-full bg-current" />

@@ -34,6 +34,15 @@ Administrators can add one or more family members with access directly in the st
 
 ## Database schema changes
 
+Rubric scores support values from 0 to 4 with up to two decimal places. Apply
+this migration before deploying the updated Prisma client; existing scores are
+preserved:
+
+```bash
+npx prisma db execute --file prisma/manual-migrations/20261227_rubrica_nivell_decimal.sql --schema prisma/schema.prisma
+npx prisma generate
+```
+
 The personal-workspace schema was applied to the configured Neon database using the additive SQL migration at `prisma/manual-migrations/20261208_personal_workspaces.sql`. Apply it once to other databases that already have the current global-account schema:
 
 ```bash
